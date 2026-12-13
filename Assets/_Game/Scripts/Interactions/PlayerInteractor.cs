@@ -2,6 +2,11 @@
 using TMPro;
 using UnityEngine;
 
+public interface IPlayerControl : IInteractable
+{
+    void ProcessControlInput();
+}
+
 /// <summary>
 /// This script is attached to the Main Camera which is a child of the Player object.
 /// 
@@ -31,6 +36,15 @@ public class PlayerInteractor : MonoBehaviour
 
     private CharacterEntity? _playerEntity = null;
 
+    public IPlayerControl? ActiveControl { get; private set; }
+    public CharacterEntity Player => _playerEntity!;
+
+    public void SetControl(IPlayerControl? control)
+    {
+        ClearFocus();
+        ActiveControl = control;
+    }
+
     private void Start()
     {
         helpTextUI?.gameObject.SetActive(false);
@@ -39,12 +53,22 @@ public class PlayerInteractor : MonoBehaviour
     private void checkInteractions()
     {
         RaycastHit hit;
-        Ray ray = new Ray(transform.position, transform.forward);
+        // AI: Start behind the lens at the player's depth so close surfaces remain selectable.
+        Vector3 forward = transform.forward;
+        Vector3 horizontal = Vector3.ProjectOnPlane(forward, Vector3.up);
+        float offset = Mathf.Clamp(Vector3.Dot(transform.position - Player.transform.position, horizontal)
+            / Mathf.Max(horizontal.sqrMagnitude, .01f), 0f, 1.5f);
+        Ray ray = new Ray(transform.position - forward * offset, forward);
+        int mask = ~LayerMask.GetMask("Player", "ZoneBoxLayer");
 
         if (InputManager.Instance.CurrentState == InputState.Gameplay 
-            && Physics.Raycast(ray, out hit, interactRange, ~0))
+            && Physics.Raycast(ray, out hit, interactRange + offset, mask))
         {
             IInteractable interactable = hit.collider.GetComponent<IInteractable>();
+            if (interactable == null && hit.rigidbody != null)
+            {
+                interactable = hit.rigidbody.GetComponent<IInteractable>();
+            }
             if (interactable != null)
             {
                 if (interactable != _currentFocus)
@@ -129,11 +153,34 @@ public class PlayerInteractor : MonoBehaviour
 
     private void Update()
     {
-        checkInteractions();
+        if (ActiveControl == null)
+        {
+            checkInteractions();
+            return;
+        }
+
+        if (helpTextUI != null)
+        {
+            helpTextUI.gameObject.SetActive(InputManager.Instance.CurrentState == InputState.Gameplay);
+            helpTextUI.text = ActiveControl.HoverText;
+        }
     }
 
     void ProcessInput()
     {
+        if (ActiveControl != null)
+        {
+            if (Input.GetKeyDown(KeyCode.Q))
+            {
+                ActiveControl.Interact(Player);
+            }
+            else
+            {
+                ActiveControl.ProcessControlInput();
+            }
+            return;
+        }
+
         // pick an item up and equip it
         if (Input.GetKeyDown(KeyCode.R))
         {
@@ -177,7 +224,7 @@ public class PlayerInteractor : MonoBehaviour
                 var itemEntity = FocusedObject!.GetComponent<ItemEntity>();
                 if (itemEntity == null)
                 {
-                    throw new System.Exception("PlayerInteractor: FocusedObject does not have an ItemEntity component.");
+                    return;
                 }
 
                 _playerEntity!.AddItemToInventory(itemEntity);
