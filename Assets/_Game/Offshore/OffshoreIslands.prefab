@@ -3302,6 +3302,9 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 6483316236509736786, guid: efc3d3a4ec9d9be4e97b39b9ecd62c70, type: 3}
       insertIndex: -1
       addedObject: {fileID: 4863853403395331750}
+    - targetCorrespondingSourceObject: {fileID: 6483316236509736786, guid: efc3d3a4ec9d9be4e97b39b9ecd62c70, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 4863853403395331751}
   m_SourcePrefab: {fileID: 100100000, guid: efc3d3a4ec9d9be4e97b39b9ecd62c70, type: 3}
 --- !u!4 &1856490624586678668 stripped
 Transform:
@@ -3394,6 +3397,9 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 6483316236509736786, guid: efc3d3a4ec9d9be4e97b39b9ecd62c70, type: 3}
       insertIndex: -1
       addedObject: {fileID: 6561464952511440819}
+    - targetCorrespondingSourceObject: {fileID: 6483316236509736786, guid: efc3d3a4ec9d9be4e97b39b9ecd62c70, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 6561464952511440820}
   m_SourcePrefab: {fileID: 100100000, guid: efc3d3a4ec9d9be4e97b39b9ecd62c70, type: 3}
 --- !u!4 &1612123535838527156 stripped
 Transform:
@@ -3427,3 +3433,43 @@ MeshCollider:
   m_Convex: 0
   m_CookingOptions: 30
   m_Mesh: {fileID: -2235089068488163542, guid: 6866bb28c06a88c4eb60eb1277e4b48f, type: 3}
+--- !u!114 &4863853403395331751
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7773718139054247191}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 96f1d07944db486d9d09b1ae7248d48c, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: GameCore::LighthouseBeacon
+  _beamMaterial: {fileID: 2100000, guid: 0e079d76b99d41ce945d23e3a70d77a3, type: 2}
+  _secondsPerTurn: 12
+  _startingBearing: 35
+  _downwardAngle: 3
+  _range: 1600
+  _spread: 5
+  _intensity: 85000
+  _lanternCenter: {x: -2.524, y: -4.094, z: 45.85}
+--- !u!114 &6561464952511440820
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7241004002441196079}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 96f1d07944db486d9d09b1ae7248d48c, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: GameCore::LighthouseBeacon
+  _beamMaterial: {fileID: 2100000, guid: 0e079d76b99d41ce945d23e3a70d77a3, type: 2}
+  _secondsPerTurn: 12
+  _startingBearing: 292
+  _downwardAngle: 3
+  _range: 1600
+  _spread: 5
+  _intensity: 85000
+  _lanternCenter: {x: -2.524, y: -4.094, z: 45.85}

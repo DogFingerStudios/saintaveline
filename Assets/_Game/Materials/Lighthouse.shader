@@ -5,6 +5,7 @@ Shader "Saint Aveline/Coastal Lighthouse"
         _BaseMap("Weathering", 2D) = "white" {}
         _BaseColor("Limewash", Color) = (0.92,0.90,0.83,1)
         _Stripe("Signal red", Color) = (0.72,0.13,0.08,1)
+        [HideInInspector] _BeaconDirection("Beacon direction", Vector) = (0,0,0,0)
         _Cull("Cull", Float) = 2
         _Cutoff("Cutoff", Float) = 0.5
     }
@@ -32,6 +33,7 @@ Shader "Saint Aveline/Coastal Lighthouse"
             CBUFFER_START(UnityPerMaterial)
                 half4 _BaseColor;
                 half4 _Stripe;
+                float4 _BeaconDirection;
             CBUFFER_END
 
             struct Varyings
@@ -107,6 +109,13 @@ Shader "Saint Aveline/Coastal Lighthouse"
                 paint = lerp(paint,half3(.052,.14,.19),glass);
                 SurfaceData surface = (SurfaceData)0;
                 surface.albedo = paint * lerp(clamp(.43+grain*1.48,.46,1.16),1,glass);
+                if (h > 43.25 && h < 48.05 && radius < 4.32)
+                {
+                    float3 outward = TransformObjectToWorldDir(float3(direction,0));
+                    float alignment = saturate(dot(outward,_BeaconDirection.xyz));
+                    float flash = saturate(dot(GetWorldSpaceNormalizeViewDir(i.world),_BeaconDirection.xyz));
+                    surface.emission = half3(1,.81,.52) * glass * pow(alignment,6.0) * (2.5 + 16.0 * pow(flash,110.0));
+                }
                 surface.metallic = iron * .46;
                 surface.smoothness = lerp(.23+.2*iron,.89,glass);
                 surface.occlusion = 1;
@@ -123,7 +132,11 @@ Shader "Saint Aveline/Coastal Lighthouse"
                 lighting.normalizedScreenSpaceUV = GetNormalizedScreenSpaceUV(i.clipPosition);
                 lighting.shadowMask = half4(1,1,1,1);
                 half4 color = UniversalFragmentPBR(lighting,surface);
-                color.rgb = MixFog(color.rgb,i.fog);
+                half3 mist = MixFog(color.rgb,i.fog);
+                // AI: Keep a faint coastal silhouette in heavy fog and let the optic shine through.
+                float active = saturate(dot(_BeaconDirection.xyz,_BeaconDirection.xyz));
+                float visibility = active * (1.0 - smoothstep(3200,5000,distance(i.world,GetCameraPositionWS())));
+                color.rgb = lerp(mist,color.rgb,visibility * 0.44) + surface.emission * visibility * 0.35;
                 return color;
             }
             ENDHLSL
