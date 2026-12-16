@@ -23,8 +23,13 @@ public class FPSMovement : MonoBehaviour
     private Transform cameraTransform; 
     private float xRotation = 0f;
     private float cachedXRotation;
-    private float defaultHeight;
-    private Vector3 defaultCenter;
+    private float _standingHeight;
+    private Vector3 _standingCenter;
+    private Vector3 _standingView;
+    private Transform _visuals;
+    private Vector3 _standingScale;
+    private Vector3 _standingPosition;
+    private readonly Collider[] _overlaps = new Collider[16];
 
     public bool IsInDrivingMode = false;
 
@@ -34,11 +39,19 @@ public class FPSMovement : MonoBehaviour
         controller = GetComponent<CharacterController>();
 
         // Get the default height and center
-        defaultHeight = controller.height;
-        defaultCenter = controller.center;
+        _standingHeight = controller.height;
+        _standingCenter = controller.center;
 
         // Find the Camera (child in the hierarchy)
         cameraTransform = GetComponentInChildren<Camera>().transform;
+
+        _standingView = cameraTransform.localPosition;
+        _visuals = transform.Find("PlayerVisuals");
+        if (_visuals != null)
+        {
+            _standingScale = _visuals.localScale;
+            _standingPosition = _visuals.localPosition;
+        }
 
         // Lock the cursor to the game window
         Cursor.lockState = CursorLockMode.Locked;
@@ -74,27 +87,10 @@ public class FPSMovement : MonoBehaviour
             }
         }
 
-        // Crouch code
-        if (Input.GetKey(KeyCode.LeftControl))
+        SetCrouching(Input.GetKey(KeyCode.LeftControl));
+        if (isCrouching)
         {
             localMoveSpeed *= crouchSpeedFactor;
-            isCrouching = true;
-            controller.height = 1f; // Adjust height for crouching
-            controller.center = new Vector3(0f, 0.5f, 0f); // Adjust center for crouching
-        }
-        else if (isCrouching) // Only adjust if we were previously crouching
-        {
-            isCrouching = false;
-
-            // Calculate the difference in height
-            float heightDifference = defaultHeight - controller.height;
-
-            // Adjust the vertical position based on the height difference
-            transform.position += new Vector3(0f, heightDifference / 2f, 0f);
-
-            // Reset height and center
-            controller.height = defaultHeight;
-            controller.center = defaultCenter;
         }
 
         // Rotate the camera up/down
@@ -126,6 +122,47 @@ public class FPSMovement : MonoBehaviour
         if (Input.GetButtonDown("Jump") && controller.isGrounded)
         {
             velocity.y = Mathf.Sqrt(jumpHeight * -2f * gravity);
+        }
+    }
+
+    private void SetCrouching(bool crouch)
+    {
+        if (crouch == isCrouching || IsInDrivingMode)
+        {
+            return;
+        }
+
+        if (!crouch)
+        {
+            // AI: Check the extra space above the crouched capsule before standing.
+            float radius = controller.radius - controller.skinWidth;
+            Vector3 top = transform.TransformPoint(_standingCenter) + Vector3.up * (_standingHeight * 0.5f - controller.radius);
+            Vector3 bottom = top - Vector3.up * (_standingHeight - controller.height);
+            int count = Physics.OverlapCapsuleNonAlloc(bottom, top, radius, _overlaps, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+            if (count == _overlaps.Length)
+            {
+                return;
+            }
+
+            for (int i = 0; i < count; i++)
+            {
+                if (!_overlaps[i].transform.IsChildOf(transform))
+                {
+                    return;
+                }
+            }
+        }
+
+        isCrouching = crouch;
+        float height = crouch ? Mathf.Min(1f, _standingHeight) : _standingHeight;
+        float drop = _standingHeight - height;
+        controller.height = height;
+        controller.center = _standingCenter - Vector3.up * (drop * 0.5f);
+        cameraTransform.localPosition = _standingView - Vector3.up * drop;
+        if (_visuals != null)
+        {
+            _visuals.localPosition = _standingPosition - Vector3.up * (drop * 0.5f);
+            _visuals.localScale = Vector3.Scale(_standingScale, new Vector3(1f, height / _standingHeight, 1f));
         }
     }
 }

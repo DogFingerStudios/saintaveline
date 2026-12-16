@@ -30,7 +30,7 @@ Transform:
   m_GameObject: {fileID: 386922515815525311}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -0.03, y: 0.687, z: 0.623}
+  m_LocalPosition: {x: 0, y: 0.75, z: 0.08}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
@@ -108,7 +108,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f96768bca52470f46b2ebaeea9fdcd7d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  interactRange: 5
+  interactRange: 3
   crosshairImage: {fileID: 0}
   defaultColor: {r: 1, g: 1, b: 1, a: 1}
   highlightColor: {r: 0, g: 1, b: 0, a: 1}
@@ -382,7 +382,7 @@ Transform:
   m_GameObject: {fileID: 2765898549602477727}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -0.03, y: 1.48, z: 0.467}
+  m_LocalPosition: {x: 0, y: 0.75, z: 0.08}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -477,7 +477,7 @@ Transform:
   m_GameObject: {fileID: 3932340060867702727}
   serializedVersion: 2
   m_LocalRotation: {x: 0.0006447032, y: 0.013615347, z: 0.04729382, w: 0.99878806}
-  m_LocalPosition: {x: -0.06, y: 0.497, z: 0.542}
+  m_LocalPosition: {x: 0, y: 0.25, z: 0.34}
   m_LocalScale: {x: 0.10000249, y: 0.09999765, z: 0.100001596}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -569,7 +569,7 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1.85, z: 1}
+  m_LocalScale: {x: 0.6, y: 0.9, z: 0.6}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 854927853647790439}
@@ -803,7 +803,7 @@ Transform:
   m_GameObject: {fileID: 7807829936736204002}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 133, y: 1.8, z: 161}
+  m_LocalPosition: {x: 133, y: 0.9, z: 161}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
@@ -834,11 +834,11 @@ CharacterController:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Height: 3.6
-  m_Radius: 0.5
+  m_Height: 1.8
+  m_Radius: 0.3
   m_SlopeLimit: 45
-  m_StepOffset: 0.6
-  m_SkinWidth: 0.08
+  m_StepOffset: 0.3
+  m_SkinWidth: 0.04
   m_MinMoveDistance: 0.001
   m_Center: {x: 0, y: 0, z: 0}
 --- !u!114 &4648613336396689571
@@ -853,12 +853,12 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 0a9da8ef575ff1540a58c967b51f99bf, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  moveSpeed: 7.5
-  sprintSpeedFactor: 5
+  moveSpeed: 3.75
+  sprintSpeedFactor: 2
   superSpringSpeedFactor: 10
   crouchSpeedFactor: 0.5
   isCrouching: 0
-  jumpHeight: 2
+  jumpHeight: 1
   mouseSensitivity: 2
   maxLookAngle: 75
   gravity: -9.81
@@ -1275,7 +1275,7 @@ Transform:
   m_GameObject: {fileID: 8048377322758562303}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 2, z: -5}
+  m_LocalPosition: {x: 0, y: 1.15, z: -3}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
