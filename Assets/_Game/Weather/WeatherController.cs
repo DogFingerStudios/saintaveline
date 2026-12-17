@@ -34,8 +34,6 @@ namespace KeepDriving
         [SerializeField] private Camera _view;
         [SerializeField] private WeatherSurfaces _surfaces = new();
         internal TruckEntity CabinTruck { get; set; }
-        [SerializeField] private Light _sun;
-        [SerializeField] private Shader _skyShader;
         [SerializeField] private Shader _rainShader;
         [SerializeField] private AudioMixerGroup _audioOutput;
         [SerializeField] private AudioClip _softRainClip;
@@ -43,9 +41,6 @@ namespace KeepDriving
         [SerializeField] private AudioClip _hardRainClip;
         [SerializeField] private LayerMask _shelterLayers = Physics.DefaultRaycastLayers;
 
-        private static readonly int _CloudCover = Shader.PropertyToID("_CloudCover");
-        private static readonly int _CloudOffset = Shader.PropertyToID("_CloudOffset");
-        private static readonly int _HorizonColor = Shader.PropertyToID("_HorizonColor");
         private static readonly int _RoadWetness = Shader.PropertyToID("_StAvRoadWetness");
         private static readonly int _SnowCoverage = Shader.PropertyToID("_StAvSnowCoverage");
         private static readonly int _RoadPuddles = Shader.PropertyToID("_StAvRoadPuddles");
@@ -53,10 +48,11 @@ namespace KeepDriving
         private static readonly int _TreeWind = Shader.PropertyToID("_CTI_SRP_Wind");
         private static readonly int _TreeTurbulence = Shader.PropertyToID("_CTI_SRP_Turbulence");
 
-        private Material _originalSky, _sky, _rainMaterial, _splashMaterial;
+        private Material _rainMaterial, _splashMaterial;
         private readonly System.Random _splashRandom = new();
-        private Color _originalFog;
-        private float _originalSunIntensity, _appliedSunIntensity;
+        public float CloudCover => _cloudCover;
+        public Vector2 CloudOffset => _cloudOffset;
+
         private Vector4 _originalTreeWind;
         private float _originalTreeTurbulence, _originalRoadWetness, _originalRoadPuddles;
         private ParticleSystem _rain, _snow, _splashes;
@@ -128,7 +124,7 @@ namespace KeepDriving
             Vector3 direction = Quaternion.Euler(0f, _windHeading, 0f) * Vector3.forward;
             Vector3 windVelocity = direction * (_windSpeed + gust);
 
-            ApplySky(windVelocity, dt);
+            _cloudOffset += new Vector2(windVelocity.x, windVelocity.z) * (dt * .0015f);
             FoliageWind = Mathf.Clamp01(windVelocity.magnitude / 12f);
             Shader.SetGlobalVector(_TreeWind, new Vector4(direction.x, 0f, direction.z, FoliageWind));
             if (Time.time >= _nextGrassUpdate)
@@ -213,9 +209,6 @@ namespace KeepDriving
         private void StartWeather()
         {
             _surfaces.Initialize();
-            _originalSky = RenderSettings.skybox;
-            _originalFog = RenderSettings.fogColor;
-            _appliedSunIntensity = _originalSunIntensity = _sun ? _sun.intensity : 0f;
             _originalTreeWind = Shader.GetGlobalVector(_TreeWind);
             _originalTreeTurbulence = Shader.GetGlobalFloat(_TreeTurbulence);
             _originalRoadWetness = Shader.GetGlobalFloat(_RoadWetness);
@@ -228,12 +221,6 @@ namespace KeepDriving
             _nextShelterCheck = 0f;
             _nextGrassUpdate = 0f;
             _lastCameraPosition = _view.transform.position;
-
-            if (_skyShader)
-            {
-                _sky = new Material(_skyShader);
-                RenderSettings.skybox = _sky;
-            }
 
             if (_rainShader)
             {
@@ -255,30 +242,6 @@ namespace KeepDriving
 
             _windAudio = CreateAmbienceSource("Wind ambience", GenerateAmbience("Wind ambience", false));
             _started = true;
-        }
-
-        private void ApplySky(Vector3 wind, float dt)
-        {
-            float overcast = Mathf.InverseLerp(.24f, .94f, _cloudCover);
-            Color fog = Color.Lerp(_originalFog, new Color(.36f, .43f, .49f), overcast);
-            RenderSettings.fogColor = fog;
-            if (_sun)
-            {
-                // AI: Respect intensity changes made by the day/night controller.
-                if (!Mathf.Approximately(_sun.intensity, _appliedSunIntensity))
-                {
-                    _originalSunIntensity = _sun.intensity;
-                }
-                _appliedSunIntensity = _sun.intensity = _originalSunIntensity * Mathf.Lerp(1f, .44f, overcast);
-            }
-
-            if (_sky)
-            {
-                _cloudOffset += new Vector2(wind.x, wind.z) * (dt * .0015f);
-                _sky.SetFloat(_CloudCover, _cloudCover);
-                _sky.SetVector(_CloudOffset, new Vector4(_cloudOffset.x, _cloudOffset.y, 0f, 0f));
-                _sky.SetColor(_HorizonColor, fog);
-            }
         }
 
         private void CreateRain()
@@ -699,19 +662,8 @@ namespace KeepDriving
             }
 
             _started = false;
-            if (!_sky || RenderSettings.skybox == _sky)
-            {
-                RenderSettings.skybox = _originalSky;
-                RenderSettings.fogColor = _originalFog;
-            }
-
             FoliageWind = 0f;
             _surfaces.Restore();
-
-            if (_sun)
-            {
-                _sun.intensity = _originalSunIntensity;
-            }
 
             Shader.SetGlobalVector(_TreeWind, _originalTreeWind);
             Shader.SetGlobalFloat(_TreeTurbulence, _originalTreeTurbulence);
@@ -743,8 +695,6 @@ namespace KeepDriving
 
             _snow = null;
             Destroy(_rainMaterial);
-            Destroy(_sky);
-            _sky = null;
             _rainMaterial = null;
             for (int index = 0; index < _rainLayers.Length; index++)
             {

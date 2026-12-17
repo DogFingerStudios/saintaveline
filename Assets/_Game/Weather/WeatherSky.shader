@@ -5,6 +5,17 @@ Shader "Saint Aveline/Weather Sky"
         _CloudCover("Cloud cover", Range(0, 1)) = 0.94
         _CloudOffset("Cloud offset", Vector) = (0, 0, 0, 0)
         _HorizonColor("Horizon color", Color) = (0.36, 0.43, 0.49, 1)
+        _SkyColor("Sky", Color) = (.17, .37, .65, 1)
+        _GroundColor("Ground", Color) = (.18, .15, .12, 1)
+        _CloudColor("Cloud", Color) = (.88, .91, .94, 1)
+        _CloudShadowColor("Cloud shadow", Color) = (.34, .40, .47, 1)
+        _SkyBrightness("Sky brightness", Float) = 1
+        _SunDirection("Sun direction", Vector) = (0, 1, 0, 0)
+        [HDR] _DiscColor("Sun", Color) = (1, 1, 1, 1)
+        [HDR] _GlowColor("Glow", Color) = (1, .85, .6, 1)
+        _DiscRadius("Disc radius", Float) = .01
+        _GlowRadius("Glow radius", Float) = .12
+        _Overcast("Overcast", Range(0, 1)) = 0
     }
 
     SubShader
@@ -16,6 +27,7 @@ Shader "Saint Aveline/Weather Sky"
         Pass
         {
             HLSLPROGRAM
+            #pragma target 3.5
             #pragma vertex Vert
             #pragma fragment Frag
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
@@ -23,7 +35,10 @@ Shader "Saint Aveline/Weather Sky"
             CBUFFER_START(UnityPerMaterial)
                 float _CloudCover;
                 float4 _CloudOffset;
-                half4 _HorizonColor;
+                float4 _SunDirection;
+                half4 _HorizonColor, _SkyColor, _GroundColor, _CloudColor, _CloudShadowColor;
+                half4 _DiscColor, _GlowColor;
+                float _DiscRadius, _GlowRadius, _SkyBrightness, _Overcast;
             CBUFFER_END
 
             struct Varyings
@@ -42,9 +57,13 @@ Shader "Saint Aveline/Weather Sky"
 
             float Hash(float2 cell)
             {
-                float3 p = frac(float3(cell.xyx) * .1031);
-                p += dot(p, p.yzx + 33.33);
-                return frac((p.x + p.y) * p.z);
+                // AI: Match CloudField.Hash for the directional light.
+                uint2 index = asuint(int2(cell));
+                uint h = index.x * 1664525u ^ index.y * 1013904223u;
+                h ^= h >> 16;
+                h *= 0x7feb352du;
+                h ^= h >> 15;
+                return float(h & 65535u) / 65535.0;
             }
 
             float Noise(float2 samplePosition)
@@ -72,11 +91,21 @@ Shader "Saint Aveline/Weather Sky"
                 float threshold = lerp(.79, .29, _CloudCover);
                 float cloud = max(smoothstep(threshold - .09, threshold + .10, low),
                     smoothstep(threshold + .08, threshold + .27, high) * .48);
-                half3 blue = lerp(half3(.17, .37, .65), half3(.23, .29, .37), _CloudCover);
-                half3 cloudColor = lerp(half3(.88, .91, .94), half3(.34, .40, .47), _CloudCover);
-                cloudColor *= lerp(.70, 1.15, low);
-                half3 sky = lerp(blue, cloudColor, cloud);
-                return half4(lerp(_HorizonColor.rgb, sky, smoothstep(0.0, .32, height)), 1);
+                half3 cloudColor = lerp(_CloudShadowColor.rgb, _CloudColor.rgb, low * (1 - .7 * _Overcast));
+                half3 blue = lerp(_SkyColor.rgb, _CloudShadowColor.rgb, _Overcast);
+                half3 sky = lerp(_HorizonColor.rgb, lerp(blue, cloudColor, cloud), smoothstep(0, .32, height));
+                sky = lerp(sky, _GroundColor.rgb, smoothstep(0, .18, -direction.y));
+
+                // AI: Chord length keeps small discs stable near the center of the sun.
+                float distanceToSun = length(direction - _SunDirection.xyz);
+                float radius = 2 * sin(.5 * _DiscRadius);
+                float edge = max(.00001, fwidth(distanceToSun) * .5);
+                float disc = 1 - smoothstep(radius - edge, radius + edge, distanceToSun);
+                float glow = exp(-3 * distanceToSun * distanceToSun / max(.000001, _GlowRadius * _GlowRadius));
+                float visibility = (1 - cloud) * (1 - _Overcast) * smoothstep(-.001, .001, direction.y);
+                glow *= smoothstep(-_GlowRadius, 0, _SunDirection.y);
+                half3 sunlight = _DiscColor.rgb * disc + _GlowColor.rgb * glow;
+                return half4(sky * _SkyBrightness + sunlight * visibility, 1);
             }
             ENDHLSL
         }
