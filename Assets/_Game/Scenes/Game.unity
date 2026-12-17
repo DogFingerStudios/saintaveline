@@ -70046,6 +70046,84 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: caffda144e3c7d34d94adc25d7428e3f, type: 3}
+--- !u!1 &7140025298001192000
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 7140025298001192001}
+  - component: {fileID: 7140025298001192002}
+  m_Layer: 0
+  m_Name: Weather System
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &7140025298001192001
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7140025298001192000}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &7140025298001192002
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7140025298001192000}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 87ea46fad9484a06b258e5695de60422, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: GameCore::KeepDriving.WeatherController
+  _preset: 1
+  _rainIntensity: 0
+  _snowIntensity: 0
+  _maximumSnowCoverage: 0
+  _snowAccumulationSeconds: 60
+  _snowMeltSeconds: 150
+  _puddleFillSeconds: 60
+  _puddleDrainSeconds: 100
+  _transitionSeconds: 40
+  _windHeading: 65
+  _gustStrength: 0
+  _audioVolume: 0
+  _view: {fileID: 0}
+  _surfaces:
+    _terrainShader: {fileID: 4800000, guid: 170ed625372f438880f9801031f8f83d, type: 3}
+    _roadShader: {fileID: 4800000, guid: 3c9e56f1b8e441e2931716acf051c8a9, type: 3}
+    _roadRoots:
+    - {fileID: 7183540179421323101}
+    - {fileID: 6839425345100024001}
+    - {fileID: 2113850513}
+    - {fileID: 1229615831}
+    _roadMaterials:
+    - {fileID: 2100000, guid: 38e0f6c0765a5374f9a428840748d450, type: 2}
+    - {fileID: 2100000, guid: c29fb90a1e9b4aeca36f790dda866320, type: 2}
+  _sun: {fileID: 2019195016}
+  _skyShader: {fileID: 4800000, guid: 86a050a552f74d788ef6b05b4edf847a, type: 3}
+  _rainShader: {fileID: 4800000, guid: 8dcf8ebb73564246ae663d0621cfc6b1, type: 3}
+  _audioOutput: {fileID: -8204998526181063653, guid: 523b4a67017c7464e936f2dcb3d9c40f, type: 2}
+  _softRainClip: {fileID: 8300000, guid: dd385701100fc4910bf76c2b1d492ee3, type: 3}
+  _mediumRainClip: {fileID: 8300000, guid: ec274b28efdcb45b38df5e2c593889e9, type: 3}
+  _hardRainClip: {fileID: 8300000, guid: 91755310f3e0445e9b3d901bdb81a354, type: 3}
+  _shelterLayers:
+    serializedVersion: 2
+    m_Bits: 11
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0
@@ -70077,3 +70155,4 @@ SceneRoots:
   - {fileID: 693216120000000001}
   - {fileID: 2003124213}
   - {fileID: 2590209377607831618}
+  - {fileID: 7140025298001192001}

@@ -9,6 +9,7 @@ internal sealed class TruckGround
     private readonly float[] _lift = new float[4];
     private readonly int _mask = Physics.DefaultRaycastLayers & ~LayerMask.GetMask("Water", "Player", "ZoneBoxLayer", "FriendlyNPC", "EnemyNPC");
     private readonly float _travel;
+    private readonly Vector2?[] _lastTrack = new Vector2?[4];
 
     public TruckGround(Rigidbody body, float travel)
     {
@@ -49,7 +50,7 @@ internal sealed class TruckGround
             int hits = Physics.SphereCastNonAlloc(origin, _radii[i], Vector3.down, _hits,
                 rise + drop, _mask, QueryTriggerInteraction.Ignore);
             float nearest = float.PositiveInfinity;
-            Collider support = null;
+            RaycastHit contact = default;
             for (int j = 0; j < hits; j++)
             {
                 var hit = _hits[j];
@@ -58,9 +59,11 @@ internal sealed class TruckGround
                     continue;
                 }
                 nearest = hit.distance;
-                support = hit.collider;
+                contact = hit;
             }
             _lift[i] = 0f;
+            Collider support = contact.collider;
+            UpdateTrack(i, contact, spawning);
             if (!support)
             {
                 continue;
@@ -100,6 +103,29 @@ internal sealed class TruckGround
         }
         lift -= correction * .25f;
         return true;
+    }
+
+    private void UpdateTrack(int index, RaycastHit contact, bool spawning)
+    {
+        var weather = KeepDriving.WeatherController.Instance;
+        if (spawning || !contact.collider || !weather || !weather.CanMarkSnow)
+        {
+            _lastTrack[index] = null;
+            return;
+        }
+
+        Vector2 point = new(contact.point.x, contact.point.z);
+        Vector2 delta = point - (_lastTrack[index] ?? point);
+        if (_lastTrack[index].HasValue && delta.sqrMagnitude < .01f)
+        {
+            return;
+        }
+
+        _lastTrack[index] = point;
+        if (delta.sqrMagnitude > 0f && delta.sqrMagnitude < 9f)
+        {
+            weather.MarkSnowTire(contact, delta.normalized, Mathf.Min(delta.magnitude, 1.5f));
+        }
     }
 
     private Vector3 Point(int i)

@@ -28,6 +28,7 @@ public sealed class TruckEntity : VehicleEntity
 
     private float Scale => Mathf.Abs(transform.lossyScale.y);
     protected override bool CanPark => _grounded && _body.linearVelocity.sqrMagnitude < 1f;
+    internal bool InCabin => Occupied && _cabin;
     private bool Active => Occupied && InputManager.Instance.CurrentState == InputState.Gameplay;
 
     protected override void Awake()
@@ -119,6 +120,11 @@ public sealed class TruckEntity : VehicleEntity
 
     protected override void SetDriving(bool driving)
     {
+        if (WeatherController.Instance)
+        {
+            WeatherController.Instance.CabinTruck = driving ? this : null;
+        }
+
         _throttle = _steerInput = _steering = _load = 0f;
         _boost = _brake = false;
         if (driving && !_driver)
