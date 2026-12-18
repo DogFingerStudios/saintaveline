@@ -71,11 +71,13 @@ public class DoorMech : MonoBehaviour, IInteractable
 
     private IEnumerator AnimateDoor()
     {
-        Vector3 targetRotation = _doorBool ? OpenRotation : CloseRotation;
-        while (_transform.localRotation.eulerAngles != targetRotation)
+        Quaternion targetRotation = Quaternion.Euler(_doorBool ? OpenRotation : CloseRotation);
+        while (Quaternion.Angle(_transform.localRotation, targetRotation) > 0.05f)
         {
-            _transform.localRotation = Quaternion.Lerp(_transform.localRotation, Quaternion.Euler(targetRotation), rotSpeed * Time.deltaTime);
+            _transform.localRotation = Quaternion.Lerp(_transform.localRotation, targetRotation, rotSpeed * Time.deltaTime);
             yield return _doorAnimationDelay;
         }
+
+        _transform.localRotation = targetRotation;
     }
 }
