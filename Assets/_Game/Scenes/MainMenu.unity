@@ -148,6 +148,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a62a063cd22c1394ab9a152e0b00ee7b, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  _menuCanvas: {fileID: 61568746}
+  _settingsButton: {fileID: 859654000}
+  _menuBackground: {fileID: 21300000, guid: 4c86436e7fbe32d45a28ceb4316bd7f9, type: 3}
+  _theme: {fileID: -4733365628477956816, guid: 7c255140276cb2e429959628d32c6f24, type: 3}
 --- !u!4 &8594718
 Transform:
   m_ObjectHideFlags: 0
@@ -956,9 +960,9 @@ MonoBehaviour:
   m_OnClick:
     m_PersistentCalls:
       m_Calls:
-      - m_Target: {fileID: 975807793}
-        m_TargetAssemblyTypeName: SceneLoader, Assembly-CSharp
-        m_MethodName: 
+      - m_Target: {fileID: 8594717}
+        m_TargetAssemblyTypeName: MainMenuController, GameCore
+        m_MethodName: OpenSettings
         m_Mode: 1
         m_Arguments:
           m_ObjectArgument: {fileID: 0}
