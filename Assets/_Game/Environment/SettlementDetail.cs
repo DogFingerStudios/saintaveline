@@ -26,9 +26,32 @@ public sealed class SettlementDetail : MonoBehaviour
     private Transform _player;
     private float _nextCheck;
     private bool _prepared;
-    private bool _baseline;
     private Coroutine _benchmark;
     private SettlementDetail[] _participants;
+
+    public enum DetailMode
+    {
+        FullInteriors,
+        Original,
+        Cached,
+        DisabledRenderers,
+        VisualBranches,
+        Optimized,
+        ShellsOnly
+    }
+
+    public static DetailMode Mode { get; private set; } = DetailMode.Optimized;
+    private static readonly Unity.Profiling.ProfilerMarker _refreshMarker = new("Settlement.Refresh");
+    private static readonly Unity.Profiling.ProfilerMarker _drawMarker = new("Settlement.Submit");
+    private Vector3 _lastEye;
+    private Vector3 _lastPlayer;
+    private int _instances;
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetMode()
+    {
+        Mode = DetailMode.Optimized;
+    }
 
     private class Part
     {
@@ -127,7 +150,119 @@ public sealed class SettlementDetail : MonoBehaviour
         public LODGroup ExteriorLods;
         public Renderer[] ExteriorRenderers;
         public Renderer[] Renderers;
+        public readonly List<Renderer> Disabled = new();
+        public readonly List<GameObject> Hidden = new();
+        private readonly List<GameObject> _branches = new();
+        private readonly HashSet<Renderer> _staticMeshes = new();
+
+        public void CollectVisuals()
+        {
+            foreach (var renderer in Renderers)
+            {
+                if (renderer is MeshRenderer && !renderer.GetComponentInParent<GameEntity>(true) &&
+                    !renderer.GetComponentInParent<Animator>(true) && !renderer.GetComponentInParent<Animation>(true))
+                {
+                    _staticMeshes.Add(renderer);
+                }
+            }
+            if (!Root.GetComponent<GameEntity>() && !Root.GetComponent<Animator>() && !Root.GetComponent<Animation>())
+            {
+                CollectBranches(Root);
+            }
+        }
+
+        // AI: Only hide complete mesh-only branches. Leave colliders, scripts, lights and animation owners live.
+        private void CollectBranches(Transform parent)
+        {
+            foreach (Transform child in parent)
+            {
+                if (!child.gameObject.activeSelf || child.GetComponent<Animator>() ||
+                    child.GetComponent<Animation>() || child.GetComponent<GameEntity>())
+                {
+                    continue;
+                }
+                if (IsVisual(child) && child.GetComponentInChildren<MeshRenderer>(true))
+                {
+                    _branches.Add(child.gameObject);
+                }
+                else
+                {
+                    CollectBranches(child);
+                }
+            }
+        }
+
+        private readonly List<Component> _components = new();
+
+        private bool IsVisual(Transform node)
+        {
+            node.GetComponents(_components);
+            foreach (var component in _components)
+            {
+                if (component is not (Transform or MeshFilter or MeshRenderer))
+                {
+                    return false;
+                }
+            }
+            for (int i = 0; i < node.childCount; i++)
+            {
+                if (!IsVisual(node.GetChild(i)))
+                {
+                    return false;
+                }
+            }
+            return true;
+        }
+
+        private void SetInterior(bool near)
+        {
+            if (near)
+            {
+                foreach (var renderer in Disabled)
+                {
+                    if (renderer)
+                    {
+                        renderer.enabled = true;
+                    }
+                }
+                Disabled.Clear();
+                foreach (var branch in Hidden)
+                {
+                    if (branch)
+                    {
+                        branch.SetActive(true);
+                    }
+                }
+                Hidden.Clear();
+            }
+            foreach (var renderer in Renderers)
+            {
+                if (!renderer)
+                {
+                    continue;
+                }
+                renderer.forceRenderingOff = !near;
+                if (!near && Mode >= DetailMode.DisabledRenderers && renderer.enabled && _staticMeshes.Contains(renderer))
+                {
+                    renderer.enabled = false;
+                    Disabled.Add(renderer);
+                }
+            }
+            if (!near && Mode >= DetailMode.VisualBranches)
+            {
+                foreach (var branch in _branches)
+                {
+                    if (branch && branch.activeSelf && IsVisual(branch.transform))
+                    {
+                        branch.SetActive(false);
+                        Hidden.Add(branch);
+                    }
+                }
+            }
+        }
+
         public Light[] Lights;
+        private readonly List<Light> _suspendedLights = new();
         public ParticleSystem[] Effects;
         public int Level;
         public NativeDetail Native;
@@ -161,13 +296,7 @@ public sealed class SettlementDetail : MonoBehaviour
             bool near = level == 0;
             if (near || Level == 0)
             {
-                foreach (var renderer in Renderers)
-                {
-                    if (renderer)
-                    {
-                        renderer.forceRenderingOff = !near;
-                    }
-                }
+                SetInterior(near);
                 foreach (var probe in Probes)
                 {
                     if (probe)
@@ -175,11 +304,26 @@ public sealed class SettlementDetail : MonoBehaviour
                         probe.enabled = near;
                     }
                 }
-                foreach (var light in Lights)
+                if (near)
                 {
-                    if (light)
+                    foreach (var light in _suspendedLights)
                     {
-                        light.enabled = near;
+                        if (light)
+                        {
+                            light.enabled = true;
+                        }
+                    }
+                    _suspendedLights.Clear();
+                }
+                else
+                {
+                    foreach (var light in Lights)
+                    {
+                        if (light && light.enabled)
+                        {
+                            _suspendedLights.Add(light);
+                            light.enabled = false;
+                        }
                     }
                 }
                 foreach (var effect in Effects)
@@ -243,8 +387,10 @@ public sealed class SettlementDetail : MonoBehaviour
         private readonly Mesh _mesh;
         private readonly Material _material;
         private readonly List<Copy> _copies = new();
-        private readonly Matrix4x4[] _lit = new Matrix4x4[256];
-        private readonly Matrix4x4[] _distant = new Matrix4x4[256];
+        private Matrix4x4[] _lit = Array.Empty<Matrix4x4>();
+        private Matrix4x4[] _distant = Array.Empty<Matrix4x4>();
+        private int _litCount;
+        private int _distantCount;
 
         public ExteriorBatch(GameObject source)
         {
@@ -263,13 +409,15 @@ public sealed class SettlementDetail : MonoBehaviour
 
         public void Restore()
         {
+            _litCount = 0;
+            _distantCount = 0;
             foreach (var copy in _copies)
             {
                 copy.SetInstanced(false);
             }
         }
 
-        public void Draw(Vector3 eye, Vector3 player, float near, float far, float margin)
+        public void Refresh(Vector3 eye, Vector3 player, float near, float far, float margin)
         {
             if (!_mesh || !_material || !_material.enableInstancing || !SystemInfo.supportsInstancing ||
                 _mesh.subMeshCount != 1)
@@ -278,8 +426,13 @@ public sealed class SettlementDetail : MonoBehaviour
                 return;
             }
 
-            int lit = 0;
-            int distant = 0;
+            if (_lit.Length < _copies.Count)
+            {
+                _lit = new Matrix4x4[_copies.Count];
+                _distant = new Matrix4x4[_copies.Count];
+            }
+            _litCount = 0;
+            _distantCount = 0;
             foreach (var copy in _copies)
             {
                 var r = copy.Renderer;
@@ -304,25 +457,25 @@ public sealed class SettlementDetail : MonoBehaviour
                 copy.SetInstanced(true);
                 if (copy.Cast)
                 {
-                    _lit[lit++] = r.transform.localToWorldMatrix;
-                    if (lit == _lit.Length)
-                    {
-                        Submit(_lit, lit, ShadowCastingMode.On);
-                        lit = 0;
-                    }
+                    _lit[_litCount++] = r.transform.localToWorldMatrix;
                 }
                 else
                 {
-                    _distant[distant++] = r.transform.localToWorldMatrix;
-                    if (distant == _distant.Length)
-                    {
-                        Submit(_distant, distant, ShadowCastingMode.Off);
-                        distant = 0;
-                    }
+                    _distant[_distantCount++] = r.transform.localToWorldMatrix;
                 }
             }
-            Submit(_lit, lit, ShadowCastingMode.On);
-            Submit(_distant, distant, ShadowCastingMode.Off);
+        }
+
+        public int Draw()
+        {
+            if (!_mesh || !_material || !_material.enableInstancing)
+            {
+                Restore();
+                return 0;
+            }
+            Submit(_lit, _litCount, ShadowCastingMode.On);
+            Submit(_distant, _distantCount, ShadowCastingMode.Off);
+            return _litCount + _distantCount;
         }
 
         private void Submit(Matrix4x4[] matrices, int count, ShadowCastingMode shadows)
@@ -339,23 +492,19 @@ public sealed class SettlementDetail : MonoBehaviour
                 receiveShadows = true,
                 lightProbeUsage = LightProbeUsage.BlendProbes
             };
-            Graphics.RenderMeshInstanced(parameters, _mesh, 0, matrices, count);
+            for (int offset = 0; offset < count; offset += 256)
+            {
+                Graphics.RenderMeshInstanced(parameters, _mesh, 0, matrices, Math.Min(256, count - offset), offset);
+            }
         }
     }
 
     private void LateUpdate()
     {
-        if (_baseline)
-        {
-            return;
-        }
         var camera = Camera.main;
         if (!camera)
         {
-            foreach (var batch in _batches.Values)
-            {
-                batch.Restore();
-            }
+            Restore();
             return;
         }
         if (!_player)
@@ -375,27 +524,52 @@ public sealed class SettlementDetail : MonoBehaviour
             }
         }
 
-        // AI: Instanced draws last a single frame. Only the other buildings can throttle their checks.
-        foreach (var batch in _batches.Values)
-        {
-            batch.Draw(camera.transform.position, _player.position, _interiorDistance, _silhouetteDistance, _margin);
-        }
-        if (Time.unscaledTime < _nextCheck)
+        if (Mode == DetailMode.FullInteriors)
         {
             return;
         }
-        _nextCheck = Time.unscaledTime + 0.15f;
+        Vector3 eye = camera.transform.position;
+        Vector3 playerPosition = _player.position;
+        bool refresh = Time.unscaledTime >= _nextCheck || (eye - _lastEye).sqrMagnitude > 16f ||
+                       (playerPosition - _lastPlayer).sqrMagnitude > 16f;
+        if (refresh || Mode == DetailMode.Original)
+        {
+            using (_refreshMarker.Auto())
+            {
+                foreach (var batch in _batches.Values)
+                {
+                    batch.Refresh(eye, playerPosition, _interiorDistance, _silhouetteDistance, _margin);
+                }
+                if (refresh)
+                {
+                    _lastEye = eye;
+                    _lastPlayer = playerPosition;
+                    _nextCheck = Time.unscaledTime + 0.15f;
+                    UpdateViews(eye, playerPosition);
+                }
+            }
+        }
+
+        // AI: Unity discards instanced submissions each frame, but static building matrices can be reused.
+        _instances = 0;
+        using (_drawMarker.Auto())
+        {
+            foreach (var batch in _batches.Values)
+            {
+                _instances += batch.Draw();
+            }
+        }
+    }
+
+    private void UpdateViews(Vector3 eye, Vector3 playerPosition)
+    {
         foreach (var view in _views)
         {
             if (!view.Root)
             {
                 continue;
             }
-            float distance = view.Bounds.SqrDistance(camera.transform.position);
-            if (_player)
-            {
-                distance = Mathf.Min(distance, view.Bounds.SqrDistance(_player.position));
-            }
+            float distance = Mathf.Min(view.Bounds.SqrDistance(eye), view.Bounds.SqrDistance(playerPosition));
             float near = _interiorDistance + (view.Level == 0 ? _margin : 0f);
             float medium = _facadeDistance + (view.Level == 1 ? _margin : 0f);
             float far = _silhouetteDistance + (view.Level == 2 ? _margin : 0f);
@@ -404,7 +578,7 @@ public sealed class SettlementDetail : MonoBehaviour
             {
                 level = 3;
             }
-            view.Show(level);
+            view.Show(Mode == DetailMode.ShellsOnly && view.Shell ? 3 : level);
         }
     }
 
@@ -453,6 +627,8 @@ public sealed class SettlementDetail : MonoBehaviour
             Lights = root.GetComponentsInChildren<Light>(true).Where(l => l.enabled).ToArray(),
             Effects = root.GetComponentsInChildren<ParticleSystem>().Where(p => p.isPlaying).ToArray(),
         };
+
+        view.CollectVisuals();
 
         // AI: The apartment exterior already has mutually exclusive meshes. Combining them would draw both.
         if (building.Exterior.TryGetComponent<LODGroup>(out var lods) && lods.lodCount == 2)
@@ -605,50 +781,107 @@ public sealed class SettlementDetail : MonoBehaviour
         return parts;
     }
 
-    [ContextMenu("Benchmark all settlements (Play Mode)")]
-    private void Benchmark()
+    private static SettlementDetail[] ActiveGroups()
     {
-        if (!Application.isPlaying || !isActiveAndEnabled || !_prepared || _benchmark != null)
-        {
-            return;
-        }
-        var groups = FindObjectsByType<SettlementDetail>(FindObjectsSortMode.None)
+        return FindObjectsByType<SettlementDetail>(FindObjectsSortMode.None)
             .Where(group => group.isActiveAndEnabled).ToArray();
-        if (groups.Any(group => group._benchmark != null))
-        {
-            return;
-        }
-        _participants = groups;
-        _benchmark = StartCoroutine(Compare(groups));
     }
 
-    private System.Collections.IEnumerator Compare(SettlementDetail[] groups)
+    public static void SelectMode(DetailMode mode)
+    {
+        var groups = ActiveGroups();
+        if (!Application.isPlaying || groups.Any(group => group._benchmark != null))
+        {
+            return;
+        }
+        ApplyMode(groups, mode);
+        Debug.Log($"[Settlement] {mode}");
+    }
+
+    private static void ApplyMode(SettlementDetail[] groups, DetailMode mode)
+    {
+        foreach (var group in groups)
+        {
+            if (group)
+            {
+                group.Restore();
+            }
+        }
+        Mode = mode;
+    }
+
+    public static void RunComparison()
+    {
+        var groups = ActiveGroups();
+        if (groups.Length == 0 || groups.Any(group => !group._prepared || group._benchmark != null))
+        {
+            Debug.LogWarning("[Settlement] Wait for the game scene to finish loading before starting the comparison.");
+            return;
+        }
+        groups[0].StartComparison(groups, new[]
+        {
+            DetailMode.Original, DetailMode.Cached, DetailMode.DisabledRenderers,
+            DetailMode.VisualBranches, DetailMode.Optimized, DetailMode.ShellsOnly, DetailMode.Original
+        });
+    }
+
+    private DetailMode _previousMode;
+
+    private void StartComparison(SettlementDetail[] groups, DetailMode[] modes)
+    {
+        _previousMode = Mode;
+        _participants = groups;
+        _benchmark = StartCoroutine(Compare(groups, modes));
+    }
+
+    private System.Collections.IEnumerator Compare(SettlementDetail[] groups, DetailMode[] modes)
     {
         try
         {
-            foreach (bool baseline in new[] { true, false })
+            Debug.Log("[Settlement] Starting comparison. Keep the player and camera stationary.");
+            var samples = new List<double>(2048);
+            foreach (var mode in modes)
             {
+                ApplyMode(groups, mode);
+                yield return new WaitForSecondsRealtime(2);
+                samples.Clear();
+                double start = Time.realtimeSinceStartupAsDouble;
+                double last = start;
+                int first = Time.frameCount;
+                do
+                {
+                    yield return null;
+                    double now = Time.realtimeSinceStartupAsDouble;
+                    samples.Add((now - last) * 1000);
+                    last = now;
+                }
+                while (last - start < 6 || samples.Count < 20);
+                samples.Sort();
+                int shells = 0;
+                int disabled = 0;
+                int hidden = 0;
+                int instances = 0;
                 foreach (var group in groups)
                 {
                     if (!group)
                     {
                         continue;
                     }
-                    group._baseline = baseline;
-                    group._nextCheck = 0;
-                    if (baseline)
+                    instances += group._instances;
+                    foreach (var view in group._views)
                     {
-                        group.Restore();
+                        if (view.Shell && view.Shell.activeInHierarchy)
+                        {
+                            shells++;
+                        }
+                        disabled += view.Disabled.Count;
+                        hidden += view.Hidden.Count;
                     }
                 }
-                yield return new WaitForSecondsRealtime(2);
-                double start = Time.realtimeSinceStartupAsDouble;
-                int first = Time.frameCount;
-                yield return new WaitForSecondsRealtime(6);
-                double elapsed = Time.realtimeSinceStartupAsDouble - start;
-                int frames = Time.frameCount - first;
-                string mode = baseline ? "Full interiors" : "Distance detail";
-                Debug.Log($"[Settlement] {mode} averaged {frames / elapsed:F1} FPS ({elapsed * 1000 / frames:F1} ms/frame).");
+                Debug.Log($"[Settlement] {mode} frames {first}-{Time.frameCount} ({samples.Count} samples) " +
+                    $"{samples.Count / (last - start):F1} FPS, median {samples[samples.Count / 2]:F2} ms, " +
+                    $"p95 {samples[(int)Math.Ceiling(samples.Count * 0.95) - 1]:F2} ms, " +
+                    $"shells {shells}, disabled renderers {disabled}, hidden branches {hidden}, instances {instances}");
             }
         }
         finally
@@ -663,14 +896,8 @@ public sealed class SettlementDetail : MonoBehaviour
         {
             return;
         }
-        foreach (var group in _participants)
-        {
-            if (group)
-            {
-                group._baseline = false;
-                group._nextCheck = 0;
-            }
-        }
+        ApplyMode(_participants, _previousMode);
+        Debug.Log($"[Settlement] Comparison ended. Restored {Mode}.");
         _participants = null;
         _benchmark = null;
     }
@@ -687,6 +914,7 @@ public sealed class SettlementDetail : MonoBehaviour
 
     private void Restore()
     {
+        _instances = 0;
         foreach (var batch in _batches.Values)
         {
             batch.Restore();

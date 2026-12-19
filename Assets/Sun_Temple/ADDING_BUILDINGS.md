@@ -38,7 +38,7 @@ Find the country houses in `Assets/_ThirdParty/ALP_Assets/country house01/Prefab
 2. Drag an original prefab into the group or one of its subgroups. Position and rotate it. You can also duplicate an existing instance. Keep the prefab link intact.
 3. Select the closest parent with **Settlement Detail**. Expand **Buildings** and verify that the read-only entry references the scene instance and its matching exterior. Save the scene.
 
-All supported packages can share a group. Moving a building between groups transfers registration. Deleting it removes its entry. For a manual refresh, click **Rebuild Building Registry** on the group and check the Console for the count and missing asset paths.
+All supported packages can share a group. Moving a building between groups transfers registration. Deleting it removes its entry. For a manual refresh, click **Rebuild Building Registry** on the group and check the Console for missing asset paths.
 
 ## Check the result in Play Mode
 
@@ -53,7 +53,25 @@ Approach the house, open its door and walk inside. Walk away and return. Check a
 
 The controller measures distance from the building bounds to the nearer of the player and the main camera. The default 6 m margin delays switching back when moving away. Tune **Interior Distance**, **Facade Distance**, **Silhouette Distance** and **Margin** on the group in Edit Mode. The silhouette setting controls the final country house simplification and the apartment and Desert Buildings shadow cutoffs.
 
-To compare performance, stand still in Play Mode and open the component menu on any active **Settlement Detail**. Select **Benchmark all settlements (Play Mode)**. Leave the camera stationary for about 16 seconds and compare the two Console entries.
+### Phase 2 performance testing
+
+In Play Mode, stand outdoors with several buildings in view. Wait for loading to settle. With Profiler recording off, choose **Tools → Settlement Performance → Run Phase 2 Comparison**. Leave the camera and player still, keep Game view focused and wait for the Console to report that the previous mode has been restored. Allow about one minute. Filter the Console by `[Settlement]`.
+
+| Mode | What changes |
+| --- | --- |
+| Original | Suppress original renderers at distance and rebuild instancing lists every frame. This approximates the post-Phase 1 setup. |
+| Cached | Reuse the instance matrices between distance checks. Refresh every 0.15 seconds or after the camera or player moves more than 4 m from the last check. |
+| DisabledRenderers | Also disable eligible original mesh renderers behind shells. |
+| VisualBranches | Also deactivate mesh-only subtrees behind shells. Branches containing colliders or scripts stay active. |
+| Optimized | Also skip inactive lamp flicker and reduce distant intensity updates. This is the default. |
+| ShellsOnly | Force the lowest detail on every building with a replacement shell, including nearby ones. This diagnostic can hide entrances and interiors. Native and instanced buildings keep their usual rules. |
+| Original | Repeat the initial measurement to check for drift. |
+
+Each pass allows two seconds to settle, then samples at least six seconds and 20 frames. Lower median and p95 frame times are better. If the two Original passes differ by more than the apparent gain, repeat the test. For a second viewpoint, face away from town and repeat.
+
+For manual comparisons use **All settlements** on any active **Settlement Detail** component in Play Mode. The dropdown affects every group. Return to **Optimized** before playing. For a CPU capture, look for `Settlement.Refresh` and `Settlement.Submit` under LateUpdate. Compare camera culling separately. Mesh or material edits to instanced buildings can take until the next refresh to appear.
+
+Check an open door and a switched lamp after leaving and returning. Confirm collision still works and the building returns to full detail before entry. Lamp intensity updates run every frame within 30 m of the camera, at most ten times per second out to 90 m, then at most twice per second. Switching a lamp remains immediate.
 
 ### Church, cabins, office and other packs
 
@@ -72,7 +90,7 @@ Drag any of the five original prefabs from `Assets/_ThirdParty/Buildings/Desert 
 - Beyond 250 m, the instanced copies stop casting shadows. The usual 6 m margin applies when retreating.
 - Colliders stay on the original objects. Inactive buildings and disabled renderers stay hidden.
 
-Keep GPU instancing enabled on the supplied materials. Copies with a baked lightmap, a different material, a material property block or incompatible rendering settings keep their original renderer. To check batching, compare the same viewpoint using **Benchmark all settlements (Play Mode)** and inspect instanced draws in the Frame Debugger.
+Keep GPU instancing enabled on the supplied materials. Copies with a baked lightmap, a different material, a material property block or incompatible rendering settings keep their original renderer. To check batching, inspect instanced draws in the Frame Debugger.
 
 ### FOB_LOD apartments
 

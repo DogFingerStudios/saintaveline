@@ -75,6 +75,18 @@ public sealed class SettlementDetailEditor : Editor
             EditorGUILayout.PropertyField(serializedObject.FindProperty("_buildings"), true);
         }
         var group = (SettlementDetail)target;
+        if (Application.isPlaying)
+        {
+            var mode = (SettlementDetail.DetailMode)EditorGUILayout.EnumPopup("All settlements", SettlementDetail.Mode);
+            if (mode != SettlementDetail.Mode)
+            {
+                SettlementDetail.SelectMode(mode);
+            }
+            if (GUILayout.Button("Run Phase 2 Comparison"))
+            {
+                SettlementDetail.RunComparison();
+            }
+        }
         using (new EditorGUI.DisabledScope(!CanEdit(group)))
         {
             if (GUILayout.Button("Rebuild Building Registry"))
@@ -82,6 +94,18 @@ public sealed class SettlementDetailEditor : Editor
                 Rebuild(group, true);
             }
         }
+    }
+
+    [MenuItem("Tools/Settlement Performance/Run Phase 2 Comparison", true)]
+    private static bool CanCompare()
+    {
+        return Application.isPlaying && !EditorApplication.isPaused;
+    }
+
+    [MenuItem("Tools/Settlement Performance/Run Phase 2 Comparison")]
+    private static void Compare()
+    {
+        SettlementDetail.RunComparison();
     }
 
     private static bool CanEdit(SettlementDetail group)
@@ -216,10 +240,6 @@ public sealed class SettlementDetailEditor : Editor
         if (missing.Count > 0)
         {
             Debug.LogWarning($"{group.name} skipped buildings with missing exteriors.\n{string.Join("\n", missing)}", group);
-        }
-        if (manual)
-        {
-            Debug.Log($"{group.name} registered {pairs.Count} buildings. Skipped {missing.Count} missing exteriors.", group);
         }
     }
 }
