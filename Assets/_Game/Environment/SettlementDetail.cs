@@ -263,6 +263,7 @@ public sealed class SettlementDetail : MonoBehaviour
         }
 
         public Light[] Lights;
+        public SettlementExteriorLights ExteriorLights;
         private readonly List<Light> _suspendedLights = new();
         public ParticleSystem[] Effects;
         public int Level;
@@ -311,6 +312,10 @@ public sealed class SettlementDetail : MonoBehaviour
             if (near || Level == 0)
             {
                 SetInterior(near);
+                if (ExteriorLights)
+                {
+                    ExteriorLights.SetDistant(!near);
+                }
                 foreach (var probe in Probes)
                 {
                     if (probe)
@@ -637,13 +642,16 @@ public sealed class SettlementDetail : MonoBehaviour
             _views.Add(native);
             return;
         }
+        var exteriorLights = root.GetComponent<SettlementExteriorLights>();
         var view = new View
         {
             Root = root,
             Bounds = new Bounds(root.position, Vector3.zero),
             Renderers = root.GetComponentsInChildren<Renderer>(true).Where(r => !r.forceRenderingOff).ToArray(),
             Probes = root.GetComponentsInChildren<ReflectionProbe>(true).Where(p => p.enabled).ToArray(),
-            Lights = root.GetComponentsInChildren<Light>(true).Where(l => l.enabled).ToArray(),
+            ExteriorLights = exteriorLights,
+            Lights = root.GetComponentsInChildren<Light>(true)
+                .Where(l => l.enabled && (!exteriorLights || !exteriorLights.Contains(l))).ToArray(),
             Effects = root.GetComponentsInChildren<ParticleSystem>().Where(p => p.isPlaying).ToArray(),
         };
 
@@ -656,7 +664,9 @@ public sealed class SettlementDetail : MonoBehaviour
             view.Shell = view.ExteriorLods.gameObject;
             view.Shell.transform.SetLocalPositionAndRotation(Vector3.zero, Quaternion.identity);
             view.Shell.transform.localScale = Vector3.one;
-            view.ExteriorRenderers = view.Shell.GetComponentsInChildren<MeshRenderer>(true);
+            // AI: Only the walls cast shadows. Leave the shared lamp proxy shadowless.
+            view.ExteriorRenderers = view.Shell.GetComponentsInChildren<MeshRenderer>(true)
+                .Where(r => r.shadowCastingMode != ShadowCastingMode.Off).ToArray();
             foreach (var renderer in view.ExteriorRenderers)
             {
                 renderer.gameObject.layer = root.gameObject.layer;
