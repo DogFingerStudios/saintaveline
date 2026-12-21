@@ -7,6 +7,7 @@ Place the original prefab under a GameObject with **Settlement Detail**. The edi
 | Package | Drag into the scene | Automatic exterior |
 | --- | --- | --- |
 | AI Built Models | `DowntownChurch` | Church shell with closed door panels |
+| AI Built Models | `Schoolhouse` | School and washroom shell with closed doors, veranda and walkway. Stonework and window trim drop out beyond the facade distance. |
 | FurnishedCabin | `PFB_Building_Base` or `PFB_Building_Full` | Matching exterior with doors and curtains |
 | POLYGON OfficeBuilding | `PF_OfficeBuilding` | Facade, windows and doors |
 | Wooden Houses | `Wooden_House` and numbered variants 1–9 | Original meshes combined by material |
