@@ -19167,7 +19167,6 @@ GameObject:
   - component: {fileID: 4394591302980968}
   - component: {fileID: 33218342385720202}
   - component: {fileID: 23720691018004588}
-  - component: {fileID: 65119737263364418}
   m_Layer: 0
   m_Name: Bld_Int_Column_Top_A (1)
   m_TagString: Untagged
@@ -74425,7 +74424,8 @@ Transform:
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
   m_LocalPosition: {x: -15.696007, y: -0.0009950101, z: -7.2590017}
   m_LocalScale: {x: 1.0000002, y: 1, z: -1.0000002}
-  m_Children: []
+  m_Children:
+  - {fileID: 89978491201080072}
   m_Father: {fileID: 4989625860091118}
   m_RootOrder: 222
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
@@ -229313,13 +229313,13 @@ BoxCollider:
   m_ObjectHideFlags: 1
   m_PrefabParentObject: {fileID: 0}
   m_PrefabInternal: {fileID: 100100000}
-  m_GameObject: {fileID: 1359603349076872}
+  m_GameObject: {fileID: 792823284248124368}
   m_Material: {fileID: 0}
   m_IsTrigger: 0
   m_Enabled: 1
   serializedVersion: 2
   m_Size: {x: 0.23382765, y: 1.1151934, z: 0.22967565}
-  m_Center: {x: -0.0000016614795, y: 0.5575708, z: 0.000000346452}
+  m_Center: {x: 0.0000016614795, y: 0.5575708, z: 0.000000346452}
 --- !u!65 &65125225101965830
 BoxCollider:
   m_ObjectHideFlags: 1
@@ -730016,3 +730016,32 @@ ParticleSystemRenderer:
   m_Mesh2: {fileID: 0}
   m_Mesh3: {fileID: 0}
   m_MaskInteraction: 0
+--- !u!1 &792823284248124368
+GameObject:
+  m_ObjectHideFlags: 0
+  m_PrefabParentObject: {fileID: 0}
+  m_PrefabInternal: {fileID: 100100000}
+  serializedVersion: 5
+  m_Component:
+  - component: {fileID: 89978491201080072}
+  - component: {fileID: 65119737263364418}
+  m_Layer: 0
+  m_Name: Collision
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 4294967288
+  m_IsActive: 1
+--- !u!4 &89978491201080072
+Transform:
+  m_ObjectHideFlags: 0
+  m_PrefabParentObject: {fileID: 0}
+  m_PrefabInternal: {fileID: 100100000}
+  m_GameObject: {fileID: 792823284248124368}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: -1, y: 1, z: 1}
+  m_Children: []
+  m_Father: {fileID: 4394591302980968}
+  m_RootOrder: 0
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}

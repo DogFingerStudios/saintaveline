@@ -21,14 +21,12 @@ Material:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_Name: Clay_Tiling
-  m_Shader: {fileID: 4800000, guid: 0e9d5a909a1f7e84882a534d0d11e49f, type: 3}
+  m_Shader: {fileID: 4800000, guid: da2c2ea6d42ed1f46bb48297767250f0, type: 3}
   m_Parent: {fileID: 0}
   m_ModifiedSerializedProperties: 0
-  m_ValidKeywords: []
-  m_InvalidKeywords:
-  - _DETAIL_MULX2
-  - _NORMALMAP
-  - _SUNDISK_HIGH_QUALITY
+  m_ValidKeywords:
+  - _TEMPLE_SINGLE
+  m_InvalidKeywords: []
   m_LightmapFlags: 4
   m_EnableInstancingVariants: 1
   m_DoubleSidedGI: 0
@@ -118,6 +116,7 @@ Material:
         m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
+    - _SingleLayer: 1
     - _AtmosphereThickness: 1.92
     - _BlendTile: 1
     - _BumpScale: 1
@@ -125,8 +124,8 @@ Material:
     - _Crisp: 5
     - _Cutoff: 0.5
     - _DetailNormalMapScale: 1
-    - _DetailNormalStrength: 0.4
-    - _DetailTiling: 4
+    - _DetailNormalStrength: 0.65
+    - _DetailTiling: 5
     - _DstBlend: 0
     - _Exposure: 1
     - _GlossMapScale: 1
@@ -139,7 +138,7 @@ Material:
     - _QueueControl: 0
     - _QueueOffset: 0
     - _Rotation: 0
-    - _Roughness: 1
+    - _Roughness: 0.91
     - _Smooth: 0.251
     - _SmoothnessTextureChannel: 0
     - _SpecularHighlights: 1
@@ -159,7 +158,7 @@ Material:
     - _layer1Tiling: 1
     m_Colors:
     - _Color: {r: 1, g: 1, b: 1, a: 0}
-    - _EmissionColor: {r: 0, g: 0, b: 0, a: 1}
+    - _EmissionColor: {r: 0, g: 0, b: 0, a: 0}
     - _GroundColor: {r: 0.36899996, g: 0.34899998, b: 0.34099993, a: 1}
     - _SkyTint: {r: 0.5, g: 0.5, b: 0.5, a: 1}
     - _SpecColor: {r: 0.19999996, g: 0.19999996, b: 0.19999996, a: 1}

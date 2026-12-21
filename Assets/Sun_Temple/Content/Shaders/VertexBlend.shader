@@ -1,5 +1,11 @@
 Shader "Sun_Temple/VertexBlend" {
     Properties {
+        [Toggle(_TEMPLE_SINGLE)] _SingleLayer("Single layer", Float) = 0
+        [NoScaleOffset] _SpecGlossMap("Roughness (R)", 2D) = "white" {}
+        [NoScaleOffset] _MetallicGlossMap("Metallic (R)", 2D) = "white" {}
+        _Metallic("Metallic", Range(0,1)) = 0
+        [NoScaleOffset] _EmissionMap("Emission", 2D) = "white" {}
+        [HDR] _EmissionColor("Emission color", Color) = (0,0,0,0)
         _Color("BASE Tint (RGB), Tint Fade (A)", Color) = (0.5, 0.5, 0.5, 0)
         _MainTex ("BASE Albedo (RGB) Tint Mask (A)", 2D) = "white" {}
         [Normal]_BumpMap ("BASE Normal (RGB)", 2D) = "bump" {}
@@ -25,7 +31,8 @@ Shader "Sun_Temple/VertexBlend" {
         #define TEMPLE_VERTEXBLEND 1
         CBUFFER_START(UnityPerMaterial)
             float4 _MainTex_ST, _BumpMap_ST;
-            half4 _Color, _layer1Color, _SelfIlum;
+            half4 _Color, _EmissionColor;
+            half _Metallic;
             half _Choke, _Crisp, _BlendInvert, _BlendTile, _DetailNormalStrength, _DetailTiling, _layer1Tiling, _Roughness, _layer1Rough;
         CBUFFER_END
         TEXTURE2D(_MainTex); SAMPLER(sampler_MainTex);
@@ -35,6 +42,9 @@ Shader "Sun_Temple/VertexBlend" {
         TEXTURE2D(_layer1Tex); SAMPLER(sampler_layer1Tex);
         TEXTURE2D(_layer1Norm); SAMPLER(sampler_layer1Norm);
         TEXTURE2D(_BlendMask); SAMPLER(sampler_BlendMask);
+        TEXTURE2D(_SpecGlossMap); SAMPLER(sampler_SpecGlossMap);
+        TEXTURE2D(_MetallicGlossMap); SAMPLER(sampler_MetallicGlossMap);
+        TEXTURE2D(_EmissionMap); SAMPLER(sampler_EmissionMap);
         struct Input
         {
             float2 uv_MainTex, uv_BumpMap;
@@ -54,26 +64,31 @@ Shader "Sun_Temple/VertexBlend" {
                 const half detailScale = 4.59479h;
             #endif
             half4 main = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, IN.uv_MainTex);
-            main = lerp(main, _Color, main.a * _Color.a);
-            half3 normal = UnpackNormal(SAMPLE_TEXTURE2D(_BumpMap, sampler_BumpMap, IN.uv_BumpMap));
-            half3 layer1Albedo = SAMPLE_TEXTURE2D(_layer1Tex, sampler_layer1Tex, IN.uv_MainTex * _layer1Tiling).rgb;
-            half3 layer1Normal = UnpackNormal(SAMPLE_TEXTURE2D(_layer1Norm, sampler_layer1Norm, IN.uv_MainTex * _layer1Tiling));
-            half blendMask = SAMPLE_TEXTURE2D(_BlendMask, sampler_BlendMask, IN.uv_MainTex * _BlendTile).r;
-            blendMask = clamp(blendMask, .2, .9);
-            half detailAlbedo = SAMPLE_TEXTURE2D(_DetailAlbedo, sampler_DetailAlbedo, IN.uv_MainTex * _DetailTiling).r;
-            half3 detailNormal = UnpackNormal(SAMPLE_TEXTURE2D(_DetailNormal, sampler_DetailNormal, IN.uv_MainTex * _DetailTiling));
-            half blend = (IN.color.r * blendMask) * _Choke;
-            blend = pow(abs(blend), _Crisp);
-            blend = saturate(blend);
-            half3 blendedAlbedo = lerp(layer1Albedo, main.rgb, blend);
-            blendedAlbedo = blendedAlbedo * (detailAlbedo * detailScale);
-            half3 blendedNormal = lerp(layer1Normal, normal, blend);
-            blendedNormal = blendedNormal + (detailNormal * half3(_DetailNormalStrength, _DetailNormalStrength, 0));
-            half blendedSmoothness = lerp(_layer1Rough, _Roughness, blend);
-            o.Albedo = blendedAlbedo;
-            o.Smoothness = saturate(1 - blendedSmoothness);
-            o.Metallic = 0;
-            o.Normal = blendedNormal.rgb;
+            half3 normal = UnpackNormal(SAMPLE_TEXTURE2D(_BumpMap, sampler_BumpMap, IN.uv_MainTex));
+            float2 detailUV = IN.uv_MainTex * _DetailTiling;
+            half detail = SAMPLE_TEXTURE2D(_DetailAlbedo, sampler_DetailAlbedo, detailUV).r;
+            half3 detailNormal = UnpackNormal(SAMPLE_TEXTURE2D(_DetailNormal, sampler_DetailNormal, detailUV));
+            #if defined(_TEMPLE_SINGLE)
+                // AI: The pack stores roughness in the red channel of its legacy specular slot.
+                o.Albedo = main.rgb * _Color.rgb;
+                half roughness = SAMPLE_TEXTURE2D(_SpecGlossMap, sampler_SpecGlossMap, IN.uv_MainTex).r;
+                o.Smoothness = saturate(1 - roughness * _Roughness) * 0.72h;
+                o.Metallic = _Metallic * SAMPLE_TEXTURE2D(_MetallicGlossMap, sampler_MetallicGlossMap, IN.uv_MainTex).r;
+                o.Emission = _EmissionColor.rgb * SAMPLE_TEXTURE2D(_EmissionMap, sampler_EmissionMap, IN.uv_MainTex).rgb;
+            #else
+                main = lerp(main, _Color, main.a * _Color.a);
+                float2 layerUV = IN.uv_MainTex * _layer1Tiling;
+                half3 layerColor = SAMPLE_TEXTURE2D(_layer1Tex, sampler_layer1Tex, layerUV).rgb;
+                half3 layerNormal = UnpackNormal(SAMPLE_TEXTURE2D(_layer1Norm, sampler_layer1Norm, layerUV));
+                half mask = SAMPLE_TEXTURE2D(_BlendMask, sampler_BlendMask, IN.uv_MainTex * _BlendTile).r;
+                half blend = pow(saturate(IN.color.r * clamp(mask,0.2h,0.9h) * _Choke),_Crisp);
+                o.Albedo = lerp(layerColor, main.rgb, blend);
+                normal = lerp(layerNormal, normal, blend);
+                o.Smoothness = saturate(1 - lerp(_layer1Rough, _Roughness, blend)) * 0.64h;
+            #endif
+            // AI: Keep small changes in the plaster and grain without blowing out the highlights.
+            o.Albedo *= clamp(detail * detailScale, 0.66h, 1.14h);
+            o.Normal = SafeNormalize(normal + half3(detailNormal.xy * _DetailNormalStrength, 0));
         }
         ENDHLSL
         Pass
@@ -85,6 +100,7 @@ Shader "Sun_Temple/VertexBlend" {
             #pragma vertex TempleVertex
             #pragma fragment TempleFragment
             #pragma multi_compile_instancing
+            #pragma shader_feature_local_fragment _TEMPLE_SINGLE
             #pragma multi_compile_fog
             #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE _MAIN_LIGHT_SHADOWS_SCREEN
             #pragma multi_compile _ _ADDITIONAL_LIGHTS

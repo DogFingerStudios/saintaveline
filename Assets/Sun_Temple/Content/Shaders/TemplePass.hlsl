@@ -62,6 +62,14 @@ Varyings TempleVertex(Attributes v)
     return o;
 }
 
+// AI: Grade the material before lighting so lamps and shadows retain their own color.
+half3 TempleAlbedo(half3 color)
+{
+    half luminance = dot(color, half3(0.2126h, 0.7152h, 0.0722h));
+    half3 muted = lerp(luminance.xxx, color, 0.65h);
+    return muted * (0.82h / (1.0h + 0.44h * luminance));
+}
+
 half4 TempleFragment(Varyings i) : SV_Target
 {
     UNITY_SETUP_INSTANCE_ID(i);
@@ -86,7 +94,7 @@ half4 TempleFragment(Varyings i) : SV_Target
     #if defined(TEMPLE_SHADOW) || defined(TEMPLE_DEPTH)
         return 0;
     #elif defined(TEMPLE_CLOUDS)
-        return half4(s.Albedo,1);
+        return half4(lerp(Luminance(s.Albedo).xxx, s.Albedo, 0.75h),1);
     #else
         InputData data = (InputData)0;
         data.positionWS = i.positionWS;
@@ -102,7 +110,7 @@ half4 TempleFragment(Varyings i) : SV_Target
         data.shadowMask = 1;
         data.bakedGI = SampleSH(data.normalWS);
         SurfaceData surface = (SurfaceData)0;
-        surface.albedo = s.Albedo;
+        surface.albedo = TempleAlbedo(s.Albedo);
         surface.alpha = s.Alpha;
         surface.normalTS = s.Normal;
         surface.emission = s.Emission;

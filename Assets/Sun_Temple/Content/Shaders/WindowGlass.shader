@@ -6,7 +6,6 @@ Shader "Sun_Temple/WindowGlass" {
         [NoScaleOffset]_Emission("Emission(RGB)", 2d) = "black" {}
         _EmissionIntensity("Emission Intensity", range(0, 8)) = 0
         _EmissionVertexMask("Emission Vertex Mask", range(0, 1)) = 0
-        _Reflection("Reflection (CUBE)", CUBE) = ""{}
         _SkyColor("Sky Color (RGB)", color) = (1, 1, 1, 1)
     }
     SubShader
@@ -24,7 +23,6 @@ Shader "Sun_Temple/WindowGlass" {
         TEXTURE2D(_BumpMap); SAMPLER(sampler_BumpMap);
         TEXTURE2D(_Emission); SAMPLER(sampler_Emission);
         TEXTURE2D(_RoughnessTexture); SAMPLER(sampler_RoughnessTexture);
-        TEXTURECUBE(_Reflection); SAMPLER(sampler_Reflection);
         struct Input
         {
             float2 uv_MainTex, uv_BumpMap;
@@ -41,16 +39,14 @@ Shader "Sun_Temple/WindowGlass" {
             half4 color = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, IN.uv_MainTex);
             half3 normal = UnpackNormal(SAMPLE_TEXTURE2D(_BumpMap, sampler_BumpMap, IN.uv_MainTex));
             half roughness = SAMPLE_TEXTURE2D(_RoughnessTexture, sampler_RoughnessTexture, IN.uv_MainTex).r;
-            half emissionMask = lerp(0, 1, pow(IN.color.r, 4));
+            half emissionMask = lerp(1.0h, pow(saturate(IN.color.r), 4), _EmissionVertexMask);
             half3 emission = SAMPLE_TEXTURE2D(_Emission, sampler_Emission, IN.uv_MainTex).rgb * emissionMask * _EmissionIntensity * _SkyColor;
-            half fresnel = 1.0 - saturate(dot (normalize(IN.viewDir), normal));
+            // AI: Let URP supply reflections from the current environment instead of emitting a daytime cubemap.
             o.Normal = normal;
-            half3 reflection = SAMPLE_TEXTURECUBE(_Reflection, sampler_Reflection, IN.worldRefl).rgb;
-            reflection = reflection * (1 - roughness * 2) * pow(fresnel, 2);
             o.Albedo = color.rgb;
-            o.Emission = emission.rgb + saturate(reflection);
+            o.Emission = emission;
             o.Metallic = 0;
-            o.Smoothness = roughness;
+            o.Smoothness = 0.7h * saturate(1 - roughness);
         }
         ENDHLSL
         Pass

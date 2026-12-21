@@ -404,7 +404,6 @@ GameObject:
   - component: {fileID: 33450689325056128}
   - component: {fileID: 23702723815113450}
   - component: {fileID: 205744267654955082}
-  - component: {fileID: 65684774293884044}
   m_Layer: 0
   m_Name: Cabinet_4
   m_TagString: Untagged
@@ -426,6 +425,7 @@ Transform:
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 4715416322152912}
+  - {fileID: 397757891651866914}
   m_Father: {fileID: 4752603132692616}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!33 &33450689325056128
@@ -510,7 +510,7 @@ BoxCollider:
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1220192017123280}
+  m_GameObject: {fileID: 915613275434591640}
   m_Material: {fileID: 0}
   m_IncludeLayers:
     serializedVersion: 2
@@ -524,7 +524,7 @@ BoxCollider:
   m_Enabled: 1
   serializedVersion: 3
   m_Size: {x: 0.6893617, y: 0.53488165, z: 0.70288086}
-  m_Center: {x: -0.34468085, y: 0.26726994, z: 0.32643193}
+  m_Center: {x: 0.34468085, y: 0.26726994, z: 0.32643193}
 --- !u!1 &1245767130566524
 GameObject:
   m_ObjectHideFlags: 0
@@ -1719,7 +1719,6 @@ GameObject:
   - component: {fileID: 33952360414228704}
   - component: {fileID: 23039900429480672}
   - component: {fileID: 205440039946678616}
-  - component: {fileID: 65175493803588652}
   m_Layer: 0
   m_Name: Cabinet_4 (2)
   m_TagString: Untagged
@@ -1741,6 +1740,7 @@ Transform:
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 4733542959457024}
+  - {fileID: 950404200239265797}
   m_Father: {fileID: 4752603132692616}
   m_LocalEulerAnglesHint: {x: 0, y: -90, z: 0}
 --- !u!33 &33952360414228704
@@ -1825,7 +1825,7 @@ BoxCollider:
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1475177687162968}
+  m_GameObject: {fileID: 1015038708636748043}
   m_Material: {fileID: 0}
   m_IncludeLayers:
     serializedVersion: 2
@@ -1839,7 +1839,7 @@ BoxCollider:
   m_Enabled: 1
   serializedVersion: 3
   m_Size: {x: 0.6893617, y: 0.53488165, z: 0.70288086}
-  m_Center: {x: -0.34468085, y: 0.26726994, z: 0.32643193}
+  m_Center: {x: 0.34468085, y: 0.26726994, z: 0.32643193}
 --- !u!1 &1493493789280360
 GameObject:
   m_ObjectHideFlags: 0
@@ -4614,7 +4614,6 @@ GameObject:
   - component: {fileID: 33498605480143930}
   - component: {fileID: 23668270976281544}
   - component: {fileID: 205302644830632974}
-  - component: {fileID: 65456411260411132}
   m_Layer: 0
   m_Name: Cabinet_2_Bathroom_Sink
   m_TagString: Untagged
@@ -4636,6 +4635,7 @@ Transform:
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 4319078752094728}
+  - {fileID: 677186524596974939}
   m_Father: {fileID: 4752603132692616}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!33 &33498605480143930
@@ -4720,7 +4720,7 @@ BoxCollider:
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1961400522809296}
+  m_GameObject: {fileID: 919867768430668452}
   m_Material: {fileID: 0}
   m_IncludeLayers:
     serializedVersion: 2
@@ -4734,4 +4734,97 @@ BoxCollider:
   m_Enabled: 1
   serializedVersion: 3
   m_Size: {x: 0.6893617, y: 0.89108086, z: 0.7240355}
-  m_Center: {x: -0.34468085, y: 0.4391405, z: 0.33700925}
+  m_Center: {x: 0.34468085, y: 0.4391405, z: 0.33700925}
+--- !u!1 &915613275434591640
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 397757891651866914}
+  - component: {fileID: 65684774293884044}
+  m_Layer: 0
+  m_Name: Collision
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &397757891651866914
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 915613275434591640}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: -1, y: 1, z: 1}
+  m_Children: []
+  m_Father: {fileID: 4911675965514666}
+  m_RootOrder: 1
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &1015038708636748043
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 950404200239265797}
+  - component: {fileID: 65175493803588652}
+  m_Layer: 0
+  m_Name: Collision
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &950404200239265797
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1015038708636748043}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: -1, y: 1, z: 1}
+  m_Children: []
+  m_Father: {fileID: 4589230359798032}
+  m_RootOrder: 1
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &919867768430668452
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 677186524596974939}
+  - component: {fileID: 65456411260411132}
+  m_Layer: 0
+  m_Name: Collision
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &677186524596974939
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 919867768430668452}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: -1, y: 1, z: 1}
+  m_Children: []
+  m_Father: {fileID: 4491403179913706}
+  m_RootOrder: 1
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}

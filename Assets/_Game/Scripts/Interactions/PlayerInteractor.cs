@@ -69,6 +69,11 @@ public class PlayerInteractor : MonoBehaviour
             {
                 interactable = hit.rigidbody.GetComponent<IInteractable>();
             }
+            // AI: Mirrored props keep the interaction on the parent of their collision box.
+            if (interactable == null && hit.collider is BoxCollider box && box.transform.parent)
+            {
+                interactable = box.transform.parent.GetComponent<IInteractable>();
+            }
             if (interactable != null)
             {
                 if (interactable != _currentFocus)
@@ -88,7 +93,7 @@ public class PlayerInteractor : MonoBehaviour
                         helpTextUI.text = interactable.HoverText;
                     }
 
-                    FocusedObject = hit.collider.gameObject;
+                    FocusedObject = interactable is Component owner ? owner.gameObject : hit.collider.gameObject;
                 }
             }
             else

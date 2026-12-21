@@ -540,7 +540,6 @@ GameObject:
   m_Component:
   - component: {fileID: 4529086771208766}
   - component: {fileID: 205192541621052970}
-  - component: {fileID: 65063547020973762}
   m_Layer: 0
   m_Name: Door_balkoon_1 (5)
   m_TagString: Untagged
@@ -565,6 +564,7 @@ Transform:
   - {fileID: 4414561290935494}
   - {fileID: 4885141552287952}
   - {fileID: 4960601216813112}
+  - {fileID: 1133163099131977324}
   m_Father: {fileID: 4651328680685526}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!205 &205192541621052970
@@ -599,7 +599,7 @@ BoxCollider:
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1121267660260566}
+  m_GameObject: {fileID: 293161445528520490}
   m_Material: {fileID: 0}
   m_IncludeLayers:
     serializedVersion: 2
@@ -613,7 +613,7 @@ BoxCollider:
   m_Enabled: 1
   serializedVersion: 3
   m_Size: {x: 1.6285553, y: 2.109303, z: 2.03}
-  m_Center: {x: -0.572361, y: 1.0214758, z: 0}
+  m_Center: {x: 0.572361, y: 1.0214758, z: 0}
 --- !u!1 &1132192856735250
 GameObject:
   m_ObjectHideFlags: 0
@@ -771,7 +771,6 @@ GameObject:
   - component: {fileID: 4317692372806940}
   - component: {fileID: 33447589262110302}
   - component: {fileID: 23553918255565336}
-  - component: {fileID: 65726462032863882}
   m_Layer: 0
   m_Name: Door_balkoon_1
   m_TagString: Untagged
@@ -791,7 +790,8 @@ Transform:
   m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 0.9951398, y: 0.9951398, z: 0.9951398}
   m_ConstrainProportionsScale: 0
-  m_Children: []
+  m_Children:
+  - {fileID: 1015462956571408908}
   m_Father: {fileID: 4529086771208766}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!33 &33447589262110302
@@ -856,7 +856,7 @@ BoxCollider:
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1139473021334614}
+  m_GameObject: {fileID: 1144725469145791241}
   m_Material: {fileID: 0}
   m_IncludeLayers:
     serializedVersion: 2
@@ -870,7 +870,7 @@ BoxCollider:
   m_Enabled: 1
   serializedVersion: 3
   m_Size: {x: 1.2214174, y: 2.003568, z: 0.06731458}
-  m_Center: {x: -0.5755137, y: 1.0055572, z: -0.000011662021}
+  m_Center: {x: 0.5755137, y: 1.0055572, z: -0.000011662021}
 --- !u!1 &1151697272391672
 GameObject:
   m_ObjectHideFlags: 0
@@ -3952,4 +3952,66 @@ Transform:
   m_Children:
   - {fileID: 4924706369149308}
   m_Father: {fileID: 4645633433598150}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &293161445528520490
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1133163099131977324}
+  - component: {fileID: 65063547020973762}
+  m_Layer: 0
+  m_Name: Collision
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1133163099131977324
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 293161445528520490}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: -1, y: 1, z: 1}
+  m_Children: []
+  m_Father: {fileID: 4529086771208766}
+  m_RootOrder: 4
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &1144725469145791241
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1015462956571408908}
+  - component: {fileID: 65726462032863882}
+  m_Layer: 0
+  m_Name: Collision
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1015462956571408908
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1144725469145791241}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: -1, y: 1, z: 1}
+  m_Children: []
+  m_Father: {fileID: 4317692372806940}
+  m_RootOrder: 0
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
