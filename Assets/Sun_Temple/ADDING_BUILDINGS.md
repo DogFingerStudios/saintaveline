@@ -19,6 +19,7 @@ Place the original prefab under a GameObject with **Settlement Detail**. The edi
 | Old Clinic | `Old_Clinic/prefabs/clinic.prefab` | Two lower-detail meshes generated from the clinic at runtime |
 | Desert Buildings | `Desert_Building_V1` through `Desert_Building_V5` | Same prefab, shared mesh and material |
 | Free Open Building | `FOB_LOD` | `FOB_LOD_Exterior` |
+| AI Built Models | `FOB_Pub_LOD` | Two exterior LODs with the pub sign at medium distance and the original exterior lights |
 | Country house | `House_Prefab` | `House_Prefab_Exterior` |
 | Country house | `House_Green_Prefab` | `House_Green_Prefab_Exterior` |
 | Sun Temple | `Bld_Medium_A_Interior_A` and other furnished variants | Matching solid prefab such as `Bld_Medium_A` |

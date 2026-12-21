@@ -38,6 +38,8 @@ public sealed class SettlementDetailEditor : Editor
             case "FurnishedCabin":
                 if (relative != "AI_Built_Models/DowntownChurch/DowntownChurch.prefab" &&
                     relative != "AI_Built_Models/Schoolhouse/Schoolhouse.prefab" &&
+                    relative != "AI_Built_Models/Pub/Pub.prefab" &&
+                    relative != "AI_Built_Models/FOB_Pub_LOD/FOB_Pub_LOD.prefab" &&
                     relative != "AI_Built_Models/PoliceStation/PoliceStation.prefab" &&
                     model != "PF_OfficeBuilding" && model != "PFB_Building_Full" && model != "PFB_Building_Base")
                 {
