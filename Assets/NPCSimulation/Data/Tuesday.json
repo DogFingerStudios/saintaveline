@@ -1,0 +1,651 @@
+{
+  "places": [
+    {
+      "id": "home",
+      "x": 433,
+      "y": -3,
+      "z": -849,
+      "name": "Veyran home"
+    },
+    {
+      "id": "school",
+      "x": 749,
+      "y": -3,
+      "z": -671,
+      "name": "Primary school"
+    },
+    {
+      "id": "shop",
+      "x": 658,
+      "y": -3,
+      "z": -758,
+      "name": "General store"
+    },
+    {
+      "id": "cafe",
+      "x": 577,
+      "y": -3,
+      "z": -797,
+      "name": "The Rusty Anchor"
+    },
+    {
+      "id": "boat",
+      "x": 406,
+      "y": -5,
+      "z": -1060,
+      "name": "West pier"
+    },
+    {
+      "id": "sea",
+      "x": 282,
+      "y": -5,
+      "z": -1710,
+      "name": "South fishing grounds"
+    },
+    {
+      "id": "market",
+      "x": 437,
+      "y": -3,
+      "z": -921,
+      "name": "Fish market"
+    },
+    {
+      "id": "cottage",
+      "x": 108,
+      "y": -3,
+      "z": -1028,
+      "name": "Tomas’s cottage"
+    },
+    {
+      "id": "pub",
+      "x": 523,
+      "y": -3,
+      "z": -857,
+      "name": "Harbour Inn"
+    },
+    {
+      "id": "lina",
+      "x": 898,
+      "y": -3,
+      "z": -836,
+      "name": "Lina’s home"
+    },
+    {
+      "id": "adrian",
+      "x": 757,
+      "y": -3,
+      "z": -833,
+      "name": "Adrian’s home"
+    },
+    {
+      "id": "clinic",
+      "x": 666,
+      "y": -3,
+      "z": -853,
+      "name": "Island clinic"
+    },
+    {
+      "id": "park",
+      "x": 846,
+      "y": -3,
+      "z": -691,
+      "name": "School garden"
+    },
+    {
+      "id": "books",
+      "x": 897,
+      "y": -3,
+      "z": -783,
+      "name": "Library"
+    },
+    {
+      "id": "bakery",
+      "x": 531,
+      "y": -3,
+      "z": -742,
+      "name": "Bakery"
+    }
+  ],
+  "residents": [
+    {
+      "name": "Elias Veyran",
+      "role": "Shopkeeper",
+      "routine": [
+        {
+          "at": "00:00",
+          "place": "home",
+          "activity": "Sleep"
+        },
+        {
+          "at": "07:00",
+          "place": "home",
+          "activity": "Wake up"
+        },
+        {
+          "at": "07:05",
+          "place": "home",
+          "activity": "Make breakfast"
+        },
+        {
+          "at": "07:20",
+          "place": "home",
+          "activity": "Wake Mara"
+        },
+        {
+          "at": "07:25",
+          "place": "home",
+          "activity": "Eat with Mara"
+        },
+        {
+          "at": "07:45",
+          "place": "school",
+          "activity": "Walk with Mara"
+        },
+        {
+          "at": "08:00",
+          "place": "school",
+          "activity": "School drop-off"
+        },
+        {
+          "at": "08:24",
+          "place": "shop",
+          "activity": "Walk to shop"
+        },
+        {
+          "at": "08:30",
+          "place": "shop",
+          "activity": "Prepare counter"
+        },
+        {
+          "at": "09:00",
+          "place": "shop",
+          "activity": "Open and serve"
+        },
+        {
+          "at": "12:00",
+          "place": "cafe",
+          "activity": "Close and walk to lunch"
+        },
+        {
+          "at": "12:05",
+          "place": "cafe",
+          "activity": "Order lunch"
+        },
+        {
+          "at": "12:55",
+          "place": "shop",
+          "activity": "Return to shop"
+        },
+        {
+          "at": "13:00",
+          "place": "shop",
+          "activity": "Reopen shop"
+        },
+        {
+          "at": "15:00",
+          "place": "shop",
+          "activity": "Close and cash up"
+        },
+        {
+          "at": "15:25",
+          "place": "school",
+          "activity": "Walk to school"
+        },
+        {
+          "at": "15:30",
+          "place": "school",
+          "activity": "Collect Mara"
+        },
+        {
+          "at": "15:35",
+          "place": "home",
+          "activity": "Walk with Mara"
+        },
+        {
+          "at": "15:50",
+          "place": "home",
+          "activity": "Rest"
+        },
+        {
+          "at": "17:30",
+          "place": "home",
+          "activity": "Cook dinner"
+        },
+        {
+          "at": "18:00",
+          "place": "home",
+          "activity": "Family dinner"
+        },
+        {
+          "at": "19:00",
+          "place": "home",
+          "activity": "Help with homework"
+        },
+        {
+          "at": "20:30",
+          "place": "home",
+          "activity": "Put Mara to bed"
+        },
+        {
+          "at": "21:00",
+          "place": "home",
+          "activity": "Read"
+        },
+        {
+          "at": "22:30",
+          "place": "home",
+          "activity": "Sleep"
+        }
+      ]
+    },
+    {
+      "name": "Mara Veyran",
+      "role": "Student",
+      "routine": [
+        {
+          "at": "00:00",
+          "place": "home",
+          "activity": "Sleep"
+        },
+        {
+          "at": "07:20",
+          "place": "home",
+          "activity": "Wake up"
+        },
+        {
+          "at": "07:25",
+          "place": "home",
+          "activity": "Eat with Dad"
+        },
+        {
+          "at": "07:45",
+          "place": "school",
+          "activity": "Walk with Dad"
+        },
+        {
+          "at": "08:00",
+          "place": "school",
+          "activity": "Morning lessons"
+        },
+        {
+          "at": "10:00",
+          "place": "park",
+          "activity": "Walk to garden"
+        },
+        {
+          "at": "10:02",
+          "place": "park",
+          "activity": "Recess"
+        },
+        {
+          "at": "10:28",
+          "place": "school",
+          "activity": "Return to class"
+        },
+        {
+          "at": "10:30",
+          "place": "school",
+          "activity": "Mathematics"
+        },
+        {
+          "at": "12:00",
+          "place": "school",
+          "activity": "Lunch"
+        },
+        {
+          "at": "13:00",
+          "place": "school",
+          "activity": "Afternoon lessons"
+        },
+        {
+          "at": "15:30",
+          "place": "school",
+          "activity": "Meet Dad"
+        },
+        {
+          "at": "15:35",
+          "place": "home",
+          "activity": "Walk with Dad"
+        },
+        {
+          "at": "15:50",
+          "place": "home",
+          "activity": "Play"
+        },
+        {
+          "at": "18:00",
+          "place": "home",
+          "activity": "Family dinner"
+        },
+        {
+          "at": "19:00",
+          "place": "home",
+          "activity": "Homework"
+        },
+        {
+          "at": "20:30",
+          "place": "home",
+          "activity": "Sleep"
+        }
+      ]
+    },
+    {
+      "name": "Tomas Edren",
+      "role": "Fisherman",
+      "routine": [
+        {
+          "at": "00:00",
+          "place": "cottage",
+          "activity": "Sleep"
+        },
+        {
+          "at": "04:00",
+          "place": "cottage",
+          "activity": "Wake up"
+        },
+        {
+          "at": "04:10",
+          "place": "cottage",
+          "activity": "Make breakfast"
+        },
+        {
+          "at": "04:30",
+          "place": "boat",
+          "activity": "Walk to pier"
+        },
+        {
+          "at": "04:50",
+          "place": "boat",
+          "activity": "Inspect boat"
+        },
+        {
+          "at": "05:00",
+          "place": "sea",
+          "activity": "Sail out"
+        },
+        {
+          "at": "05:06",
+          "place": "sea",
+          "activity": "Fish"
+        },
+        {
+          "at": "16:00",
+          "place": "boat",
+          "activity": "Return to port"
+        },
+        {
+          "at": "16:06",
+          "place": "boat",
+          "activity": "Unload catch"
+        },
+        {
+          "at": "16:30",
+          "place": "market",
+          "activity": "Carry catch"
+        },
+        {
+          "at": "16:35",
+          "place": "market",
+          "activity": "Sell fish"
+        },
+        {
+          "at": "17:00",
+          "place": "boat",
+          "activity": "Walk to pier"
+        },
+        {
+          "at": "17:05",
+          "place": "boat",
+          "activity": "Clean gear"
+        },
+        {
+          "at": "17:30",
+          "place": "cottage",
+          "activity": "Walk home"
+        },
+        {
+          "at": "17:50",
+          "place": "cottage",
+          "activity": "Cook fish"
+        },
+        {
+          "at": "18:30",
+          "place": "cottage",
+          "activity": "Eat dinner"
+        },
+        {
+          "at": "19:00",
+          "place": "cottage",
+          "activity": "Listen to radio"
+        },
+        {
+          "at": "19:40",
+          "place": "pub",
+          "activity": "Walk to pub"
+        },
+        {
+          "at": "20:00",
+          "place": "pub",
+          "activity": "Meet friends"
+        },
+        {
+          "at": "20:50",
+          "place": "cottage",
+          "activity": "Walk home"
+        },
+        {
+          "at": "21:10",
+          "place": "cottage",
+          "activity": "Wind down"
+        },
+        {
+          "at": "21:30",
+          "place": "cottage",
+          "activity": "Sleep"
+        }
+      ]
+    },
+    {
+      "name": "Lina Corven",
+      "role": "Teacher",
+      "routine": [
+        {
+          "at": "00:00",
+          "place": "lina",
+          "activity": "Sleep"
+        },
+        {
+          "at": "06:30",
+          "place": "lina",
+          "activity": "Wake up"
+        },
+        {
+          "at": "07:00",
+          "place": "lina",
+          "activity": "Breakfast"
+        },
+        {
+          "at": "07:20",
+          "place": "school",
+          "activity": "Walk to school"
+        },
+        {
+          "at": "07:30",
+          "place": "school",
+          "activity": "Prepare lessons"
+        },
+        {
+          "at": "08:00",
+          "place": "school",
+          "activity": "Teach class"
+        },
+        {
+          "at": "10:00",
+          "place": "park",
+          "activity": "Walk with class"
+        },
+        {
+          "at": "10:02",
+          "place": "park",
+          "activity": "Supervise recess"
+        },
+        {
+          "at": "10:28",
+          "place": "school",
+          "activity": "Return with class"
+        },
+        {
+          "at": "10:30",
+          "place": "school",
+          "activity": "Teach mathematics"
+        },
+        {
+          "at": "12:00",
+          "place": "school",
+          "activity": "Lunch"
+        },
+        {
+          "at": "13:00",
+          "place": "school",
+          "activity": "Teach history"
+        },
+        {
+          "at": "15:30",
+          "place": "school",
+          "activity": "Dismiss students"
+        },
+        {
+          "at": "15:45",
+          "place": "school",
+          "activity": "Grade papers"
+        },
+        {
+          "at": "16:25",
+          "place": "books",
+          "activity": "Walk to library"
+        },
+        {
+          "at": "16:30",
+          "place": "books",
+          "activity": "Collect books"
+        },
+        {
+          "at": "16:55",
+          "place": "lina",
+          "activity": "Walk home"
+        },
+        {
+          "at": "17:00",
+          "place": "lina",
+          "activity": "Rest"
+        },
+        {
+          "at": "18:00",
+          "place": "lina",
+          "activity": "Dinner"
+        },
+        {
+          "at": "19:00",
+          "place": "lina",
+          "activity": "Prepare lessons"
+        },
+        {
+          "at": "21:00",
+          "place": "lina",
+          "activity": "Read"
+        },
+        {
+          "at": "22:00",
+          "place": "lina",
+          "activity": "Sleep"
+        }
+      ]
+    },
+    {
+      "name": "Adrian Vale",
+      "role": "Doctor",
+      "routine": [
+        {
+          "at": "00:00",
+          "place": "adrian",
+          "activity": "Sleep"
+        },
+        {
+          "at": "06:00",
+          "place": "adrian",
+          "activity": "Wake up"
+        },
+        {
+          "at": "06:30",
+          "place": "adrian",
+          "activity": "Breakfast"
+        },
+        {
+          "at": "07:25",
+          "place": "clinic",
+          "activity": "Walk to clinic"
+        },
+        {
+          "at": "07:30",
+          "place": "clinic",
+          "activity": "Morning rounds"
+        },
+        {
+          "at": "09:00",
+          "place": "clinic",
+          "activity": "See patients"
+        },
+        {
+          "at": "12:00",
+          "place": "bakery",
+          "activity": "Walk to bakery"
+        },
+        {
+          "at": "12:05",
+          "place": "bakery",
+          "activity": "Lunch"
+        },
+        {
+          "at": "12:55",
+          "place": "clinic",
+          "activity": "Walk back"
+        },
+        {
+          "at": "13:00",
+          "place": "clinic",
+          "activity": "See patients"
+        },
+        {
+          "at": "16:00",
+          "place": "clinic",
+          "activity": "Write reports"
+        },
+        {
+          "at": "17:00",
+          "place": "adrian",
+          "activity": "Walk home"
+        },
+        {
+          "at": "17:05",
+          "place": "adrian",
+          "activity": "Rest"
+        },
+        {
+          "at": "18:00",
+          "place": "adrian",
+          "activity": "Dinner"
+        },
+        {
+          "at": "19:00",
+          "place": "adrian",
+          "activity": "On call"
+        },
+        {
+          "at": "22:00",
+          "place": "adrian",
+          "activity": "Sleep"
+        }
+      ]
+    }
+  ]
+}
