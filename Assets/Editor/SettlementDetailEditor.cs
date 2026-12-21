@@ -31,6 +31,8 @@ public sealed class SettlementDetailEditor : Editor
         string model = System.IO.Path.GetFileNameWithoutExtension(path);
         switch (relative.Split('/')[0])
         {
+            case "Old_Clinic":
+                return relative == "Old_Clinic/prefabs/clinic.prefab";
             case "AI_Built_Models":
             case "POLYGON_OfficeBuilding":
             case "FurnishedCabin":

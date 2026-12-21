@@ -15,6 +15,7 @@ Place the original prefab under a GameObject with **Settlement Detail**. The edi
 | Abandoned Buildings | `house_*` prefabs | Original geometry with distant shadow cutoff |
 | Open Residential Buildings | ORB 1–8 complete buildings | Native details and furniture culling |
 | Round Lighthouse | `17495_Round_Lighthouse_NEW` | Original tower with distant shadow cutoff |
+| Old Clinic | `Old_Clinic/prefabs/clinic.prefab` | Two lower-detail meshes generated from the clinic at runtime |
 | Desert Buildings | `Desert_Building_V1` through `Desert_Building_V5` | Same prefab, shared mesh and material |
 | Free Open Building | `FOB_LOD` | `FOB_LOD_Exterior` |
 | Country house | `House_Prefab` | `House_Prefab_Exterior` |
@@ -80,6 +81,12 @@ The church, cabins and office switch to their adjacent `_Exterior` assets outsid
 For wooden and village buildings the registry can show the same source prefab in **Exterior**. Keep Read/Write enabled on meshes used for combining. A model with separate materials may still require several draws. Check the Console for mesh or material warnings if a building stays at full detail.
 
 Residential buildings hide selected furniture outside the near range and use available native detail levels at the facade and silhouette distances. The lighthouse keeps its beacon and original geometry at every distance. Abandoned houses also keep their original geometry. These packs stop casting building shadows past **Silhouette Distance**. The margin delays changes when moving away.
+
+### Old Clinic
+
+Drag `Assets/_ThirdParty/Buildings/Old_Clinic/prefabs/clinic.prefab` into a group with **Settlement Detail**, such as **Old Clinic**. Keep the prefab’s uniform scale of 28. This gives roughly 2.1 m of doorway clearance. The furniture prefabs are separate assets.
+
+The clinic prefab uses separate structure and entrance meshes. The original `assets/clinic.fbx` contains a fixed door, so use the prefab for gameplay. Its hinged entrance uses **Q** through `DoorMech`. Keep Read/Write enabled on `assets/Structure/clinic.fbx` and Static Batching off on the clinic instance. The controller shares reduced meshes within each group. By default, it switches at 18 m and 90 m and stops casting shadows beyond 250 m. It retains the four material slots. The original mesh is restored at close range.
 
 ### Desert Buildings
 

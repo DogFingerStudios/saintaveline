@@ -22,6 +22,7 @@ public sealed class SettlementDetail : MonoBehaviour
 
     private readonly Dictionary<GameObject, List<Part>> _cache = new();
     private readonly List<View> _views = new();
+    private readonly Dictionary<Mesh, Mesh[]> _clinicMeshes = new();
     private readonly Dictionary<GameObject, ExteriorBatch> _batches = new();
     private Transform _player;
     private float _nextCheck;
@@ -266,6 +267,9 @@ public sealed class SettlementDetail : MonoBehaviour
         public ParticleSystem[] Effects;
         public int Level;
         public NativeDetail Native;
+        public MeshFilter ClinicFilter;
+        public Mesh[] ClinicLevels;
+        public Transform ClinicFurniture;
         public Renderer[] ShadowCasters;
         public ReflectionProbe[] Probes;
 
@@ -285,6 +289,16 @@ public sealed class SettlementDetail : MonoBehaviour
                         renderer.shadowCastingMode = level == 3 ? ShadowCastingMode.Off : ShadowCastingMode.On;
                     }
                 }
+            }
+            if (ClinicFilter)
+            {
+                if (ClinicFurniture && (Level == 0 || level == 0))
+                {
+                    ClinicFurniture.gameObject.SetActive(level == 0);
+                }
+                ClinicFilter.sharedMesh = ClinicLevels[Math.Min(level, 2)];
+                Level = level;
+                return;
             }
             if (Native != null)
             {
@@ -578,7 +592,7 @@ public sealed class SettlementDetail : MonoBehaviour
             {
                 level = 3;
             }
-            view.Show(Mode == DetailMode.ShellsOnly && view.Shell ? 3 : level);
+            view.Show(Mode == DetailMode.ShellsOnly && (view.Shell || view.ClinicFilter) ? 3 : level);
         }
     }
 
@@ -596,6 +610,11 @@ public sealed class SettlementDetail : MonoBehaviour
             return;
         }
         string model = building.Exterior.name;
+        if (model == "clinic")
+        {
+            PrepareClinic(root);
+            return;
+        }
         bool residential = model.StartsWith("ORB_", StringComparison.Ordinal);
         if (residential || model == "17495_Round_Lighthouse_NEW" || model.StartsWith("house_", StringComparison.Ordinal))
         {
@@ -690,6 +709,79 @@ public sealed class SettlementDetail : MonoBehaviour
                 .Where(r => r.shadowCastingMode == ShadowCastingMode.On).ToArray();
         }
         _views.Add(view);
+    }
+
+    private void PrepareClinic(Transform root)
+    {
+        if (!root.TryGetComponent<MeshFilter>(out var filter) || !root.TryGetComponent<MeshRenderer>(out var renderer) ||
+            renderer.isPartOfStaticBatch || !filter.sharedMesh || !filter.sharedMesh.isReadable)
+        {
+            return;
+        }
+        var source = filter.sharedMesh;
+        if (!_clinicMeshes.TryGetValue(source, out var levels))
+        {
+            var materials = renderer.sharedMaterials;
+            if (materials.Length != source.subMeshCount)
+            {
+                return;
+            }
+            levels = new[]
+            {
+                source,
+                ReduceClinic(source, materials, 0.001f),
+                ReduceClinic(source, materials, 0.006f)
+            };
+            _clinicMeshes.Add(source, levels);
+        }
+        var view = new View
+        {
+            Root = root,
+            ClinicFilter = filter,
+            ClinicFurniture = root.Find("Furnishings"),
+            ClinicLevels = levels,
+            Bounds = new Bounds(root.position, Vector3.zero),
+            ShadowCasters = renderer.shadowCastingMode == ShadowCastingMode.On ? new Renderer[] { renderer } : Array.Empty<Renderer>()
+        };
+        Encapsulate(view, root, source.bounds);
+        _views.Add(view);
+    }
+
+    private static Mesh ReduceClinic(Mesh source, Material[] materials, float fraction)
+    {
+        // AI: Trim narrow window bars and fine sign geometry while retaining wall and post submeshes.
+        var result = Instantiate(source);
+        var vertices = source.vertices;
+        float cutoff = source.bounds.size.x * fraction;
+        for (int index = 0; index < materials.Length; index++)
+        {
+            var material = materials[index];
+            if (!material || (material.name != "clinicWindows" && material.name != "clinicFloorRoof"))
+            {
+                continue;
+            }
+
+            var triangles = source.GetTriangles(index);
+            int count = 0;
+            for (int i = 0; i < triangles.Length; i += 3)
+            {
+                var a = vertices[triangles[i]];
+                var b = vertices[triangles[i + 1]];
+                var c = vertices[triangles[i + 2]];
+                // AI: Twice the triangle area divided by its longest edge gives the minimum altitude.
+                float edgeSquared = Mathf.Max((b - a).sqrMagnitude, Mathf.Max((c - a).sqrMagnitude, (c - b).sqrMagnitude));
+                if (Vector3.Cross(b - a, c - a).sqrMagnitude < cutoff * cutoff * edgeSquared)
+                {
+                    continue;
+                }
+                triangles[count++] = triangles[i];
+                triangles[count++] = triangles[i + 1];
+                triangles[count++] = triangles[i + 2];
+            }
+            result.SetTriangles(triangles, 0, count, index, false);
+        }
+        result.UploadMeshData(true);
+        return result;
     }
 
     private static void Encapsulate(View view, Transform space, Bounds bounds)
@@ -937,6 +1029,11 @@ public sealed class SettlementDetail : MonoBehaviour
             {
                 Destroy(view.Shell);
             }
+        }
+        foreach (var levels in _clinicMeshes.Values)
+        {
+            Destroy(levels[1]);
+            Destroy(levels[2]);
         }
         foreach (var parts in _cache.Values)
         {
