@@ -26,8 +26,15 @@ public sealed class TruckEntity : VehicleEntity
     private readonly RaycastHit[] _obstacles = new RaycastHit[16];
     private static readonly Vector3 _seat = new(-.48f, 1.22f, 1.36f);
 
+    private Vector3 _lastPosition;
+    private float _roadSpeed;
+    private bool _chassisSupported;
+    private float _stoppedTime;
+
     private float Scale => Mathf.Abs(transform.lossyScale.y);
-    protected override bool CanPark => _grounded && _body.linearVelocity.sqrMagnitude < 1f;
+    protected override bool CanPark => _stoppedTime >= .1f;
+    internal int SpeedKmh => Mathf.RoundToInt(_roadSpeed * 3.6f);
+    internal bool Skidding => _effects.Skidding;
     internal bool InCabin => Occupied && _cabin;
     private bool Active => Occupied && InputManager.Instance.CurrentState == InputState.Gameplay;
 
@@ -127,6 +134,10 @@ public sealed class TruckEntity : VehicleEntity
 
         _throttle = _steerInput = _steering = _load = 0f;
         _boost = _brake = false;
+        _lastPosition = _body.position;
+        _roadSpeed = 0f;
+        _stoppedTime = 0f;
+        _chassisSupported = false;
         if (driving && !_driver)
         {
             CreateDriver();
@@ -187,6 +198,17 @@ public sealed class TruckEntity : VehicleEntity
         }
 
         float dt = Time.fixedDeltaTime;
+        // AI: Measure completed physics steps so blocked drive input and suspension lift cannot inflate speed.
+        Vector3 travel = (_body.position - _lastPosition) / dt;
+        _lastPosition = _body.position;
+        float verticalSpeed = Mathf.Abs(travel.y);
+        travel.y = 0f;
+        _roadSpeed = travel.magnitude;
+        if (_roadSpeed < .25f)
+        {
+            _roadSpeed = 0f;
+            travel = Vector3.zero;
+        }
         bool powered = Active && IsAlive;
         bool brake = !powered || _brake;
         float throttle = powered ? _throttle : 0f;
@@ -196,6 +218,15 @@ public sealed class TruckEntity : VehicleEntity
         float previous = Vector3.Dot(velocity, forward);
         float yawRate = 0f;
         _grounded = _ground.Sample(false, out float lift, out Quaternion slope, out _paved);
+        // AI: Preserve takeoff momentum while the wheels are separating from the surface.
+        if (_grounded && lift < -.05f && Vector3.Dot(velocity, slope * Vector3.up) > .5f)
+        {
+            _grounded = false;
+        }
+        bool settled = _roadSpeed == 0f && verticalSpeed < .75f && (_grounded || _chassisSupported);
+        _chassisSupported = false;
+        _stoppedTime = settled ? _stoppedTime + dt : 0f;
+
         if (_grounded)
         {
             float traction = _paved ? 1f : _motion.OffRouteTraction;
@@ -204,22 +235,33 @@ public sealed class TruckEntity : VehicleEntity
             float climb = -Vector3.Dot(next, normal) / normal.y;
             next.y = climb + lift * (1f - Mathf.Exp(-20f * dt)) / dt - Physics.gravity.y * dt;
             _body.linearVelocity = next;
-            velocity = next;
             yawRate = _motion.YawRate(_steering, Vector3.Dot(next, forward), traction, brake);
             Quaternion heading = Quaternion.AngleAxis(yawRate * dt, Vector3.up);
             _body.MoveRotation(heading * Quaternion.Slerp(_body.rotation, slope, 1f - Mathf.Exp(-15f * dt)));
         }
         else
         {
+            // AI: Rotation is controller-driven, so recover pitch and roll in flight while preserving yaw.
+            Quaternion level = Quaternion.LookRotation(forward, Vector3.up);
+            _body.MoveRotation(Quaternion.Slerp(_body.rotation, level, 1f - Mathf.Exp(-3f * dt)));
             _body.AddForce(Physics.gravity * (_motion.GravityMultiplier - 1f), ForceMode.Acceleration);
         }
 
-        float speed = Vector3.Dot(velocity, forward);
-        float acceleration = (speed - previous) / dt;
+        float speed = Vector3.Dot(travel, forward);
+        float acceleration = (Vector3.Dot(_body.linearVelocity, forward) - previous) / dt;
         _load = !brake && throttle != 0f
             ? Mathf.Lerp(.2f, 1f, Mathf.InverseLerp(0f, 8f, acceleration * Mathf.Sign(throttle))) : 0f;
-        float lateral = Mathf.Abs(Vector3.Dot(velocity, Vector3.Cross(Vector3.up, forward)));
+        float lateral = Mathf.Abs(Vector3.Dot(travel, Vector3.Cross(Vector3.up, forward)));
         _effects.Step(speed, lateral, _steering, acceleration, yawRate, _grounded, dt);
+    }
+
+    // AI: A truck high-centered on an obstacle can be parked even with its wheels off the ground.
+    private void OnCollisionStay(Collision collision)
+    {
+        for (int i = 0; i < collision.contactCount && !_chassisSupported; i++)
+        {
+            _chassisSupported = collision.GetContact(i).normal.y >= .6f;
+        }
     }
 
     private void OnCollisionEnter(Collision collision)
@@ -241,7 +283,7 @@ public sealed class TruckEntity : VehicleEntity
             _marker.transform.localScale = Vector3.one * (_mapCamera.orthographicSize * .13f);
         }
 
-        float speed = _body.linearVelocity.magnitude;
+        float speed = _roadSpeed;
         _audio.UpdateMix(Active && IsAlive, _cabin, speed, speed * 3.6f / _motion.MaxForwardKmh,
             Active ? _load : 0f, _boost && _load > 0f, _grounded, _paved);
         if (!Active && _horn.isPlaying)
@@ -282,15 +324,6 @@ public sealed class TruckEntity : VehicleEntity
             }
         }
         View.SetPositionAndRotation(pivot + back * distance, look);
-    }
-
-    private void OnGUI()
-    {
-        if (Active)
-        {
-            string skid = _effects.Skidding ? "   SKIDDING" : "";
-            GUI.Box(new Rect(Screen.width - 216, 16, 200, 30), $"{_body.linearVelocity.magnitude * 3.6f:0} km/h{skid}");
-        }
     }
 
     private void OnDestroy()

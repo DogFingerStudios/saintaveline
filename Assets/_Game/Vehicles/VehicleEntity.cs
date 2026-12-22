@@ -20,6 +20,7 @@ public abstract class VehicleEntity : GameEntity, IPlayerControl
     public abstract void ProcessControlInput();
 
     public List<InteractionData> Interactions { get; } = new();
+    internal bool InteractionBlocked => Occupied ? !CanPark || _blocked : !IsAlive;
     public string HoverText => !Occupied
         ? (IsAlive ? "Press [Q] to enter truck" : "Truck disabled")
         : !CanPark ? "Stop to exit" : _blocked ? "Exit blocked — move the truck" : "Press [Q] to exit truck";

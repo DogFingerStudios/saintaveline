@@ -6,7 +6,7 @@ internal sealed class TruckGround
     private readonly Vector3[] _axles = new Vector3[4];
     private readonly float[] _radii = new float[4];
     private readonly RaycastHit[] _hits = new RaycastHit[12];
-    private readonly float[] _lift = new float[4];
+    private readonly Vector3[] _points = new Vector3[4];
     private readonly int _mask = Physics.DefaultRaycastLayers & ~LayerMask.GetMask("Water", "Player", "ZoneBoxLayer", "FriendlyNPC", "EnemyNPC");
     private readonly float _travel;
     private readonly Vector2?[] _lastTrack = new Vector2?[4];
@@ -43,6 +43,9 @@ internal sealed class TruckGround
         float drop = spawning ? 8f : _travel;
         int count = 0;
         int road = 0;
+        int missing = -1;
+        Vector3 contactNormal = Vector3.zero;
+        Vector3 supportedCenter = Vector3.zero;
         float sum = 0f;
         for (int i = 0; i < 4; i++)
         {
@@ -61,11 +64,11 @@ internal sealed class TruckGround
                 nearest = hit.distance;
                 contact = hit;
             }
-            _lift[i] = 0f;
             Collider support = contact.collider;
             UpdateTrack(i, contact, spawning);
             if (!support)
             {
+                missing = i;
                 continue;
             }
             if (support.TryGetComponent(out SurfaceIdentifier surface)
@@ -74,8 +77,11 @@ internal sealed class TruckGround
                 road++;
             }
             count++;
-            _lift[i] = rise - nearest;
-            sum += _lift[i];
+            float offset = rise - nearest;
+            _points[i] = rotation * _axles[i] + Vector3.up * (offset - _radii[i]);
+            contactNormal += contact.normal;
+            supportedCenter += _axles[i];
+            sum += offset;
         }
 
         paved = road * 2 > count;
@@ -85,23 +91,36 @@ internal sealed class TruckGround
             return false;
         }
 
-        // AI: Fit pitch and roll to the two axles instead of a single terrain triangle.
-        Vector3 front = Point(0) + Point(1);
-        Vector3 rear = Point(2) + Point(3);
-        Vector3 across = Point(1) - Point(0) + Point(3) - Point(2);
-        Vector3 normal = Vector3.Cross(front - rear, across).normalized;
+        // AI: Only actual contacts define the support plane. Two tires alone cannot determine pitch and roll.
+        Vector3 normal;
+        if (count == 4)
+        {
+            Vector3 along = _points[0] + _points[1] - _points[2] - _points[3];
+            Vector3 across = _points[1] - _points[0] + _points[3] - _points[2];
+            normal = Vector3.Cross(along, across).normalized;
+        }
+        else if (count == 3)
+        {
+            Vector3 origin = _points[(missing + 1) % 4];
+            normal = Vector3.Cross(_points[(missing + 2) % 4] - origin, _points[(missing + 3) % 4] - origin).normalized;
+            if (normal.y < 0f)
+            {
+                normal = -normal;
+            }
+        }
+        else
+        {
+            // AI: Let the unsupported end settle instead of driving up an imaginary extension of a ramp.
+            normal = Vector3.Slerp(Vector3.up, contactNormal.normalized, .5f);
+        }
         if (normal.y < .6f)
         {
             return false;
         }
         Vector3 heading = Vector3.ProjectOnPlane(rotation * Vector3.forward, Vector3.up);
         rotation = Quaternion.LookRotation(heading - Vector3.up * (Vector3.Dot(heading, normal) / normal.y), normal);
-        float correction = 0f;
-        for (int i = 0; i < 4; i++)
-        {
-            correction += (rotation * _axles[i]).y - (_body.rotation * _axles[i]).y;
-        }
-        lift -= correction * .25f;
+        supportedCenter /= count;
+        lift -= (rotation * supportedCenter).y - (_body.rotation * supportedCenter).y;
         return true;
     }
 
@@ -126,10 +145,5 @@ internal sealed class TruckGround
         {
             weather.MarkSnowTire(contact, delta.normalized, Mathf.Min(delta.magnitude, 1.5f));
         }
-    }
-
-    private Vector3 Point(int i)
-    {
-        return _body.rotation * _axles[i] + Vector3.up * (_lift[i] - _radii[i]);
     }
 }

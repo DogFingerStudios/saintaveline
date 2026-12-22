@@ -18,6 +18,8 @@ public sealed class SettlementDetailEditor : Editor
 
     private const string _packs = "Assets/_ThirdParty/Buildings/";
 
+    private const string _finalDawn = _packs + "AI_Built_Models/FinalDawn/";
+
     private static bool TryPack(string path, out string exterior)
     {
         exterior = path;
@@ -40,6 +42,7 @@ public sealed class SettlementDetailEditor : Editor
                     relative != "AI_Built_Models/Schoolhouse/Schoolhouse.prefab" &&
                     relative != "AI_Built_Models/Pub/Pub.prefab" &&
                     relative != "AI_Built_Models/FOB_Pub_LOD/FOB_Pub_LOD.prefab" &&
+                    relative != "AI_Built_Models/FinalDawn/FinalDawn.prefab" &&
                     relative != "AI_Built_Models/PoliceStation/PoliceStation.prefab" &&
                     model != "PF_OfficeBuilding" && model != "PFB_Building_Full" && model != "PFB_Building_Base")
                 {
@@ -166,7 +169,19 @@ public sealed class SettlementDetailEditor : Editor
 
             string path = PrefabUtility.GetPrefabAssetPathOfNearestInstanceRoot(child.gameObject);
             string solid;
-            if (!string.IsNullOrEmpty(path) && path.StartsWith(_desert, System.StringComparison.Ordinal) &&
+            Transform interior = child;
+            if (path == _finalDawn + "FinalDawnApproach.prefab")
+            {
+                // AI: Only swap the watch room. The gate, perimeter and outdoor lights stay independent.
+                interior = child.Find("Guardhouse");
+                if (!interior)
+                {
+                    missing.Add($"{child.name} needs its Guardhouse child");
+                    continue;
+                }
+                solid = _finalDawn + "Guardhouse_Exterior.prefab";
+            }
+            else if (!string.IsNullOrEmpty(path) && path.StartsWith(_desert, System.StringComparison.Ordinal) &&
                 path.Length == _desert.Length + 8 && path[_desert.Length] >= '1' && path[_desert.Length] <= '5' &&
                 path.EndsWith(".prefab", System.StringComparison.Ordinal))
             {
@@ -198,7 +213,7 @@ public sealed class SettlementDetailEditor : Editor
                 missing.Add($"{child.name} needs {solid}");
                 continue;
             }
-            pairs.Add((child, exterior));
+            pairs.Add((interior, exterior));
         }
     }
 

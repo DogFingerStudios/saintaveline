@@ -29,6 +29,7 @@ public class PlayerInteractor : MonoBehaviour
     public Color defaultColor = Color.white;
     public Color highlightColor = Color.green;
     public TextMeshProUGUI? helpTextUI;
+    private InteractionPanel? _panel;
 #endregion
 
     public GameObject? FocusedObject = null;    
@@ -47,7 +48,10 @@ public class PlayerInteractor : MonoBehaviour
 
     private void Start()
     {
-        helpTextUI?.gameObject.SetActive(false);
+        if (helpTextUI != null)
+        {
+            _panel = new InteractionPanel(helpTextUI);
+        }
     }
 
     private void checkInteractions()
@@ -85,12 +89,6 @@ public class PlayerInteractor : MonoBehaviour
                     if (crosshairImage != null)
                     {
                         crosshairImage.color = defaultColor;
-                    }
-
-                    if (helpTextUI != null)
-                    {
-                        helpTextUI.gameObject.SetActive(true);
-                        helpTextUI.text = interactable.HoverText;
                     }
 
                     FocusedObject = interactable is Component owner ? owner.gameObject : hit.collider.gameObject;
@@ -143,12 +141,6 @@ public class PlayerInteractor : MonoBehaviour
             _currentFocus = null;
         }
 
-        if (helpTextUI != null)
-        {
-            helpTextUI.text = "";
-            helpTextUI.gameObject.SetActive(false);
-        }
-
         if (crosshairImage != null)
         {
             crosshairImage.color = defaultColor;
@@ -161,14 +153,23 @@ public class PlayerInteractor : MonoBehaviour
         if (ActiveControl == null)
         {
             checkInteractions();
+        }
+    }
+
+    private void LateUpdate()
+    {
+        if (InputManager.Instance.CurrentState != InputState.Gameplay)
+        {
+            _panel?.Hide();
             return;
         }
 
-        if (helpTextUI != null)
-        {
-            helpTextUI.gameObject.SetActive(InputManager.Instance.CurrentState == InputState.Gameplay);
-            helpTextUI.text = ActiveControl.HoverText;
-        }
+        _panel?.Update(ActiveControl ?? _currentFocus, ActiveControl as TruckEntity);
+    }
+
+    private void OnDisable()
+    {
+        _panel?.Hide();
     }
 
     void ProcessInput()
