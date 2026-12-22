@@ -18,6 +18,11 @@ namespace SaintAveline
         public double NightProgress => (MinuteOfDay - Sunset + MinutesPerDay) % MinutesPerDay
             / (MinutesPerDay - Sunset + Sunrise);
 
+        public float PhaseProgress => (float)(IsDaytime ? DayProgress : NightProgress);
+
+        // AI: Anchor gradient keys at sunrise (.25), solar noon (.5) and sunset (.75).
+        public float SolarTime => ((IsDaytime ? .25f : .75f) + .5f * PhaseProgress) % 1f;
+
         public event Action MinutePassed;
 
         public GameClock(int hours, int days, int sunrise, int sunset, int elapsedDays, int minute)

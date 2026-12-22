@@ -42,10 +42,9 @@ namespace SaintAveline
         private int Twilight => Mathf.Min(_twilightMinutes, (MinutesPerDay - Sunset + Sunrise) / 2);
         public bool IsDawn => IsNighttime && (Sunrise - _clock.MinuteOfDay + MinutesPerDay) % MinutesPerDay <= Twilight;
         public bool IsDusk => IsNighttime && (_clock.MinuteOfDay - Sunset + MinutesPerDay) % MinutesPerDay < Twilight;
-        public float PhaseProgress => (float)(IsDaytime ? _clock.DayProgress : _clock.NightProgress);
-
-        // AI: Anchor gradient keys at sunrise (.25), solar noon (.5) and sunset (.75).
-        public float SolarTime => Mathf.Repeat((IsDaytime ? .25f : .75f) + .5f * PhaseProgress, 1f);
+        internal GameClock Clock => _clock;
+        public float PhaseProgress => _clock.PhaseProgress;
+        public float SolarTime => _clock.SolarTime;
 
         public event Action OnMinutePassed;
         public event Action OnHourPassed;
@@ -68,6 +67,12 @@ namespace SaintAveline
             _sunsetMinute = set % 60;
         }
 
+        public GameClock CreateClock()
+        {
+            return new GameClock(_hoursPerDay, _daysPerWeek, _sunriseHour * 60 + _sunriseMinute,
+                    _sunsetHour * 60 + _sunsetMinute, _startingDay - 1, _startingHour * 60 + _startingMinute);
+        }
+
         private void OnEnable()
         {
             if (Instance && Instance != this)
@@ -80,8 +85,7 @@ namespace SaintAveline
             Instance = this;
             if (_clock == null)
             {
-                _clock = new GameClock(_hoursPerDay, _daysPerWeek, _sunriseHour * 60 + _sunriseMinute,
-                    _sunsetHour * 60 + _sunsetMinute, _startingDay - 1, _startingHour * 60 + _startingMinute);
+                _clock = CreateClock();
                 _clock.MinutePassed += NotifyMinute;
             }
         }

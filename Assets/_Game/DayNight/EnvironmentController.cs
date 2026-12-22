@@ -107,6 +107,12 @@ namespace SaintAveline
                 return;
             }
 
+            _sky = new Material(_skyShader);
+            BindLighting();
+        }
+
+        private void BindLighting()
+        {
             _previousSky = RenderSettings.skybox;
             _previousSun = RenderSettings.sun;
             _previousMode = RenderSettings.ambientMode;
@@ -120,7 +126,6 @@ namespace SaintAveline
             _previousDensity = RenderSettings.fogDensity;
             _previousStart = RenderSettings.fogStartDistance;
             _previousEnd = RenderSettings.fogEndDistance;
-            _sky = new Material(_skyShader);
             RenderSettings.skybox = _sky;
             RenderSettings.sun = _sun;
             RenderSettings.ambientMode = AmbientMode.Trilight;
@@ -133,6 +138,13 @@ namespace SaintAveline
                 return;
             }
 
+            RestoreLighting();
+            Destroy(_sky);
+            _sky = null;
+        }
+
+        private void RestoreLighting()
+        {
             if (RenderSettings.skybox == _sky)
             {
                 RenderSettings.skybox = _previousSky;
@@ -149,28 +161,80 @@ namespace SaintAveline
                 RenderSettings.fogStartDistance = _previousStart;
                 RenderSettings.fogEndDistance = _previousEnd;
             }
-            Destroy(_sky);
-            _sky = null;
         }
 
+#if UNITY_EDITOR
+        private Quaternion _previousRotation;
+        private Color _previousColor;
+        private float _previousIntensity, _previousShadowStrength;
+        private bool _previousChanged;
+        private Light _previewSun;
+
+        public Shader PreviewShader => _skyShader;
+        public bool CanPreview => !Application.isPlaying && isActiveAndEnabled && _sun && _skyShader;
+
+        public void BeginPreview(GameClock clock, Material sky)
+        {
+            if (!CanPreview || _sky)
+            {
+                return;
+            }
+
+            _previewSun = _sun;
+            _previousRotation = _sun.transform.localRotation;
+            _previousChanged = _sun.transform.hasChanged;
+            _previousColor = _sun.color;
+            _previousIntensity = _sun.intensity;
+            _previousShadowStrength = _sun.shadowStrength;
+            _sky = sky;
+            BindLighting();
+            ApplyLighting(clock);
+        }
+
+        public void EndPreview()
+        {
+            if (ReferenceEquals(_previewSun, null))
+            {
+                return;
+            }
+
+            RestoreLighting();
+            if (_previewSun)
+            {
+                _previewSun.transform.localRotation = _previousRotation;
+                _previewSun.transform.hasChanged = _previousChanged;
+                _previewSun.color = _previousColor;
+                _previewSun.intensity = _previousIntensity;
+                _previewSun.shadowStrength = _previousShadowStrength;
+            }
+            _previewSun = null;
+            _sky = null;
+        }
+#endif
+
         private void LateUpdate()
+        {
+            ApplyLighting(_clock.Clock);
+        }
+
+        private void ApplyLighting(GameClock clock)
         {
             var weather = WeatherController.Instance;
             float cover = weather ? weather.CloudCover : .24f;
             Vector2 offset = weather ? weather.CloudOffset : Vector2.zero;
             float overcast = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(.24f, .72f, cover));
-            float t = _clock.SolarTime;
-            ApplySun(cover, offset, overcast);
+            float t = clock.SolarTime;
+            ApplySun(clock, cover, offset, overcast);
             ApplyAtmosphere(t, overcast);
             _sky.SetFloat("_CloudCover", cover);
             _sky.SetVector("_CloudOffset", new Vector4(offset.x, offset.y, 0, 0));
         }
 
-        private void ApplySun(float cover, Vector2 offset, float overcast)
+        private void ApplySun(GameClock clock, float cover, Vector2 offset, float overcast)
         {
             // AI: Rotate in a tilted plane. Opposite horizons meet the night arc continuously.
-            float phase = _clock.PhaseProgress;
-            float arc = _clock.IsDaytime ? Mathf.Clamp01(_sunRotationCurve.Evaluate(phase)) : 1 + phase;
+            float phase = clock.PhaseProgress;
+            float arc = clock.IsDaytime ? Mathf.Clamp01(_sunRotationCurve.Evaluate(phase)) : 1 + phase;
             float angle = Mathf.PI * arc;
             float tilt = _maximumElevation * Mathf.Deg2Rad;
             Vector3 rise = Quaternion.Euler(0, _sunriseDirection, 0) * Vector3.forward;
@@ -179,12 +243,12 @@ namespace SaintAveline
             SolarElevation = Mathf.Asin(Mathf.Clamp(direction.y, -1, 1)) * Mathf.Rad2Deg;
             _sun.transform.rotation = Quaternion.LookRotation(-direction, Vector3.up);
 
-            float daylight = _clock.IsDaytime ? phase : (phase < .5f ? 1 : 0);
+            float daylight = clock.IsDaytime ? phase : (phase < .5f ? 1 : 0);
             float cloud = CloudField.Sample(direction, cover, offset);
             DirectTransmission = (1 - overcast) * (1 - cloud);
             float above = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(0, 3, SolarElevation));
             _sun.color = _sunColor.Evaluate(daylight);
-            _sun.intensity = _clock.IsDaytime ? Mathf.Max(0, _sunIntensity.Evaluate(daylight)) *
+            _sun.intensity = clock.IsDaytime ? Mathf.Max(0, _sunIntensity.Evaluate(daylight)) *
                 above * Mathf.Lerp(.18f, 1, DirectTransmission) : 0;
             _sun.shadowStrength = Mathf.Clamp01(_shadowStrength.Evaluate(daylight)) * DirectTransmission * above;
 
