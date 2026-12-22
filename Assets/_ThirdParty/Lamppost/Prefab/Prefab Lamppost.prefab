@@ -10,6 +10,7 @@ GameObject:
   m_Component:
   - component: {fileID: 1924876358357277753}
   - component: {fileID: 6593271515141572095}
+  - component: {fileID: 7142448088391123102}
   - component: {fileID: 678250861023472528}
   m_Layer: 0
   m_Name: Light1
@@ -40,11 +41,11 @@ Light:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 2409522186431597769}
-  m_Enabled: 1
+  m_Enabled: 0
   serializedVersion: 12
   m_Type: 2
   m_Color: {r: 1, g: 1, b: 1, a: 1}
-  m_Intensity: 100
+  m_Intensity: 0
   m_Range: 50
   m_SpotAngle: 30
   m_InnerSpotAngle: 21.80208
@@ -169,6 +170,7 @@ GameObject:
   m_Component:
   - component: {fileID: 8117526227068175048}
   - component: {fileID: 9109842648550832037}
+  - component: {fileID: 7142448088391123103}
   - component: {fileID: 4289072886877395498}
   m_Layer: 0
   m_Name: Light2
@@ -199,11 +201,11 @@ Light:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 3878470423635397333}
-  m_Enabled: 1
+  m_Enabled: 0
   serializedVersion: 12
   m_Type: 2
   m_Color: {r: 1, g: 1, b: 1, a: 1}
-  m_Intensity: 100
+  m_Intensity: 0
   m_Range: 50
   m_SpotAngle: 30
   m_InnerSpotAngle: 21.80208
@@ -366,3 +368,41 @@ Transform:
   m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: b17dc1dd6f36003438f8e7d7ba6c0938, type: 3}
   m_PrefabInstance: {fileID: 3625099565347734126}
   m_PrefabAsset: {fileID: 0}
+--- !u!114 &7142448088391123102
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2409522186431597769}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9ff0189c7a154440947e14f8941bdfd1, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: GameCore::SaintAveline.DaylightLightController
+  _light: {fileID: 6593271515141572095}
+  _maxIntensity: 100
+  _turnOffThreshold: 70
+  _fullIntensityThreshold: 30
+  _disableThreshold: 5
+  _shadowThreshold: 20
+  _hysteresis: 2
+--- !u!114 &7142448088391123103
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3878470423635397333}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9ff0189c7a154440947e14f8941bdfd1, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: GameCore::SaintAveline.DaylightLightController
+  _light: {fileID: 9109842648550832037}
+  _maxIntensity: 100
+  _turnOffThreshold: 70
+  _fullIntensityThreshold: 30
+  _disableThreshold: 5
+  _shadowThreshold: 20
+  _hysteresis: 2

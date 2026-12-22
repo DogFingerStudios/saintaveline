@@ -198,6 +198,7 @@ namespace SaintAveline
                 return;
             }
 
+            DaylightLightController.EndPreview();
             RestoreLighting();
             if (_previewSun)
             {
@@ -271,7 +272,11 @@ namespace SaintAveline
             _sky.SetFloat("_SkyBrightness", Mathf.Max(0, _skyBrightness.Evaluate(t)) * dim);
 
             float ambient = Mathf.Max(0, _ambientIntensity.Evaluate(t)) * dim;
-            RenderSettings.ambientSkyColor = _ambientSky.Evaluate(t) * ambient;
+            Color sky = _ambientSky.Evaluate(t) * ambient;
+            RenderSettings.ambientSkyColor = sky;
+            // AI: Compare weather-adjusted ambient light with the clear midday sky.
+            float noon = _ambientSky.Evaluate(.5f).grayscale * _ambientIntensity.Evaluate(.5f);
+            DaylightLightController.ApplySkyBrightness(100f * Mathf.Clamp01(sky.grayscale / Mathf.Max(.0001f, noon)));
             RenderSettings.ambientEquatorColor = _ambientEquator.Evaluate(t) * ambient;
             RenderSettings.ambientGroundColor = _ambientGround.Evaluate(t) * ambient;
             RenderSettings.reflectionIntensity = Mathf.Max(0, _reflectionIntensity.Evaluate(t)) * dim;

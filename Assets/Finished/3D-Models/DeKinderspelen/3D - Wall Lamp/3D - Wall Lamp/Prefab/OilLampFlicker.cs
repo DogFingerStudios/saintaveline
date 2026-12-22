@@ -10,6 +10,24 @@ public class OilLampFlicker : MonoBehaviour
 
     private LampUpdateSchedule _schedule;
 
+    private SaintAveline.DaylightLightController _daylight;
+
+    private void OnEnable()
+    {
+        if (oilLampLight)
+        {
+            _daylight = oilLampLight.GetComponent<SaintAveline.DaylightLightController>();
+        }
+    }
+
+    private void OnDisable()
+    {
+        if (_daylight)
+        {
+            _daylight.SetFlicker(1f);
+        }
+    }
+
     private void Update()
     {
         if (!oilLampLight || !_schedule.Tick(oilLampLight, out _))
@@ -18,6 +36,14 @@ public class OilLampFlicker : MonoBehaviour
         }
         float primary = Mathf.PerlinNoise(Time.time * flickerSpeed, 0);
         float secondary = Mathf.PerlinNoise(Time.time * secondaryFlickerSpeed, 1);
-        oilLampLight.intensity = Mathf.Lerp(minIntensity, maxIntensity, (primary + secondary * 0.5f) / 1.5f);
+        float intensity = Mathf.Lerp(minIntensity, maxIntensity, (primary + secondary * 0.5f) / 1.5f);
+        if (_daylight && _daylight.isActiveAndEnabled && maxIntensity > 0f)
+        {
+            _daylight.SetFlicker(intensity / maxIntensity);
+        }
+        else
+        {
+            oilLampLight.intensity = intensity;
+        }
     }
 }
