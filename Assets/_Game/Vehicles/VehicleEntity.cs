@@ -8,13 +8,12 @@ public abstract class VehicleEntity : GameEntity, IPlayerControl
     private readonly List<Renderer> _hidden = new();
     private PlayerInteractor? _controls;
     private CharacterController _controller = null!;
-    private Vector3 _cameraPosition;
-    private Quaternion _cameraRotation;
+    private CameraToggle _cameras = null!;
     private Vector3 _entryPosition;
     private bool _blocked;
 
     protected bool Occupied => _controls != null;
-    protected Transform View => _controls!.transform;
+    protected Transform View => _cameras.TruckView;
     protected abstract bool CanPark { get; }
     protected abstract void SetDriving(bool driving);
     public abstract void ProcessControlInput();
@@ -62,12 +61,15 @@ public abstract class VehicleEntity : GameEntity, IPlayerControl
             return;
         }
 
+        if (!player.TryGetComponent(out _cameras) || !_cameras.isActiveAndEnabled || !_cameras.OnFoot)
+        {
+            return;
+        }
+
         _controls = input;
         _entryPosition = player.transform.position;
-        _cameraPosition = View.localPosition;
-        _cameraRotation = View.localRotation;
+        _cameras.EnterTruck();
         Suspend(movement);
-        Suspend(player.GetComponent<CameraToggle>());
         Suspend(player.GetComponent<FootstepAudio>());
         _controller.enabled = false;
         foreach (var renderer in player.GetComponentsInChildren<Renderer>())
@@ -136,7 +138,10 @@ public abstract class VehicleEntity : GameEntity, IPlayerControl
     {
         SetDriving(false);
         _controller.transform.position = position;
-        View.SetLocalPositionAndRotation(_cameraPosition, _cameraRotation);
+        if (_cameras)
+        {
+            _cameras.ExitVehicle();
+        }
         _controller.enabled = true;
         foreach (var component in _suspended)
         {
