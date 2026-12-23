@@ -19,6 +19,7 @@ public class InventoryUI : MonoBehaviour
     [SerializeField] private Button _transferButton = null!;
     [SerializeField] private TMP_Dropdown _transferDropdown = null!;
     [SerializeField] private Button _closeButton = null!;
+    [SerializeField] private Sprite _keycapSprite = null!;
     [SerializeField] private Canvas _inventoryDlg = null!;
     [SerializeField] private Transform _contentPanel = null!;   // Reference to the Content object in ScrollView
     [SerializeField] private GameObject _itemPrefab = null!;    // Reference to the item UI template (e.g., Button)
@@ -80,6 +81,7 @@ public class InventoryUI : MonoBehaviour
         _counts.rectTransform.anchoredPosition = new Vector2(380, -8);
         _counts.alignment = TextAlignmentOptions.Right;
         _counts.fontSize = 31;
+        StylePanel(panel);
 
         _equipButton.onClick.AddListener(() => OnEquipButtonClicked());
         _equipButton.interactable = false;
@@ -99,6 +101,71 @@ public class InventoryUI : MonoBehaviour
     }
 
     private static readonly Color _ruleColor = new Color32(160, 141, 114, 255);
+
+    private void StylePanel(Transform panel)
+    {
+        AddRule(panel, 0, 1, 0);
+        AddRule(panel, 0, 0, 0);
+        AddRule(panel, 20, 1, -91);
+        AddRule(panel, 20, 0, 85);
+        for (int side = 0; side <= 1; side++)
+        {
+            var edge = AddImage(panel, "Side border", _cream);
+            edge.anchorMin = new Vector2(side, 0);
+            edge.anchorMax = new Vector2(side, 1);
+            edge.pivot = new Vector2(side, 0.5f);
+            edge.sizeDelta = new Vector2(2, 0);
+        }
+
+        AddInset(_equipButton.image);
+        AddInset(_useButton.image);
+        AddInset(_dropButton.image);
+        AddInset(_transferDropdown.image);
+        AddInset(_transferButton.image);
+
+        // AI: Keep the original button as one hit area for the key and the label.
+        _closeButton.image.color = Color.clear;
+        var close = _closeButton.GetComponentInChildren<TMP_Text>();
+        close.rectTransform.offsetMin = new Vector2(76, 0);
+        close.rectTransform.offsetMax = Vector2.zero;
+        close.alignment = TextAlignmentOptions.Left;
+        var key = AddImage(_closeButton.transform, "Escape key", _cream);
+        key.anchorMin = key.anchorMax = key.pivot = new Vector2(0, 0.5f);
+        key.sizeDelta = new Vector2(60, 40);
+        var border = key.GetComponent<Image>();
+        border.sprite = _keycapSprite;
+        border.type = Image.Type.Sliced;
+        AddInset(border);
+        _closeButton.targetGraphic = border;
+        var esc = Instantiate(close, key);
+        esc.rectTransform.offsetMin = esc.rectTransform.offsetMax = Vector2.zero;
+        esc.text = "ESC";
+        esc.alignment = TextAlignmentOptions.Center;
+        esc.fontSizeMax = 24;
+        esc.raycastTarget = false;
+    }
+
+    private static void AddRule(Transform panel, float inset, float anchor, float offset)
+    {
+        var line = AddImage(panel, "Horizontal rule", _cream);
+        line.anchorMin = new Vector2(0, anchor);
+        line.anchorMax = new Vector2(1, anchor);
+        line.pivot = new Vector2(0.5f, anchor);
+        line.anchoredPosition = new Vector2(0, offset);
+        line.sizeDelta = new Vector2(-2 * inset, 2);
+    }
+
+    private static void AddInset(Image border)
+    {
+        border.color = _cream;
+        var face = AddImage(border.transform, "Inset", new Color32(20, 19, 18, 255));
+        face.SetAsFirstSibling();
+        face.sizeDelta = new Vector2(-4, -4);
+        var fill = face.GetComponent<Image>();
+        fill.sprite = border.sprite;
+        fill.type = border.type;
+        fill.pixelsPerUnitMultiplier = 1.4f;
+    }
 
     private static RectTransform AddImage(Transform parent, string label, Color color)
     {
@@ -487,7 +554,17 @@ public class InventoryUI : MonoBehaviour
         _useButton.interactable = single is FlashlightEntity;
         _dropButton.interactable = _selectedCount > 0;
         _transferButton.interactable = _selectedCount > 0 && _transferTargets.Count > 0;
+        SetLabelColor(_equipButton);
+        SetLabelColor(_useButton);
+        SetLabelColor(_dropButton);
+        SetLabelColor(_transferButton);
+        _transferDropdown.captionText.color = _transferDropdown.interactable ? _cream : Color.gray;
         _equipButton.GetComponentInChildren<TMP_Text>().text =
             single != null && single == _owner!.EquippedItem ? "Unequip" : "Equip";
+    }
+
+    private static void SetLabelColor(Button button)
+    {
+        button.GetComponentInChildren<TMP_Text>().color = button.interactable ? _cream : Color.gray;
     }
 }
