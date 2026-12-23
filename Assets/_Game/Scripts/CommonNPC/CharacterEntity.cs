@@ -43,7 +43,7 @@ public class CharacterEntity : GameEntity
         }
     }
 
-    private void setInitialPosition()
+    private void setInitialPosition(CharacterController? controller)
     {
         var spawnPos = SpawnLocation.position;
 
@@ -54,8 +54,11 @@ public class CharacterEntity : GameEntity
             Ray ray = new(SpawnLocation.position, Vector3.down);
             if (Physics.Raycast(ray, out hit, Mathf.Infinity, ~0))
             {
-                var height = renderer.bounds.size.y;
-                spawnPos.y = hit.point.y + (height / 2f);
+                // AI: The player's first renderer may only cover a single piece of clothing.
+                float groundOffset = this is PlayerEntity && controller != null
+                    ? (controller.height * 0.5f - controller.center.y) * Mathf.Abs(transform.lossyScale.y)
+                    : renderer.bounds.extents.y;
+                spawnPos.y = hit.point.y + groundOffset;
             }
         }
 
@@ -96,7 +99,7 @@ public class CharacterEntity : GameEntity
                 }
             }
 
-            setInitialPosition();
+            setInitialPosition(ctrler);
 
             if (ctrler != null) ctrler!.enabled = true;
             if (agent != null) agent!.enabled = true;

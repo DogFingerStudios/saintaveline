@@ -4,14 +4,11 @@ using UnityEngine;
 [RequireComponent(typeof(Rigidbody), typeof(CarMotion), typeof(CarAudio))]
 public sealed class TruckEntity : VehicleEntity
 {
-    [SerializeField] private GameObject _driverPrefab;
-    [SerializeField] private AnimationClip _seatedPose;
+    [SerializeField] private Transform _driver;
+    [SerializeField] private SkinnedMeshRenderer _driverHead;
     [SerializeField] private Sprite _mapIcon;
     private Camera _mapCamera;
     private SpriteRenderer _marker;
-    private GameObject _driver;
-    private bool _driverReady;
-    private readonly System.Collections.Generic.List<Renderer> _head = new();
     [SerializeField, Min(.1f)] private float _suspensionTravel = .65f;
     private TruckGround _ground;
     private Rigidbody _body;
@@ -24,7 +21,7 @@ public sealed class TruckEntity : VehicleEntity
     private float _throttle, _steerInput, _steering, _load, _yaw, _pitch, _lastLook;
     private float _zoom = 7f;
     private readonly RaycastHit[] _obstacles = new RaycastHit[16];
-    private static readonly Vector3 _seat = new(-.48f, 1.22f, 1.36f);
+    private static readonly Vector3 _seat = new(-.477f, 1.363f, 1.02f);
 
     private Vector3 _lastBodyPosition;
     private float _roadSpeed;
@@ -81,46 +78,11 @@ public sealed class TruckEntity : VehicleEntity
         }
     }
 
-    private void CreateDriver()
-    {
-        Transform mount = transform.Find("Rectangle Body");
-        _driver = Instantiate(_driverPrefab, mount, false);
-        _driver.transform.SetLocalPositionAndRotation(Vector3.zero, Quaternion.identity);
-        var animator = _driver.GetComponent<Animator>();
-        if (!animator || !animator.isHuman || !_seatedPose)
-        {
-            Debug.LogWarning("The driver needs a humanoid avatar and seated pose.", this);
-            _driver.SetActive(false);
-            return;
-        }
-        var head = animator.GetBoneTransform(HumanBodyBones.Head);
-        foreach (var collider in _driver.GetComponentsInChildren<Collider>(true))
-        {
-            collider.enabled = false;
-        }
-        animator.enabled = false;
-        animator.runtimeAnimatorController = null;
-        animator.avatar = null;
-        _seatedPose.SampleAnimation(_driver, _seatedPose.length);
-        _driverReady = true;
-        _driver.transform.localPosition += new Vector3(-.48f, 1.14f, 1.24f) - mount.InverseTransformPoint(head.position);
-        foreach (var renderer in _driver.GetComponentsInChildren<Renderer>(true))
-        {
-            string part = renderer.gameObject.name;
-            if (part.StartsWith("Head1_") || part.StartsWith("haircut_") ||
-                part.StartsWith("helmet_") || part.StartsWith("cap_"))
-            {
-                _head.Add(renderer);
-            }
-        }
-    }
-
     private void UpdateDriverView()
     {
-        foreach (var renderer in _head)
-        {
-            renderer.forceRenderingOff = _cabin;
-        }
+        _driverHead.shadowCastingMode = _cabin
+            ? UnityEngine.Rendering.ShadowCastingMode.ShadowsOnly
+            : UnityEngine.Rendering.ShadowCastingMode.On;
         _yaw = _cabin ? 0f : transform.eulerAngles.y;
         _pitch = _cabin ? 0f : 12f;
     }
@@ -138,11 +100,7 @@ public sealed class TruckEntity : VehicleEntity
         _roadSpeed = 0f;
         _stoppedTime = 0f;
         _chassisSupported = false;
-        if (driving && !_driver)
-        {
-            CreateDriver();
-        }
-        _driver.SetActive(driving && _driverReady);
+        _driver.gameObject.SetActive(driving);
         UpdateDriverView();
         _lastLook = Time.time;
         if (!driving)
@@ -296,7 +254,7 @@ public sealed class TruckEntity : VehicleEntity
         }
 
         _effects.UpdateSound(Active);
-        Vector3 seat = _driver.transform.parent.TransformPoint(_seat);
+        Vector3 seat = _driver.parent.TransformPoint(_seat);
         FollowSeat(seat);
         if (_cabin)
         {
