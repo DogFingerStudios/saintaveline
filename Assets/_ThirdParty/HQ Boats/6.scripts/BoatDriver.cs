@@ -2,6 +2,7 @@
 // AI: Unity 6000.0.43f1, ASCII only, braces on new lines, private fields use underscore.
 #nullable enable
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 
 [DefaultExecutionOrder(0)]
@@ -36,6 +37,9 @@ public class BoatDriver : MonoBehaviour
     [Header("Pilot Handoff")]
     [SerializeField] private Transform _pilotCameraAnchor = null!; // AI: camera mount while piloting
     [SerializeField] private Transform _pilotSeat = null!; // AI: where player sits while piloting
+    [SerializeField] private Transform _seatedDriver = null!;
+    private readonly List<SkinnedMeshRenderer> _hiddenMeshes = new();
+    private Quaternion _wheelRestRotation;
     [SerializeField] private float _cameraLerp = 10f; // AI: how fast camera snaps to anchor
 
     [Header("Input Map (WASD)")]
@@ -85,6 +89,10 @@ public class BoatDriver : MonoBehaviour
 
         _rb = GetComponent<Rigidbody>();
         _motorSound.loop = true;
+        if (_steeringWheelVisual != null)
+        {
+            _wheelRestRotation = _steeringWheelVisual.localRotation;
+        }
 
         // AI: reasonable Rigidbody defaults for surface craft
         _rb.linearDamping = Mathf.Max(_rb.linearDamping, 0.5f);
@@ -165,7 +173,7 @@ public class BoatDriver : MonoBehaviour
         if (_steeringWheelVisual != null)
         {
             float angle = _steer * _maxRudderVisual;
-            _steeringWheelVisual.localRotation = Quaternion.Euler(0f, 0f, -angle);
+            _steeringWheelVisual.localRotation = _wheelRestRotation * Quaternion.Euler(0f, 0f, -angle);
         }
 
         // AI: motor sound control
@@ -280,6 +288,20 @@ public class BoatDriver : MonoBehaviour
         _playerRoot.localPosition = Vector3.zero;
         _playerRoot.localRotation = Quaternion.identity;
 
+        // AI: Keep the player and camera active while the fitted helm pose replaces the on-foot meshes.
+        if (_seatedDriver != null)
+        {
+            foreach (var mesh in _playerRoot.GetComponentsInChildren<SkinnedMeshRenderer>())
+            {
+                if (!mesh.forceRenderingOff)
+                {
+                    mesh.forceRenderingOff = true;
+                    _hiddenMeshes.Add(mesh);
+                }
+            }
+            _seatedDriver.gameObject.SetActive(true);
+        }
+
         _throttleTarget = 0f;
         _throttle = 0f;
         _steerTarget = 0f;
@@ -310,6 +332,18 @@ public class BoatDriver : MonoBehaviour
             return;
         }
         _isPiloting = false;
+        if (_seatedDriver != null)
+        {
+            _seatedDriver.gameObject.SetActive(false);
+        }
+        foreach (var mesh in _hiddenMeshes)
+        {
+            if (mesh != null)
+            {
+                mesh.forceRenderingOff = false;
+            }
+        }
+        _hiddenMeshes.Clear();
 
         if (_cameras)
         {
