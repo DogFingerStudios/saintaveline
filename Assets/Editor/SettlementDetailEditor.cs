@@ -20,6 +20,8 @@ public sealed class SettlementDetailEditor : Editor
 
     private const string _finalDawn = _packs + "AI_Built_Models/FinalDawn/";
 
+    private const string _radio = _packs + "AI_Built_Models/RadioTower/";
+
     private static bool TryPack(string path, out string exterior)
     {
         exterior = path;
@@ -44,6 +46,7 @@ public sealed class SettlementDetailEditor : Editor
                     relative != "AI_Built_Models/FOB_Pub_LOD/FOB_Pub_LOD.prefab" &&
                     relative != "AI_Built_Models/FinalDawn/FinalDawn.prefab" &&
                     relative != "AI_Built_Models/PoliceStation/PoliceStation.prefab" &&
+                    path != _radio + "RadioShed.prefab" &&
                     model != "PF_OfficeBuilding" && model != "PFB_Building_Full" && model != "PFB_Building_Base")
                 {
                     return false;
@@ -170,7 +173,19 @@ public sealed class SettlementDetailEditor : Editor
             string path = PrefabUtility.GetPrefabAssetPathOfNearestInstanceRoot(child.gameObject);
             string solid;
             Transform interior = child;
-            if (path == _finalDawn + "FinalDawnApproach.prefab")
+            if (path == _radio + "RadioTower.prefab")
+            {
+                // AI: Register the nested shed independently and keep the beacon outside the mast swap.
+                Collect(child, pairs, missing);
+                interior = child.Find("Mast");
+                if (!interior)
+                {
+                    missing.Add($"{child.name} needs its Mast child");
+                    continue;
+                }
+                solid = _radio + "RadioTower_Exterior.prefab";
+            }
+            else if (path == _finalDawn + "FinalDawnApproach.prefab")
             {
                 // AI: Only swap the watch room. The gate, perimeter and outdoor lights stay independent.
                 interior = child.Find("Guardhouse");
