@@ -56,12 +56,13 @@ public class CameraToggle : MonoBehaviour
     {
         float blend = Mathf.SmoothStep(0f, 1f, _ladderBlend);
         float aim = Mathf.SmoothStep(0f, 1f, _aimBlend);
-        Vector3 shoulder = Vector3.Lerp(_normalShoulder, _aimShoulder, aim);
-        float distance = Mathf.Lerp(_normalDistance, _aimDistance, aim);
-        _follow.ShoulderOffset = Vector3.Lerp(shoulder, new Vector3(0f, -0.55f, 0f), blend);
-        _follow.CameraDistance = Mathf.Lerp(distance, 4.35f, blend);
-        _follow.CameraSide = Mathf.Lerp(_normalSide, 1f, aim * (1f - blend));
-        _thirdPerson.Lens.FieldOfView = Mathf.Lerp(_normalFov, _aimFov, aim * (1f - blend));
+        Vector3 shoulder = Vector3.Lerp(_normalShoulder, new Vector3(0f, -0.55f, 0f), blend);
+        Vector3 sight = Vector3.Lerp(_aimShoulder, new Vector3(0.28f, -0.09f, 0f), blend);
+        float distance = Mathf.Lerp(_normalDistance, 4.35f, blend);
+        _follow.ShoulderOffset = Vector3.Lerp(shoulder, sight, aim);
+        _follow.CameraDistance = Mathf.Lerp(distance, _aimDistance, aim);
+        _follow.CameraSide = Mathf.Lerp(_normalSide, 1f, aim);
+        _thirdPerson.Lens.FieldOfView = Mathf.Lerp(_normalFov, _aimFov, aim);
     }
 
     public Transform TruckView => _truck.transform;

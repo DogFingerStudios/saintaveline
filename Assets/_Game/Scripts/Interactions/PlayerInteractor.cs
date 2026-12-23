@@ -177,7 +177,14 @@ public class PlayerInteractor : MonoBehaviour
         if (_movement != null && _movement.Climber.Attached)
         {
             ClearFocus();
-            _panel?.Hide();
+            if (InputManager.Instance.CurrentState == InputState.Gameplay)
+            {
+                _panel?.Update(null, null, _pistolPose?.LadderHint);
+            }
+            else
+            {
+                _panel?.Hide();
+            }
             return;
         }
         if (ActiveControl == null)
@@ -229,6 +236,10 @@ public class PlayerInteractor : MonoBehaviour
 
         if (_movement != null && _movement.Climber.Attached)
         {
+            if (_movement.Climber.Holding && Input.GetAxisRaw("Vertical") == 0f && !Input.GetButtonDown("Jump"))
+            {
+                ProcessLadderItems();
+            }
             return;
         }
         if (_currentFocus is Ladder ladder && Input.GetKeyDown(KeyCode.Q))
@@ -328,6 +339,23 @@ public class PlayerInteractor : MonoBehaviour
         CheckInventorySlots();
     }
 
+    private void ProcessLadderItems()
+    {
+        CheckInventorySlots();
+        bool use = Input.GetMouseButtonDown(0) && InputManager.Instance.CanAttack;
+        if (Player.EquippedItem is FlashlightEntity light)
+        {
+            if (use || Input.GetKeyDown(KeyCode.E) || Input.GetMouseButtonDown(2))
+            {
+                light.PrimaryAction();
+            }
+        }
+        else if (Player.EquippedItem is Pistol1Entity pistol && use)
+        {
+            _pistolPose?.RequestShot(pistol);
+        }
+    }
+
     private void CheckInventorySlots()
     {
         for (int slot = 0; slot < 10; slot++)
@@ -338,7 +366,8 @@ public class PlayerInteractor : MonoBehaviour
                 continue;
             }
 
-            if (_pistolPose == null || !_pistolPose.TryHolster(slot))
+            if ((_movement != null && _movement.Climber.Attached) ||
+                _pistolPose == null || !_pistolPose.TryHolster(slot))
             {
                 _playerEntity!.ToggleEquippedItem(slot);
             }

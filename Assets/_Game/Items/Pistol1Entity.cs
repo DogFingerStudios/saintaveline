@@ -234,6 +234,11 @@ public class Pistol1Entity : GunEntity
         _attackCoroutine = null;
     }
 
+    public bool MuzzleBlocked(Vector3 origin)
+    {
+        return Physics.Linecast(origin, Muzzle, _shotMask, QueryTriggerInteraction.Ignore);
+    }
+
     public Vector3 CrosshairTarget(Camera camera)
     {
         Ray ray = camera.ViewportPointToRay(new Vector3(0.5f, 0.5f, 0f));

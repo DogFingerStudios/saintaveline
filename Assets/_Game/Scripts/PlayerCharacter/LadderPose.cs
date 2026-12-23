@@ -103,6 +103,12 @@ internal sealed class LadderPose
             int offset = _sign > 0 ? 1 : 0;
             float grip = Plant(cycle, offset, out float reach) * ladder.Spacing
                 + Mathf.Round(1.5f / ladder.Spacing) * ladder.Spacing;
+            // AI: A stop can happen halfway through a reach. Settle the supporting hand on a rung.
+            if (climber.Holding && _sign < 0)
+            {
+                grip = Mathf.Round(grip / ladder.Spacing) * ladder.Spacing;
+                reach = 0f;
+            }
             float step = Plant(cycle, 1 - offset, out float lift) * ladder.Spacing;
             float rail = Mathf.InverseLerp(ladder.Height - ladder.Spacing, ladder.Height + ladder.Spacing, grip);
             float rise = Mathf.SmoothStep(0f, 1f, climber.Lip / 0.53f);

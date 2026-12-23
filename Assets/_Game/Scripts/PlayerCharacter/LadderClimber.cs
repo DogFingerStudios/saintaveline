@@ -15,10 +15,12 @@ public sealed class LadderClimber
     private Quaternion _facing;
     private float _progress;
     private bool _fromDeck;
+    private bool _moving;
     private float _cooldown;
 
     public Ladder Rail { get; private set; }
     public bool Attached => Rail && Rail.isActiveAndEnabled;
+    public bool Holding => Attached && _phase == Phase.Travel && !_moving;
     public bool Exiting => _phase == Phase.StepOff || (_phase == Phase.CrossLip && !_fromDeck);
     public float Height { get; private set; }
     public float Weight { get; private set; }
@@ -41,6 +43,7 @@ public sealed class LadderClimber
             return false;
         }
 
+        _moving = false;
         Rail = ladder;
         Height = _fromDeck ? UpperStop : Rail.Spacing;
         _origin = Feet;
@@ -72,6 +75,7 @@ public sealed class LadderClimber
             return;
         }
 
+        _moving = input != 0f;
         Quaternion facing = Quaternion.LookRotation(Rail.Forward);
         if (_phase == Phase.Align)
         {

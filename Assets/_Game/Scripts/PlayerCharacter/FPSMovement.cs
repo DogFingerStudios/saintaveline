@@ -72,6 +72,12 @@ public class FPSMovement : MonoBehaviour
         _controller.Move(Vector3.down * 0.1f);
     }
 
+    public bool CanEquip(ItemEntity item)
+    {
+        return Climber == null || !Climber.Attached ||
+            (Climber.Holding && item is Pistol1Entity or FlashlightEntity);
+    }
+
     public Ladder AccessibleLadder()
     {
         if (!enabled || IsInDrivingMode || !_controller.enabled || !_controller.isGrounded || Climber.Attached)
@@ -100,14 +106,22 @@ public class FPSMovement : MonoBehaviour
 
     private void OnDisable()
     {
-        Climber?.Release();
+        if (Climber != null && Climber.Attached)
+        {
+            _character.StowEquippedItem();
+            Climber.Release();
+        }
         LookYaw = 0f;
         _jumpTime = 0f;
     }
 
     private void Climb()
     {
-        _character.StowEquippedItem();
+        float input = Input.GetAxisRaw("Vertical");
+        if (input != 0f || !Climber.Holding)
+        {
+            _character.StowEquippedItem();
+        }
         bool fast = Input.GetKey(KeyCode.LeftShift);
         float speed = Climber.Rail.Speed(fast, Input.GetKey(KeyCode.Tab));
         bool orbit = _cameras && _cameras.ThirdPerson;
@@ -125,7 +139,7 @@ public class FPSMovement : MonoBehaviour
                 : Mathf.Clamp(LookYaw + dx, -_firstPersonYaw, _firstPersonYaw);
             _xRotation = Mathf.Clamp(_xRotation - dy, -_ladderPitch, _ladderPitch);
         }
-        Climber.Tick(Input.GetAxisRaw("Vertical"), speed, Time.deltaTime);
+        Climber.Tick(input, speed, Time.deltaTime);
         if (!Climber.Attached)
         {
             LookYaw = 0f;
@@ -155,6 +169,7 @@ public class FPSMovement : MonoBehaviour
                 return;
             }
 
+            _character.StowEquippedItem();
             Vector3 away = -Climber.Rail.Forward;
             float side = Input.GetAxisRaw("Horizontal");
             _jumpAway = (away + Vector3.Cross(away, Vector3.up) * side).normalized * moveSpeed;

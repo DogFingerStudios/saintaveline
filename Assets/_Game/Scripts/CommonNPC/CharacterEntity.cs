@@ -187,6 +187,12 @@ public class CharacterEntity : GameEntity
 
     public ItemEntity? SetEquippedItem(ItemEntity item, bool autoUnequip = false)
     {
+        // AI: Reject an incompatible slot before disturbing the item already in hand.
+        if (TryGetComponent<FPSMovement>(out var movement) && !movement.CanEquip(item))
+        {
+            return null;
+        }
+
         if (item.ItemData == null)
         {
             throw new System.Exception($"EquippedItem: Item '{item.name}' does not have ItemData.");

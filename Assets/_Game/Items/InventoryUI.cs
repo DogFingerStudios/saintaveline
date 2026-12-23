@@ -447,7 +447,10 @@ public class InventoryUI : MonoBehaviour
         {
             if (_owner.EquippedItem != light)
             {
-                _owner.SetEquippedItem(light, autoUnequip: true);
+                if (_owner.SetEquippedItem(light, autoUnequip: true) == null)
+                {
+                    return;
+                }
             }
             light.PrimaryAction();
             CloseDialog();
@@ -550,10 +553,10 @@ public class InventoryUI : MonoBehaviour
     {
         _counts.text = $"{_occupied} / {_itemObjects.Count}     |     {_selectedCount} selected";
         var single = _selectedCount == 1 ? SelectedItems().Single() : null;
-        bool climbing = _owner != null && _owner.TryGetComponent<FPSMovement>(out var movement)
-            && movement.Climber is { Attached: true };
-        _equipButton.interactable = !climbing && single != null;
-        _useButton.interactable = !climbing && single is FlashlightEntity;
+        bool allowed = single != null && _owner != null &&
+            (!_owner.TryGetComponent<FPSMovement>(out var movement) || movement.CanEquip(single));
+        _equipButton.interactable = allowed;
+        _useButton.interactable = allowed && single is FlashlightEntity;
         _dropButton.interactable = _selectedCount > 0;
         _transferButton.interactable = _selectedCount > 0 && _transferTargets.Count > 0;
         SetLabelColor(_equipButton);

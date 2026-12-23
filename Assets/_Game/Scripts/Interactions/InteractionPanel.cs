@@ -67,9 +67,9 @@ internal sealed class InteractionPanel
         _panel.gameObject.SetActive(false);
     }
 
-    public void Update(IInteractable? target, TruckEntity? truck)
+    public void Update(IInteractable? target, TruckEntity? truck, string? hint = null)
     {
-        string? message = target?.HoverText;
+        string? message = hint ?? target?.HoverText;
         if (string.IsNullOrEmpty(message))
         {
             if (_panel.gameObject.activeSelf)

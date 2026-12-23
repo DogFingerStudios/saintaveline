@@ -32,6 +32,19 @@ public sealed class PlayerPistolPose : MonoBehaviour
     private int _layer;
     private Pistol1Entity _pistol;
     private bool _inHand;
+    private bool _onLadder;
+    private float _lightDraw;
+    private float _lightYaw;
+    private float _hintUntil;
+    private string _ladderHint;
+    public string LadderHint => Time.time < _hintUntil ? _ladderHint : null;
+
+    private void ShowHint(string message)
+    {
+        _hintUntil = Time.time + 1.2f;
+        _ladderHint = message;
+    }
+
     private bool _stowed;
     private float _aim;
     private float _draw;
@@ -82,7 +95,7 @@ public sealed class PlayerPistolPose : MonoBehaviour
 
     public void RequestReload(Pistol1Entity pistol)
     {
-        if (pistol == _pistol && !_shotPending && _holsterSlot < 0)
+        if (!_movement.Climber.Attached && pistol == _pistol && !_shotPending && _holsterSlot < 0)
         {
             pistol.BeginReload();
         }
@@ -123,7 +136,17 @@ public sealed class PlayerPistolPose : MonoBehaviour
             }
         }
 
-        bool inHand = pistol && _cameras.OnFoot && _cameras.ThirdPerson;
+        _onLadder = _movement.Climber.Holding;
+        if (!_onLadder || !pistol)
+        {
+            _hintUntil = 0f;
+        }
+        if (!_onLadder || _player.EquippedItem is not FlashlightEntity)
+        {
+            _lightDraw = 0f;
+            _lightYaw = 0f;
+        }
+        bool inHand = pistol && _cameras.OnFoot && (_cameras.ThirdPerson || _onLadder);
         bool hide = pistol && !_cameras.OnFoot;
         if (pistol != _pistol || inHand != _inHand || hide != _stowed)
         {
@@ -135,7 +158,13 @@ public sealed class PlayerPistolPose : MonoBehaviour
             pistol.UpdateReload(dt);
         }
         bool sighted = playing && inHand && !pistol.Reloading && _holsterSlot < 0 && Input.GetMouseButton(1);
-        _cameras.UpdatePistolAim(sighted);
+        if (_onLadder && (_shotPending || sighted) && !WithinLadderAim(_movement.LookYaw, _movement.LookPitch))
+        {
+            _shotPending = false;
+            sighted = false;
+            ShowHint("Outside aiming range");
+        }
+        _cameras.UpdatePistolAim(sighted && _cameras.ThirdPerson);
         _crouchBlend = Mathf.MoveTowards(_crouchBlend, _movement.isCrouching ? 1f : 0f, dt / 0.18f);
         if (!_inHand)
         {
@@ -198,7 +227,8 @@ public sealed class PlayerPistolPose : MonoBehaviour
         _pistol = pistol;
         _inHand = inHand;
         _stowed = hide;
-        _animator.SetLayerWeight(_layer, inHand ? 1f : 0f);
+        // AI: The ladder pose owns the supporting arm, even while the pistol is raised.
+        _animator.SetLayerWeight(_layer, inHand && !_onLadder ? 1f : 0f);
         _aim = 0f;
         _support = 0f;
         _carry = new Vector3(0.32f, -0.51f, 0.09f);
@@ -231,7 +261,7 @@ public sealed class PlayerPistolPose : MonoBehaviour
 
     private void OnAnimatorIK(int layerIndex)
     {
-        if (!_inHand || layerIndex != _layer || !_pistol)
+        if (_onLadder || !_inHand || layerIndex != _layer || !_pistol)
         {
             return;
         }
@@ -310,13 +340,80 @@ public sealed class PlayerPistolPose : MonoBehaviour
             centre + body.rotation * new Vector3(-0.4f, -0.4f, 0.14f), weight * _support);
     }
 
+    private const float _maxYaw = 100f;
+    private const float _upLimit = 55f;
+    private const float _downLimit = 65f;
+
+    public static bool WithinLadderAim(float yaw, float pitch)
+    {
+        return Mathf.Abs(yaw) <= _maxYaw && pitch >= -_upLimit && pitch <= _downLimit;
+    }
+
+    // AI: Run after LadderPose. The right arm blends from its current rung while the other limbs stay planted.
+    private void PoseLadderItem(FlashlightEntity light)
+    {
+        Transform body = _movement.transform;
+        float yaw = Mathf.Clamp(_movement.LookYaw, -_maxYaw, _maxYaw);
+        float pitch = Mathf.Clamp(_movement.LookPitch, -_upLimit, _downLimit);
+        if (light)
+        {
+            // AI: Keep the beam from flipping between shoulders when the orbit crosses 180 degrees.
+            _lightYaw = Mathf.MoveTowards(_lightYaw, yaw, Time.deltaTime * 320f);
+            yaw = _lightYaw;
+        }
+        Quaternion gaze = body.rotation * Quaternion.Euler(pitch, yaw, 0f);
+        float draw = Mathf.SmoothStep(0f, 1f, light ? _lightDraw : _draw);
+        float aim = light ? 1f : Mathf.SmoothStep(0f, 1f, _aim);
+        float recoil = light ? 0f : _pistol.Recoil;
+        Vector3 shoulder = _rightShoulder.position;
+        Vector3 ready = shoulder + body.rotation * new Vector3(0.24f, -0.34f, 0.14f);
+        Vector3 reach = shoulder + gaze * new Vector3(0.045f, 0.055f, 0.41f - 0.045f * recoil);
+        // AI: Keep the wrist outside the mast and in front of the chest when reaching across the body.
+        Vector3 local = body.InverseTransformPoint(reach);
+        local.z = Mathf.Clamp(local.z, 0.18f, _movement.Climber.Rail.Reach - 0.10f);
+        Vector3 target = Vector3.Lerp(ready, body.TransformPoint(local), aim);
+        Vector3 hint = shoulder + body.rotation * new Vector3(0.5f, -0.32f, -0.15f);
+        Quaternion start = _rightHand.rotation;
+        TwoBoneIK.Solve(_rightShoulder, _rightElbow, _rightHand, target, hint, draw);
+        Quaternion rotation = gaze;
+        if (!light)
+        {
+            Quaternion carry = body.rotation * Quaternion.Euler(59f, 25f, 0f);
+            rotation = Quaternion.Slerp(carry, SightRotation(_rightHand.position), aim)
+                * Quaternion.Euler(-12f * recoil, 0f, 0f);
+        }
+        _rightHand.rotation = Quaternion.Slerp(start, rotation * Quaternion.Inverse(_rightPalm), draw);
+        _rightFingers.Apply(draw, recoil);
+        if (light)
+        {
+            // AI: Use the beam's authored local axis rather than the camera mount's rotation.
+            Transform item = light.transform;
+            if (item.parent != _rightHand)
+            {
+                item.SetParent(_rightHand, true);
+            }
+            item.localPosition = _rightPalm * new Vector3(-0.025f, 0.015f, 0.085f);
+            item.localRotation = _rightPalm * Quaternion.Inverse(light.FlashlightLight.transform.localRotation);
+        }
+    }
+
     private void LateUpdate()
     {
+        if (_onLadder && _player.EquippedItem is FlashlightEntity light)
+        {
+            _lightDraw = Mathf.MoveTowards(_lightDraw, 1f, Time.deltaTime / 0.24f);
+            PoseLadderItem(light);
+            return;
+        }
         if (!_pistol || _player.EquippedItem != _pistol || !_cameras.OnFoot)
         {
             return;
         }
-        if (_inHand)
+        if (_onLadder)
+        {
+            PoseLadderItem(null);
+        }
+        else if (_inHand)
         {
             // AI: IK solves arm reach. Align the actual palms after the humanoid solver and camera blend.
             if (_gripFrame == Time.frameCount)
@@ -341,6 +438,15 @@ public sealed class PlayerPistolPose : MonoBehaviour
         if (_shotPending && (!_inHand || (_draw >= 1f && _aim >= 1f)))
         {
             _shotPending = false;
+            if (_onLadder && (!_movement.Climber.Holding || !WithinLadderAim(_movement.LookYaw, _movement.LookPitch)))
+            {
+                return;
+            }
+            if (_onLadder && _pistol.MuzzleBlocked(_player.transform.position))
+            {
+                ShowHint("Muzzle blocked");
+                return;
+            }
             if (InputManager.Instance.CanAttack)
             {
                 _pistol.Attack();
