@@ -69,6 +69,7 @@ public class BoatDriver : MonoBehaviour
     private Transform _playerRoot = null!;
     private MonoBehaviour? _disabledMovementA = null!; // AI: optional player movement component to disable
     private MonoBehaviour? _disabledMovementB = null!; // AI: optional secondary component
+    private CameraToggle? _suspendedCameraToggle;
     private Camera _playerCamera = null!;
     private Transform _originalCameraParent = null!;
     private Vector3 _originalCamLocalPos;
@@ -269,6 +270,11 @@ public class BoatDriver : MonoBehaviour
 
         _playerRoot = playerRoot;
         _playerCamera = playerCamera;
+        if (playerRoot.TryGetComponent(out CameraToggle cameraToggle) && cameraToggle.enabled)
+        {
+            _suspendedCameraToggle = cameraToggle;
+            cameraToggle.enabled = false;
+        }
 
         // AI: disable common movement scripts if present; extend if you use different names
         _disabledMovementA = TryDisable<MonoBehaviour>(_playerRoot, "FPSMovement");
@@ -347,6 +353,12 @@ public class BoatDriver : MonoBehaviour
         if (_disabledMovementB != null)
         {
             _disabledMovementB.enabled = true;
+        }
+
+        if (_suspendedCameraToggle != null)
+        {
+            _suspendedCameraToggle.enabled = true;
+            _suspendedCameraToggle = null;
         }
 
         _disabledMovementA = null;

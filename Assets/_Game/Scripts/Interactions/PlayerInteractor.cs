@@ -15,6 +15,8 @@ public interface IPlayerControl : IInteractable
 /// interactable object, displaying the help text, and invoking the Item's
 /// interaction menu.
 /// </summary>
+// AI: Resolve the crosshair after the Cinemachine Brain updates at order 100.
+[DefaultExecutionOrder(150)]
 public class PlayerInteractor : MonoBehaviour
 {
     // AI: Singleton instance
@@ -25,6 +27,8 @@ public class PlayerInteractor : MonoBehaviour
 
 #region Interaction Interface Settings
     public float interactRange = 3f;
+    [SerializeField] private Transform _viewPivot = null!;
+    private int _interactionMask;
     public UnityEngine.UI.Image? crosshairImage;
     public Color defaultColor = Color.white;
     public Color highlightColor = Color.green;
@@ -54,19 +58,33 @@ public class PlayerInteractor : MonoBehaviour
         }
     }
 
+    private bool TryGetInteractionHit(out RaycastHit hit)
+    {
+        // AI: Aim from the lens, but measure reach from the player's eyes in both views.
+        Vector3 eye = _viewPivot.position;
+        Vector3 lens = transform.position;
+        Vector3 forward = transform.forward;
+        float depth = Mathf.Max(0f, Vector3.Dot(eye - lens, forward));
+        if (!Physics.Raycast(lens, forward, out hit, depth + interactRange, _interactionMask))
+        {
+            return false;
+        }
+
+        Vector3 toHit = hit.point - eye;
+        if (hit.distance < depth || toHit.sqrMagnitude > interactRange * interactRange)
+        {
+            return false;
+        }
+
+        // AI: The raised third-person camera can see over cover the player cannot reach through.
+        return depth < 0.001f
+            || !Physics.Linecast(eye, hit.point, out var blocker, _interactionMask, QueryTriggerInteraction.Ignore)
+            || blocker.collider == hit.collider;
+    }
+
     private void checkInteractions()
     {
-        RaycastHit hit;
-        // AI: Start behind the lens at the player's depth so close surfaces remain selectable.
-        Vector3 forward = transform.forward;
-        Vector3 horizontal = Vector3.ProjectOnPlane(forward, Vector3.up);
-        float offset = Mathf.Clamp(Vector3.Dot(transform.position - Player.transform.position, horizontal)
-            / Mathf.Max(horizontal.sqrMagnitude, .01f), 0f, 1.5f);
-        Ray ray = new Ray(transform.position - forward * offset, forward);
-        int mask = ~LayerMask.GetMask("Player", "ZoneBoxLayer");
-
-        if (InputManager.Instance.CurrentState == InputState.Gameplay 
-            && Physics.Raycast(ray, out hit, interactRange + offset, mask))
+        if (InputManager.Instance.CurrentState == InputState.Gameplay && TryGetInteractionHit(out var hit))
         {
             IInteractable interactable = hit.collider.GetComponent<IInteractable>();
             if (interactable == null && hit.rigidbody != null)
@@ -129,6 +147,7 @@ public class PlayerInteractor : MonoBehaviour
         }
 
         _playerEntity = playerEntity;
+        _interactionMask = ~LayerMask.GetMask("Player", "ZoneBoxLayer");
 
         InputManager.Instance.RegisterInputHandler(InputState.Gameplay, this.ProcessInput);
     }
@@ -148,16 +167,13 @@ public class PlayerInteractor : MonoBehaviour
         FocusedObject = null;
     }
 
-    private void Update()
+    private void LateUpdate()
     {
         if (ActiveControl == null)
         {
             checkInteractions();
         }
-    }
 
-    private void LateUpdate()
-    {
         if (InputManager.Instance.CurrentState != InputState.Gameplay)
         {
             _panel?.Hide();

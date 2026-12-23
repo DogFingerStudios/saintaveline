@@ -1,64 +1,35 @@
+using Unity.Cinemachine;
 using UnityEngine;
 
 public class CameraToggle : MonoBehaviour
 {
-    public Transform firstPersonPosition; // Transform for first-person camera position
-    public Transform thirdPersonPosition; // Transform for third-person camera position
-    public float transitionSpeed = 5f; // Speed for smooth camera transitions
-    public KeyCode toggleKey = KeyCode.Equals; // Key to toggle POV
+    [SerializeField] private CinemachineBrain _brain;
+    [SerializeField] private CinemachineCamera _firstPerson;
+    [SerializeField] private CinemachineCamera _thirdPerson;
+    [SerializeField] private KeyCode _toggleKey = KeyCode.BackQuote;
 
-    private Camera playerCamera; // Reference to the Camera component
-    private bool isFirstPerson = true; // Tracks the current camera mode
-
-    void Start()
+    private void OnEnable()
     {
-        // Get the Camera component under the Player
-        playerCamera = GetComponentInChildren<Camera>();
-        if (playerCamera == null)
-        {
-            Debug.LogError("No Camera component found as a child of the Player!");
-            return;
-        }
-
-        // Move the camera to the starting position (first-person view)
-        playerCamera.transform.position = firstPersonPosition.position;
-        playerCamera.transform.rotation = firstPersonPosition.rotation;
+        _brain.enabled = true;
     }
 
-    void LateUpdate()
+    private void OnDisable()
     {
-        // Toggle the camera mode when the key is pressed
-        if (Input.GetKeyDown(toggleKey))
+        // AI: Vehicles drive the output camera directly until the player dismounts.
+        if (_brain != null)
         {
-            isFirstPerson = !isFirstPerson;
+            _brain.enabled = false;
         }
+    }
 
-        // Smoothly move the camera to the target position and rotation
-        if (isFirstPerson)
+    private void Update()
+    {
+        if (Cursor.lockState == CursorLockMode.Locked && Input.GetKeyDown(_toggleKey))
         {
-            playerCamera.transform.position = Vector3.Lerp(
-                playerCamera.transform.position,
-                firstPersonPosition.position,
-                Time.fixedDeltaTime * transitionSpeed
-            );
-            playerCamera.transform.rotation = Quaternion.Lerp(
-                playerCamera.transform.rotation,
-                firstPersonPosition.rotation,
-                Time.fixedDeltaTime * transitionSpeed
-            );
-        }
-        else
-        {
-            playerCamera.transform.position = Vector3.Lerp(
-                playerCamera.transform.position,
-                thirdPersonPosition.position,
-                Time.fixedDeltaTime * transitionSpeed
-            );
-            playerCamera.transform.rotation = Quaternion.Lerp(
-                playerCamera.transform.rotation,
-                thirdPersonPosition.rotation,
-                Time.fixedDeltaTime * transitionSpeed
-            );
+            int firstPriority = _firstPerson.Priority.Value;
+            _thirdPerson.Priority = _thirdPerson.Priority.Value > firstPriority
+                ? firstPriority - 1
+                : firstPriority + 1;
         }
     }
 }

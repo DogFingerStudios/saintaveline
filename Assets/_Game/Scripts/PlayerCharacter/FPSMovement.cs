@@ -20,7 +20,7 @@ public class FPSMovement : MonoBehaviour
 
     private CharacterController controller;
     private Vector3 velocity;          
-    private Transform cameraTransform; 
+    [SerializeField] private Transform _viewPivot;
     private float xRotation = 0f;
     private float cachedXRotation;
     private float _standingHeight;
@@ -42,10 +42,13 @@ public class FPSMovement : MonoBehaviour
         _standingHeight = controller.height;
         _standingCenter = controller.center;
 
-        // Find the Camera (child in the hierarchy)
-        cameraTransform = GetComponentInChildren<Camera>().transform;
+        // AI: Older player setups without Cinemachine still use the camera directly.
+        if (_viewPivot == null)
+        {
+            _viewPivot = GetComponentInChildren<Camera>().transform;
+        }
 
-        _standingView = cameraTransform.localPosition;
+        _standingView = _viewPivot.localPosition;
         _visuals = transform.Find("PlayerVisuals");
         if (_visuals != null)
         {
@@ -63,7 +66,7 @@ public class FPSMovement : MonoBehaviour
     {
         if (Cursor.lockState != CursorLockMode.Locked)
         {
-            cameraTransform.localRotation = Quaternion.Euler(xRotation, 0f, 0f);
+            _viewPivot.localRotation = Quaternion.Euler(xRotation, 0f, 0f);
             return;
         }
 
@@ -101,7 +104,7 @@ public class FPSMovement : MonoBehaviour
 
             xRotation -= mouseY;
             xRotation = Mathf.Clamp(xRotation, -maxLookAngle, maxLookAngle);
-            cameraTransform.localRotation = Quaternion.Euler(xRotation, 0f, 0f);
+            _viewPivot.localRotation = Quaternion.Euler(xRotation, 0f, 0f);
         }
 
         // 2. Movement
@@ -158,7 +161,7 @@ public class FPSMovement : MonoBehaviour
         float drop = _standingHeight - height;
         controller.height = height;
         controller.center = _standingCenter - Vector3.up * (drop * 0.5f);
-        cameraTransform.localPosition = _standingView - Vector3.up * drop;
+        _viewPivot.localPosition = _standingView - Vector3.up * drop;
         if (_visuals != null)
         {
             _visuals.localPosition = _standingPosition - Vector3.up * (drop * 0.5f);

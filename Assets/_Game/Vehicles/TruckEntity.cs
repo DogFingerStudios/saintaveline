@@ -26,7 +26,7 @@ public sealed class TruckEntity : VehicleEntity
     private readonly RaycastHit[] _obstacles = new RaycastHit[16];
     private static readonly Vector3 _seat = new(-.48f, 1.22f, 1.36f);
 
-    private Vector3 _lastPosition;
+    private Vector3 _lastBodyPosition;
     private float _roadSpeed;
     private bool _chassisSupported;
     private float _stoppedTime;
@@ -134,7 +134,7 @@ public sealed class TruckEntity : VehicleEntity
 
         _throttle = _steerInput = _steering = _load = 0f;
         _boost = _brake = false;
-        _lastPosition = _body.position;
+        _lastBodyPosition = _body.position;
         _roadSpeed = 0f;
         _stoppedTime = 0f;
         _chassisSupported = false;
@@ -199,8 +199,8 @@ public sealed class TruckEntity : VehicleEntity
 
         float dt = Time.fixedDeltaTime;
         // AI: Measure completed physics steps so blocked drive input and suspension lift cannot inflate speed.
-        Vector3 travel = (_body.position - _lastPosition) / dt;
-        _lastPosition = _body.position;
+        Vector3 travel = (_body.position - _lastBodyPosition) / dt;
+        _lastBodyPosition = _body.position;
         float verticalSpeed = Mathf.Abs(travel.y);
         travel.y = 0f;
         _roadSpeed = travel.magnitude;
