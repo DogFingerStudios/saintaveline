@@ -715,6 +715,7 @@ MonoBehaviour:
   sprintSpeedFactor: 2
   superSpringSpeedFactor: 10
   crouchSpeedFactor: 0.5
+  _crouchHeight: 1.4
   isCrouching: 0
   jumpHeight: 1
   _viewPivot: {fileID: 8585035455328065327}
@@ -885,7 +886,6 @@ MonoBehaviour:
   - {fileID: 8300000, guid: 9929892c95e88f24ea67533fdec16e2e, type: 3}
   - {fileID: 8300000, guid: 3f06dcd119362ab4e92a4141798a689e, type: 3}
   - {fileID: 8300000, guid: bd926afca0aa8ab48b8abfc15454bc3d, type: 3}
-  stepInterval: 0.5
 --- !u!114 &7063608046915703292
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1424,7 +1424,7 @@ PrefabInstance:
     - target: {fileID: 6766536238432138804, guid: 29275473dc42c1a499187925872e54cb, type: 3}
       propertyPath: m_Controller
       value:
-      objectReference: {fileID: 9100000, guid: 035023331dbb59f40832fd4d54e4957e, type: 2}
+      objectReference: {fileID: 9100000, guid: def1b62afa8740b090c1d59a5298d69f, type: 2}
     - target: {fileID: 6766536238432138804, guid: 29275473dc42c1a499187925872e54cb, type: 3}
       propertyPath: m_CullingMode
       value: 0

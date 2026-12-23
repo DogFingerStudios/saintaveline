@@ -18,17 +18,16 @@ public class FPSMovement : MonoBehaviour
     [Header("Physics")]
     public float gravity = -9.81f;
 
-    private CharacterController controller;
-    private Vector3 velocity;          
+    private CharacterController _controller;
     [SerializeField] private Transform _viewPivot;
-    private float xRotation = 0f;
-    private float cachedXRotation;
+    private float _xRotation = 0f;
     private float _standingHeight;
     private Vector3 _standingCenter;
     private Vector3 _standingView;
-    private Transform _visuals;
-    private Vector3 _standingScale;
-    private Vector3 _standingPosition;
+    [SerializeField] private float _crouchHeight = 1.4f;
+    public float VerticalSpeed { get; private set; }
+    public Vector3 PlanarVelocity { get; private set; }
+    public bool Sprinting { get; private set; }
     private readonly Collider[] _overlaps = new Collider[16];
 
     public bool IsInDrivingMode = false;
@@ -36,11 +35,11 @@ public class FPSMovement : MonoBehaviour
     void Start()
     {
         // Get the CharacterController
-        controller = GetComponent<CharacterController>();
+        _controller = GetComponent<CharacterController>();
 
         // Get the default height and center
-        _standingHeight = controller.height;
-        _standingCenter = controller.center;
+        _standingHeight = _controller.height;
+        _standingCenter = _controller.center;
 
         // AI: Older player setups without Cinemachine still use the camera directly.
         if (_viewPivot == null)
@@ -49,24 +48,18 @@ public class FPSMovement : MonoBehaviour
         }
 
         _standingView = _viewPivot.localPosition;
-        _visuals = transform.Find("PlayerVisuals");
-        if (_visuals != null)
-        {
-            _standingScale = _visuals.localScale;
-            _standingPosition = _visuals.localPosition;
-        }
-
         // Lock the cursor to the game window
         Cursor.lockState = CursorLockMode.Locked;
         Cursor.visible = false;
-        controller.Move(Vector3.down * 0.1f);
+        _controller.Move(Vector3.down * 0.1f);
     }
 
     void Update()
     {
+        PlanarVelocity = Vector3.zero;
         if (Cursor.lockState != CursorLockMode.Locked)
         {
-            _viewPivot.localRotation = Quaternion.Euler(xRotation, 0f, 0f);
+            _viewPivot.localRotation = Quaternion.Euler(_xRotation, 0f, 0f);
             return;
         }
 
@@ -76,7 +69,8 @@ public class FPSMovement : MonoBehaviour
 
         // Sprint speed factor
         var localMoveSpeed = moveSpeed;
-        if (Input.GetKey(KeyCode.LeftShift))
+        Sprinting = Input.GetKey(KeyCode.LeftShift);
+        if (Sprinting)
         {
 #if UNITY_EDITOR
             if (Input.GetKey(KeyCode.Tab))
@@ -91,6 +85,8 @@ public class FPSMovement : MonoBehaviour
         }
 
         SetCrouching(Input.GetKey(KeyCode.LeftControl));
+        Vector3 view = _standingView - Vector3.up * (_standingHeight - _controller.height);
+        _viewPivot.localPosition = Vector3.Lerp(_viewPivot.localPosition, view, 1f - Mathf.Exp(-20f * Time.deltaTime));
         if (isCrouching)
         {
             localMoveSpeed *= crouchSpeedFactor;
@@ -102,29 +98,32 @@ public class FPSMovement : MonoBehaviour
             // Rotate the Player body left/right
             transform.Rotate(Vector3.up * mouseX);
 
-            xRotation -= mouseY;
-            xRotation = Mathf.Clamp(xRotation, -maxLookAngle, maxLookAngle);
-            _viewPivot.localRotation = Quaternion.Euler(xRotation, 0f, 0f);
+            _xRotation -= mouseY;
+            _xRotation = Mathf.Clamp(_xRotation, -maxLookAngle, maxLookAngle);
+            _viewPivot.localRotation = Quaternion.Euler(_xRotation, 0f, 0f);
         }
 
         // 2. Movement
         float horizontal = Input.GetAxis("Horizontal"); // A/D
         float vertical   = Input.GetAxis("Vertical");   // W/S
         Vector3 move = transform.right * horizontal + transform.forward * vertical;
-        controller.Move(move * localMoveSpeed * Time.deltaTime);
-
-        // 3. Gravity & Jump
-        if (controller.isGrounded && velocity.y < 0)
+        Vector3 start = transform.position;
+        _controller.Move(move * localMoveSpeed * Time.deltaTime);
+        // AI: Sample horizontal travel before the gravity Move replaces controller velocity.
+        if (Time.deltaTime > 0f)
         {
-            velocity.y = -2f; // keep the player grounded
+            PlanarVelocity = Vector3.ProjectOnPlane(transform.position - start, Vector3.up) / Time.deltaTime;
         }
 
-        velocity.y += gravity * Time.deltaTime;
-        controller.Move(velocity * Time.deltaTime);
-
-        if (Input.GetButtonDown("Jump") && controller.isGrounded)
+        VerticalSpeed += gravity * Time.deltaTime;
+        CollisionFlags flags = _controller.Move(Vector3.up * (VerticalSpeed * Time.deltaTime));
+        if (_controller.isGrounded)
         {
-            velocity.y = Mathf.Sqrt(jumpHeight * -2f * gravity);
+            VerticalSpeed = Input.GetButtonDown("Jump") ? Mathf.Sqrt(jumpHeight * -2f * gravity) : -2f;
+        }
+        else if ((flags & CollisionFlags.Above) != 0)
+        {
+            VerticalSpeed = Mathf.Min(VerticalSpeed, 0f);
         }
     }
 
@@ -138,9 +137,9 @@ public class FPSMovement : MonoBehaviour
         if (!crouch)
         {
             // AI: Check the extra space above the crouched capsule before standing.
-            float radius = controller.radius - controller.skinWidth;
-            Vector3 top = transform.TransformPoint(_standingCenter) + Vector3.up * (_standingHeight * 0.5f - controller.radius);
-            Vector3 bottom = top - Vector3.up * (_standingHeight - controller.height);
+            float radius = _controller.radius - _controller.skinWidth;
+            Vector3 top = transform.TransformPoint(_standingCenter) + Vector3.up * (_standingHeight * 0.5f - _controller.radius);
+            Vector3 bottom = top - Vector3.up * (_standingHeight - _controller.height);
             int count = Physics.OverlapCapsuleNonAlloc(bottom, top, radius, _overlaps, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
             if (count == _overlaps.Length)
             {
@@ -157,15 +156,9 @@ public class FPSMovement : MonoBehaviour
         }
 
         isCrouching = crouch;
-        float height = crouch ? Mathf.Min(1f, _standingHeight) : _standingHeight;
+        float height = crouch ? Mathf.Min(_crouchHeight, _standingHeight) : _standingHeight;
         float drop = _standingHeight - height;
-        controller.height = height;
-        controller.center = _standingCenter - Vector3.up * (drop * 0.5f);
-        _viewPivot.localPosition = _standingView - Vector3.up * drop;
-        if (_visuals != null)
-        {
-            _visuals.localPosition = _standingPosition - Vector3.up * (drop * 0.5f);
-            _visuals.localScale = Vector3.Scale(_standingScale, new Vector3(1f, height / _standingHeight, 1f));
-        }
+        _controller.height = height;
+        _controller.center = _standingCenter - Vector3.up * (drop * 0.5f);
     }
 }
