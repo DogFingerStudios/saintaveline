@@ -1313,7 +1313,7 @@ Transform:
   m_GameObject: {fileID: 8048377322758562303}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 1.15, z: -3}
+  m_LocalPosition: {x: 0, y: 0.95, z: -3.42}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -1414,17 +1414,17 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 625c14eee3ad46c99df7c7c891ef668a, type: 3}
   m_Name:
   m_EditorClassIdentifier:
-  Damping: {x: 0, y: 0, z: 0}
-  ShoulderOffset: {x: 0, y: 0.4, z: 0}
+  Damping: {x: 0.06, y: 0.18, z: 0}
+  ShoulderOffset: {x: 0, y: 0.2, z: 0}
   VerticalArmLength: 0
   CameraSide: 0.5
-  CameraDistance: 3.08
+  CameraDistance: 3.5
   AvoidObstacles:
     Enabled: 1
     CollisionFilter:
       serializedVersion: 2
-      m_Bits: 4294967227
+      m_Bits: 4294965659
     IgnoreTag: Player
-    CameraRadius: 0.15
+    CameraRadius: 0.2
     DampingIntoCollision: 0
-    DampingFromCollision: 0.25
+    DampingFromCollision: 0.45
