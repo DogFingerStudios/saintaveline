@@ -25,6 +25,7 @@ public class FPSMovement : MonoBehaviour
     private Vector3 _standingCenter;
     private Vector3 _standingView;
     [SerializeField] private float _crouchHeight = 1.4f;
+    [SerializeField] private KeyCode _alternateCrouchKey = KeyCode.C;
     public float VerticalSpeed { get; private set; }
     public Vector3 PlanarVelocity { get; private set; }
     public bool Sprinting { get; private set; }
@@ -67,10 +68,15 @@ public class FPSMovement : MonoBehaviour
         float mouseX = Input.GetAxis("Mouse X") * mouseSensitivity;
         float mouseY = Input.GetAxis("Mouse Y") * mouseSensitivity;
 
-        // Sprint speed factor
+        // AI: Resolve stance first so a low ceiling also prevents sprinting after key release.
+        SetCrouching(Input.GetKey(KeyCode.LeftControl) || Input.GetKey(_alternateCrouchKey));
+        Sprinting = !isCrouching && Input.GetKey(KeyCode.LeftShift);
         var localMoveSpeed = moveSpeed;
-        Sprinting = Input.GetKey(KeyCode.LeftShift);
-        if (Sprinting)
+        if (isCrouching)
+        {
+            localMoveSpeed *= crouchSpeedFactor;
+        }
+        else if (Sprinting)
         {
 #if UNITY_EDITOR
             if (Input.GetKey(KeyCode.Tab))
@@ -84,13 +90,8 @@ public class FPSMovement : MonoBehaviour
             }
         }
 
-        SetCrouching(Input.GetKey(KeyCode.LeftControl));
         Vector3 view = _standingView - Vector3.up * (_standingHeight - _controller.height);
         _viewPivot.localPosition = Vector3.Lerp(_viewPivot.localPosition, view, 1f - Mathf.Exp(-20f * Time.deltaTime));
-        if (isCrouching)
-        {
-            localMoveSpeed *= crouchSpeedFactor;
-        }
 
         // Rotate the camera up/down
         if (!IsInDrivingMode)

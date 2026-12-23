@@ -39,6 +39,7 @@ public class PlayerInteractor : MonoBehaviour
     public GameObject? FocusedObject = null;    
     private IInteractable? _currentFocus;
 
+    private PlayerPistolPose? _pistolPose;
     private CharacterEntity? _playerEntity = null;
 
     public IPlayerControl? ActiveControl { get; private set; }
@@ -52,6 +53,7 @@ public class PlayerInteractor : MonoBehaviour
 
     private void Start()
     {
+        _pistolPose = _playerEntity!.GetComponentInChildren<PlayerPistolPose>();
         if (helpTextUI != null)
         {
             _panel = new InteractionPanel(helpTextUI);
@@ -264,15 +266,31 @@ public class PlayerInteractor : MonoBehaviour
             _currentFocus!.Interact();
         }
 
-        // mouse interaction
-        if (Input.GetMouseButtonDown(0) && InputManager.Instance.CanAttack)
+        if (_playerEntity!.EquippedItem is Pistol1Entity pistol && _pistolPose != null)
         {
-            _playerEntity!.Attack();
+            if (Input.GetKeyDown(KeyCode.G))
+            {
+                _playerEntity.ThrowEquippedItem();
+            }
+            else if (Input.GetKeyDown(KeyCode.T))
+            {
+                _pistolPose.RequestReload(pistol);
+            }
+            else if (Input.GetMouseButtonDown(0) && InputManager.Instance.CanAttack)
+            {
+                _pistolPose.RequestShot(pistol);
+            }
         }
-        
-        if (Input.GetMouseButtonDown(1))
+        else
         {
-            _playerEntity!.ThrowEquippedItem();
+            if (Input.GetMouseButtonDown(0) && InputManager.Instance.CanAttack)
+            {
+                _playerEntity.Attack();
+            }
+            if (Input.GetMouseButtonDown(1))
+            {
+                _playerEntity.ThrowEquippedItem();
+            }
         }
 
         CheckInventorySlots();
@@ -280,45 +298,19 @@ public class PlayerInteractor : MonoBehaviour
 
     private void CheckInventorySlots()
     {
-        if (Input.GetKeyDown(KeyCode.Alpha1))
+        for (int slot = 0; slot < 10; slot++)
         {
-            _playerEntity!.ToggleEquippedItem(0);
-        }
-        else if (Input.GetKeyDown(KeyCode.Alpha2))
-        {
-            _playerEntity!.ToggleEquippedItem(1);
-        }
-        else if (Input.GetKeyDown(KeyCode.Alpha3))
-        {
-            _playerEntity!.ToggleEquippedItem(2);
-        }
-        else if (Input.GetKeyDown(KeyCode.Alpha4))
-        {
-            _playerEntity!.ToggleEquippedItem(3);
-        }
-        else if (Input.GetKeyDown(KeyCode.Alpha5))
-        {
-            _playerEntity!.ToggleEquippedItem(4);
-        }
-        else if (Input.GetKeyDown(KeyCode.Alpha6))
-        {
-            _playerEntity!.ToggleEquippedItem(5);
-        }
-        else if (Input.GetKeyDown(KeyCode.Alpha7))
-        {
-            _playerEntity!.ToggleEquippedItem(6);
-        }
-        else if (Input.GetKeyDown(KeyCode.Alpha8))
-        {
-            _playerEntity!.ToggleEquippedItem(7);
-        }
-        else if (Input.GetKeyDown(KeyCode.Alpha9))
-        {
-            _playerEntity!.ToggleEquippedItem(8);
-        }
-        else if (Input.GetKeyDown(KeyCode.Alpha0))
-        {
-            _playerEntity!.ToggleEquippedItem(9);
+            KeyCode key = slot == 9 ? KeyCode.Alpha0 : KeyCode.Alpha1 + slot;
+            if (!Input.GetKeyDown(key))
+            {
+                continue;
+            }
+
+            if (_pistolPose == null || !_pistolPose.TryHolster(slot))
+            {
+                _playerEntity!.ToggleEquippedItem(slot);
+            }
+            return;
         }
     }
 }

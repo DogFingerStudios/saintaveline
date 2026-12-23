@@ -76,6 +76,13 @@ public class InputManager : MonoBehaviour
             _waitForMouseRelease = false;
         }
 
+        // AI: Dispatch the modal first so the opening M press cannot also dismiss it.
+        if (CurrentState == InputState.CodexDlg)
+        {
+            _currentHandler?.Invoke();
+            return;
+        }
+
         if (Input.GetKeyDown(KeyCode.I)
             && CurrentState == InputState.Gameplay)
         {
@@ -109,6 +116,7 @@ public class InputManager : MonoBehaviour
 
                 this.SetInputState(InputState.CodexDlg);
                 CodexOverlayController.Instance.OpenCodexOverlay(playerEntity);
+                return;
             }
         }
         else if (Input.GetKeyDown(KeyCode.Comma)
@@ -128,16 +136,6 @@ public class InputManager : MonoBehaviour
             {
                 PauseMenuController.Instance.ResumeGame();
                 this.SetInputState(InputState.Gameplay);
-            }
-            else if (CurrentState == InputState.CodexDlg)
-            {
-                if (!CodexOverlayController.Instance.IsActive)
-                {
-                    throw new Exception("InputManager: Codex Overlay is not active when trying to close it.");
-                }
-
-                this.SetInputState(InputState.Gameplay);
-                CodexOverlayController.Instance.ToggleCodexOverlay(false);
             }
         }
 

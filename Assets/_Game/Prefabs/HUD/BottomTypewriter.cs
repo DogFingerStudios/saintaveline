@@ -43,6 +43,8 @@ public sealed class BottomTypewriter : MonoBehaviour
     [SerializeField] private UnityEvent<string> _onMessageShown;
 
     private readonly Queue<MessageEntry> _queue = new Queue<MessageEntry>();
+    private RectTransform _messagePanel;
+    private Vector2 _normalPosition;
     private Coroutine _runner;
     private TextDisplayer _textDisplayer;
     private bool _isVisible;
@@ -50,6 +52,15 @@ public sealed class BottomTypewriter : MonoBehaviour
     private bool _wasEscPressedOnceDuringCurrentMessage;
 
     public static BottomTypewriter Instance { get; private set; }
+
+    public void SetAimBlend(float blend)
+    {
+        // AI: Shift the message and its background together, relative to the canvas height.
+        if (_messagePanel && _messagePanel.parent is RectTransform canvas)
+        {
+            _messagePanel.anchoredPosition = _normalPosition + Vector2.down * (canvas.rect.height * 0.29f * blend);
+        }
+    }
 
     private void Awake()
     {
@@ -60,6 +71,11 @@ public sealed class BottomTypewriter : MonoBehaviour
         }
 
         Instance = this;
+        if (_text && _text.rectTransform.parent is RectTransform panel)
+        {
+            _messagePanel = panel;
+            _normalPosition = panel.anchoredPosition;
+        }
         _textDisplayer = new TextDisplayer();
 
         if (_canvasGroup == null)

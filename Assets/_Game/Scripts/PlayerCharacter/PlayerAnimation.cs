@@ -10,6 +10,8 @@ public sealed class PlayerAnimation : MonoBehaviour
     [SerializeField] private Transform _camera;
     [SerializeField] private Transform _viewPivot;
 
+    public Transform ViewPivot => _viewPivot;
+
     private static readonly int _moveX = Animator.StringToHash("MoveX");
     private static readonly int _moveZ = Animator.StringToHash("MoveZ");
     private static readonly int _runBlend = Animator.StringToHash("RunBlend");
@@ -38,6 +40,8 @@ public sealed class PlayerAnimation : MonoBehaviour
         _steps = GetComponent<FootstepAudio>();
         _normalShadows = _head.shadowCastingMode;
         _steps.BindFeet(_animator);
+        // AI: Unity sends OnAnimatorIK to components on the model, not the player root.
+        _animator.gameObject.AddComponent<PlayerPistolPose>().Bind(_animator, _viewPivot, _movement);
     }
 
     private void Update()
