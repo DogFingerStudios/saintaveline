@@ -56,8 +56,26 @@ public class InputManager : MonoBehaviour
         SetInputState(InputState.Gameplay);
     }
 
+    private int _inventoryClosedFrame = -1;
+    private bool _waitForMouseRelease;
+
+    // AI: Only a fresh press in gameplay can start an attack.
+    public bool CanAttack => CurrentState == InputState.Gameplay && Time.frameCount != _inventoryClosedFrame && !_waitForMouseRelease;
+
+    public void ReturnFromInventory()
+    {
+        _inventoryClosedFrame = Time.frameCount;
+        _waitForMouseRelease = Input.GetMouseButton(0);
+        SetInputState(InputState.Gameplay);
+    }
+
     private void Update()
     {
+        if (!Input.GetMouseButton(0))
+        {
+            _waitForMouseRelease = false;
+        }
+
         if (Input.GetKeyDown(KeyCode.I)
             && CurrentState == InputState.Gameplay)
         {
@@ -72,7 +90,6 @@ public class InputManager : MonoBehaviour
                 throw new System.Exception("PlayerInteractor: CharacterEntity script not found on Player object.");
             }
 
-            this.SetInputState(InputState.InventoryDlg);
             InventoryUI.Instance.ShowInventory(playerEntity);
         }
         else if (Input.GetKeyDown(KeyCode.M))

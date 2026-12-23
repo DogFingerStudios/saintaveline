@@ -265,7 +265,7 @@ public class PlayerInteractor : MonoBehaviour
         }
 
         // mouse interaction
-        if (Input.GetMouseButtonDown(0))
+        if (Input.GetMouseButtonDown(0) && InputManager.Instance.CanAttack)
         {
             _playerEntity!.Attack();
         }

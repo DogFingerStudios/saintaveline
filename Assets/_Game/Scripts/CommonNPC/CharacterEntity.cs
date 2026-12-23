@@ -20,7 +20,7 @@ public class CharacterEntity : GameEntity
     [SerializeField]
     public string Description = null!;
 
-    public const UInt16 MaxInventorySize = 10;
+    public const UInt16 MaxInventorySize = 30;
 
     public Transform SpawnLocation = null!;
 
@@ -126,6 +126,24 @@ public class CharacterEntity : GameEntity
                 $"CharacterEntity.Awake: Initial equipped item index points to null slot");
 
             this.SetEquippedItem(item!);
+        }
+    }
+
+    public void SwapInventorySlots(int from, int to)
+    {
+        if (from == to)
+        {
+            return;
+        }
+
+        (_inventory[from], _inventory[to]) = (_inventory[to], _inventory[from]);
+        if (_equippedItemIndex == from)
+        {
+            _equippedItemIndex = to;
+        }
+        else if (_equippedItemIndex == to)
+        {
+            _equippedItemIndex = from;
         }
     }
 
