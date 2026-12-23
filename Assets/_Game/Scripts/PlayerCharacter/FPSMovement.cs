@@ -15,11 +15,22 @@ public class FPSMovement : MonoBehaviour
     public float mouseSensitivity = 2f; // Look sensitivity
     public float maxLookAngle = 60f;    // Up/down clamp
 
+    [Header("Ladder view")]
+    [SerializeField, Range(45f, 175f)] private float _firstPersonYaw = 150f;
+    [SerializeField, Range(45f, 89f)] private float _ladderPitch = 85f;
+    private CameraToggle _cameras;
+    public float LookYaw { get; private set; }
+    public float LookPitch => _xRotation;
+
     [Header("Physics")]
     public float gravity = -9.81f;
 
     private CharacterController _controller;
     [SerializeField] private Transform _viewPivot;
+    public LadderClimber Climber { get; private set; }
+    private CharacterEntity _character;
+    private Vector3 _jumpAway;
+    private float _jumpTime;
     private float _xRotation = 0f;
     private float _standingHeight;
     private Vector3 _standingCenter;
@@ -33,11 +44,17 @@ public class FPSMovement : MonoBehaviour
 
     public bool IsInDrivingMode = false;
 
-    void Start()
+    private void Awake()
     {
-        // Get the CharacterController
         _controller = GetComponent<CharacterController>();
 
+        Climber = new LadderClimber(_controller);
+        _character = GetComponent<CharacterEntity>();
+        _cameras = GetComponent<CameraToggle>();
+    }
+
+    private void Start()
+    {
         // Get the default height and center
         _standingHeight = _controller.height;
         _standingCenter = _controller.center;
@@ -55,13 +72,99 @@ public class FPSMovement : MonoBehaviour
         _controller.Move(Vector3.down * 0.1f);
     }
 
+    public Ladder AccessibleLadder()
+    {
+        if (!enabled || IsInDrivingMode || !_controller.enabled || !_controller.isGrounded || Climber.Attached)
+        {
+            return null;
+        }
+        return Ladder.Nearby(Climber.Feet);
+    }
+
+    public void Mount(Ladder ladder)
+    {
+        if (!enabled || IsInDrivingMode || !_controller.enabled || Climber.Attached)
+        {
+            return;
+        }
+        SetCrouching(false);
+        if (!isCrouching && Climber.TryMount(ladder))
+        {
+            _character.StowEquippedItem();
+            _jumpTime = 0f;
+            VerticalSpeed = 0f;
+            PlanarVelocity = Vector3.zero;
+            Sprinting = false;
+        }
+    }
+
+    private void OnDisable()
+    {
+        Climber?.Release();
+        LookYaw = 0f;
+        _jumpTime = 0f;
+    }
+
+    private void Climb()
+    {
+        _character.StowEquippedItem();
+        bool fast = Input.GetKey(KeyCode.LeftShift);
+        float speed = Climber.Rail.Speed(fast, Input.GetKey(KeyCode.Tab));
+        bool orbit = _cameras && _cameras.ThirdPerson;
+        // AI: Face the landing during the step over so holding W continues onto the deck.
+        if (Climber.Exiting)
+        {
+            LookYaw = Mathf.MoveTowards(LookYaw, 0f, Time.deltaTime * 620f);
+            _xRotation = Mathf.MoveTowards(_xRotation, 0f, Time.deltaTime * 260f);
+        }
+        else
+        {
+            float dx = Input.GetAxis("Mouse X") * mouseSensitivity;
+            float dy = Input.GetAxis("Mouse Y") * mouseSensitivity;
+            LookYaw = orbit ? Mathf.DeltaAngle(0f, LookYaw + dx)
+                : Mathf.Clamp(LookYaw + dx, -_firstPersonYaw, _firstPersonYaw);
+            _xRotation = Mathf.Clamp(_xRotation - dy, -_ladderPitch, _ladderPitch);
+        }
+        Climber.Tick(Input.GetAxisRaw("Vertical"), speed, Time.deltaTime);
+        if (!Climber.Attached)
+        {
+            LookYaw = 0f;
+        }
+        _viewPivot.localRotation = Quaternion.Euler(_xRotation, LookYaw, 0f);
+        // AI: Lean over the shoulder to see below the body when looking down.
+        float lean = !orbit && Climber.Attached ? Mathf.InverseLerp(30f, 85f, _xRotation) : 0f;
+        Vector3 offset = Quaternion.Euler(0f, LookYaw, 0f) * Vector3.forward * (0.19f * lean);
+        _viewPivot.localPosition = Vector3.Lerp(_viewPivot.localPosition, _standingView + offset,
+            1f - Mathf.Exp(-16f * Time.deltaTime));
+    }
+
     void Update()
     {
         PlanarVelocity = Vector3.zero;
-        if (Cursor.lockState != CursorLockMode.Locked)
+        if (Cursor.lockState != CursorLockMode.Locked || Time.deltaTime <= 0f)
         {
-            _viewPivot.localRotation = Quaternion.Euler(_xRotation, 0f, 0f);
             return;
+        }
+
+        bool jumpingOff = false;
+        if (Climber.Attached)
+        {
+            if (!Input.GetButtonDown("Jump"))
+            {
+                Climb();
+                return;
+            }
+
+            Vector3 away = -Climber.Rail.Forward;
+            float side = Input.GetAxisRaw("Horizontal");
+            _jumpAway = (away + Vector3.Cross(away, Vector3.up) * side).normalized * moveSpeed;
+            _jumpTime = 0.5f;
+            VerticalSpeed = Mathf.Sqrt(jumpHeight * -2f * gravity);
+            // AI: Keep the lens heading continuous without changing the ladder-relative launch vector.
+            transform.Rotate(Vector3.up * LookYaw);
+            LookYaw = 0f;
+            Climber.Release();
+            jumpingOff = true;
         }
 
         // 1. Mouse Look
@@ -99,8 +202,9 @@ public class FPSMovement : MonoBehaviour
             // Rotate the Player body left/right
             transform.Rotate(Vector3.up * mouseX);
 
-            _xRotation -= mouseY;
-            _xRotation = Mathf.Clamp(_xRotation, -maxLookAngle, maxLookAngle);
+            // AI: Ease back from a steep ladder view when jumping.
+            float limit = Mathf.Max(maxLookAngle, Mathf.Abs(_xRotation) - 180f * Time.deltaTime);
+            _xRotation = Mathf.Clamp(_xRotation - mouseY, -limit, limit);
             _viewPivot.localRotation = Quaternion.Euler(_xRotation, 0f, 0f);
         }
 
@@ -108,8 +212,15 @@ public class FPSMovement : MonoBehaviour
         float horizontal = Input.GetAxis("Horizontal"); // A/D
         float vertical   = Input.GetAxis("Vertical");   // W/S
         Vector3 move = transform.right * horizontal + transform.forward * vertical;
+        Vector3 velocity = move * localMoveSpeed;
+        if (_jumpTime > 0f)
+        {
+            // AI: Carry the launch away from the rungs before restoring air control.
+            velocity = Vector3.Lerp(velocity, _jumpAway, Mathf.Clamp01(_jumpTime / 0.25f));
+            _jumpTime = Mathf.Max(0f, _jumpTime - Time.deltaTime);
+        }
         Vector3 start = transform.position;
-        _controller.Move(move * localMoveSpeed * Time.deltaTime);
+        _controller.Move(velocity * Time.deltaTime);
         // AI: Sample horizontal travel before the gravity Move replaces controller velocity.
         if (Time.deltaTime > 0f)
         {
@@ -118,8 +229,9 @@ public class FPSMovement : MonoBehaviour
 
         VerticalSpeed += gravity * Time.deltaTime;
         CollisionFlags flags = _controller.Move(Vector3.up * (VerticalSpeed * Time.deltaTime));
-        if (_controller.isGrounded)
+        if (_controller.isGrounded && !jumpingOff)
         {
+            _jumpTime = 0f;
             VerticalSpeed = Input.GetButtonDown("Jump") ? Mathf.Sqrt(jumpHeight * -2f * gravity) : -2f;
         }
         else if ((flags & CollisionFlags.Above) != 0)

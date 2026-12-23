@@ -25,6 +25,7 @@ public sealed class PlayerAnimation : MonoBehaviour
     private CharacterController _controller;
     private FPSMovement _movement;
     private FootstepAudio _steps;
+    private LadderPose _ladderPose;
     private ShadowCastingMode _normalShadows;
     private float _airTime;
     private bool _airborne;
@@ -40,6 +41,7 @@ public sealed class PlayerAnimation : MonoBehaviour
         _steps = GetComponent<FootstepAudio>();
         _normalShadows = _head.shadowCastingMode;
         _steps.BindFeet(_animator);
+        _ladderPose = new LadderPose(_animator, transform);
         // AI: Unity sends OnAnimatorIK to components on the model, not the player root.
         _animator.gameObject.AddComponent<PlayerPistolPose>().Bind(_animator, _viewPivot, _movement);
     }
@@ -52,7 +54,7 @@ public sealed class PlayerAnimation : MonoBehaviour
             return;
         }
 
-        bool onFoot = _controller.enabled && _movement.enabled && !_movement.IsInDrivingMode;
+        bool onFoot = _controller.enabled && _movement.enabled && !_movement.IsInDrivingMode && !_movement.Climber.Attached;
         bool rising = onFoot && _movement.VerticalSpeed > 0f;
         bool grounded = !onFoot || (_controller.isGrounded && !rising);
         _landed = onFoot && grounded && _airborne;
@@ -99,6 +101,11 @@ public sealed class PlayerAnimation : MonoBehaviour
     {
         if (Time.deltaTime > 0f)
         {
+            if (_movement.Climber.Attached)
+            {
+                _ladderPose.Apply(_movement.Climber, _movement.LookYaw, _movement.LookPitch);
+            }
+            _steps.SampleLadder(_movement.Climber);
             // AI: A landing clip can lower both feet after the initial impact sound.
             bool striding = _walking && _animator.GetCurrentAnimatorStateInfo(0).IsTag("Locomotion");
             _steps.SampleContacts(striding, _landed);

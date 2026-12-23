@@ -306,6 +306,14 @@ public class CharacterEntity : GameEntity
 
     // will equip the item in the specified slot, 
     // or unequip if already equipped
+    public void StowEquippedItem()
+    {
+        if (_equippedItemIndex >= 0)
+        {
+            ToggleEquippedItem(_equippedItemIndex);
+        }
+    }
+
     public void ToggleEquippedItem(int slot)
     {
         if (slot < 0 || slot >= MaxInventorySize)

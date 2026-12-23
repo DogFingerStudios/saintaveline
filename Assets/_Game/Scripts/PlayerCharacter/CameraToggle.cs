@@ -21,10 +21,15 @@ public class CameraToggle : MonoBehaviour
     private float _normalSide;
     private float _normalFov;
     private float _aimBlend;
+    private FPSMovement _movement;
+    private string _normalIgnoreTag;
+    private float _ladderBlend;
 
     private void Awake()
     {
         _follow = _thirdPerson.GetComponent<CinemachineThirdPersonFollow>();
+        _movement = GetComponent<FPSMovement>();
+        _normalIgnoreTag = _follow.AvoidObstacles.IgnoreTag;
         _normalShoulder = _follow.ShoulderOffset;
         _normalDistance = _follow.CameraDistance;
         _normalSide = _follow.CameraSide;
@@ -44,10 +49,19 @@ public class CameraToggle : MonoBehaviour
         {
             BottomTypewriter.Instance.SetAimBlend(t);
         }
-        _follow.ShoulderOffset = Vector3.Lerp(_normalShoulder, _aimShoulder, t);
-        _follow.CameraSide = Mathf.Lerp(_normalSide, 1f, t);
-        _follow.CameraDistance = Mathf.Lerp(_normalDistance, _aimDistance, t);
-        _thirdPerson.Lens.FieldOfView = Mathf.Lerp(_normalFov, _aimFov, t);
+        ApplyFollowSettings();
+    }
+
+    private void ApplyFollowSettings()
+    {
+        float blend = Mathf.SmoothStep(0f, 1f, _ladderBlend);
+        float aim = Mathf.SmoothStep(0f, 1f, _aimBlend);
+        Vector3 shoulder = Vector3.Lerp(_normalShoulder, _aimShoulder, aim);
+        float distance = Mathf.Lerp(_normalDistance, _aimDistance, aim);
+        _follow.ShoulderOffset = Vector3.Lerp(shoulder, new Vector3(0f, -0.55f, 0f), blend);
+        _follow.CameraDistance = Mathf.Lerp(distance, 4.35f, blend);
+        _follow.CameraSide = Mathf.Lerp(_normalSide, 1f, aim * (1f - blend));
+        _thirdPerson.Lens.FieldOfView = Mathf.Lerp(_normalFov, _aimFov, aim * (1f - blend));
     }
 
     public Transform TruckView => _truck.transform;
@@ -62,6 +76,12 @@ public class CameraToggle : MonoBehaviour
     private void OnDisable()
     {
         CinemachineCore.BlendCreatedEvent.RemoveListener(ConfigureBlend);
+        if (_follow && _ladderBlend > 0f)
+        {
+            _follow.AvoidObstacles.IgnoreTag = _normalIgnoreTag;
+            _ladderBlend = 0f;
+            ApplyFollowSettings();
+        }
     }
 
     public void EnterTruck()
@@ -120,8 +140,23 @@ public class CameraToggle : MonoBehaviour
         }
     }
 
+    private void UpdateLadderCamera()
+    {
+        bool climbing = _movement && _movement.Climber.Attached;
+        if (!climbing && _ladderBlend <= 0f)
+        {
+            return;
+        }
+
+        // AI: The open lattice has a solid physics proxy. Keep all other obstacle checks active.
+        _follow.AvoidObstacles.IgnoreTag = climbing ? "LadderFrame" : _normalIgnoreTag;
+        _ladderBlend = Mathf.MoveTowards(_ladderBlend, climbing ? 1f : 0f, Time.deltaTime * 4f);
+        ApplyFollowSettings();
+    }
+
     private void Update()
     {
+        UpdateLadderCamera();
         if (OnFoot && Cursor.lockState == CursorLockMode.Locked && Input.GetKeyDown(_toggleKey))
         {
             int firstPriority = _firstPerson.Priority.Value;

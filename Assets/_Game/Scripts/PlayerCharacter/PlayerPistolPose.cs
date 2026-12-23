@@ -63,21 +63,13 @@ public sealed class PlayerPistolPose : MonoBehaviour
 
         _rightHand = animator.GetBoneTransform(HumanBodyBones.RightHand);
         _leftHand = animator.GetBoneTransform(HumanBodyBones.LeftHand);
-        _rightPalm = PalmFrame(_rightHand, HumanBodyBones.RightIndexProximal, HumanBodyBones.RightLittleProximal);
-        _leftPalm = PalmFrame(_leftHand, HumanBodyBones.LeftIndexProximal, HumanBodyBones.LeftLittleProximal);
+        _rightPalm = PistolGrip.PalmFrame(animator, _rightHand, true);
+        _leftPalm = PistolGrip.PalmFrame(animator, _leftHand, false);
         _rightFingers = new PistolGrip(animator, _rightHand, _rightPalm, true);
         _leftFingers = new PistolGrip(animator, _leftHand, _leftPalm, false);
         _socket = new GameObject("Pistol Grip").transform;
         _socket.SetParent(_rightHand, false);
         _socket.localPosition = _rightPalm * -_rightGrip;
-    }
-
-    private Quaternion PalmFrame(Transform wrist, HumanBodyBones index, HumanBodyBones little)
-    {
-        // AI: Use the knuckles to find the palm axes on each mirrored hand.
-        Vector3 top = wrist.InverseTransformPoint(_animator.GetBoneTransform(index).position);
-        Vector3 bottom = wrist.InverseTransformPoint(_animator.GetBoneTransform(little).position);
-        return Quaternion.LookRotation(top + bottom, top - bottom);
     }
 
     public void RequestShot(Pistol1Entity pistol)
@@ -312,29 +304,10 @@ public sealed class PlayerPistolPose : MonoBehaviour
         _gripRotation = Quaternion.Slerp(_gripRotation, grip, weight);
 
         // AI: Re-solve from the corrected shoulders after Unity's IK pass, keeping both hands on one grip.
-        BendArm(_rightShoulder, _rightElbow, _rightHand, wrist,
+        TwoBoneIK.Solve(_rightShoulder, _rightElbow, _rightHand, wrist,
             centre + body.rotation * new Vector3(0.48f, -0.38f, 0.12f), weight);
-        BendArm(_leftShoulder, _leftElbow, _leftHand, wrist + grip * (_leftGrip - _rightGrip),
+        TwoBoneIK.Solve(_leftShoulder, _leftElbow, _leftHand, wrist + grip * (_leftGrip - _rightGrip),
             centre + body.rotation * new Vector3(-0.4f, -0.4f, 0.14f), weight * _support);
-    }
-
-    private static void BendArm(Transform shoulder, Transform elbow, Transform hand,
-        Vector3 target, Vector3 hint, float weight)
-    {
-        // AI: Solve the elbow triangle from the rig's actual bone lengths without stretching either bone.
-        Vector3 upper = elbow.position - shoulder.position;
-        Vector3 lower = hand.position - elbow.position;
-        Vector3 delta = Vector3.Lerp(hand.position, target, weight) - shoulder.position;
-        Vector3 axis = delta.normalized;
-        float length = Mathf.Clamp(delta.magnitude, Mathf.Abs(upper.magnitude - lower.magnitude) + 0.001f,
-            upper.magnitude + lower.magnitude - 0.001f);
-        float along = (upper.sqrMagnitude - lower.sqrMagnitude + length * length) / (2f * length);
-        float bend = Mathf.Sqrt(Mathf.Max(0f, upper.sqrMagnitude - along * along));
-        Vector3 pole = Vector3.Lerp(elbow.position, hint, weight) - shoulder.position;
-        Vector3 joint = axis * along + Vector3.ProjectOnPlane(pole, axis).normalized * bend;
-        shoulder.rotation = Quaternion.FromToRotation(upper, joint) * shoulder.rotation;
-        elbow.rotation = Quaternion.FromToRotation(hand.position - elbow.position, axis * length - joint)
-            * elbow.rotation;
     }
 
     private void LateUpdate()

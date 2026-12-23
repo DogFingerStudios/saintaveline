@@ -39,6 +39,7 @@ public class PlayerInteractor : MonoBehaviour
     public GameObject? FocusedObject = null;    
     private IInteractable? _currentFocus;
 
+    private FPSMovement? _movement;
     private PlayerPistolPose? _pistolPose;
     private CharacterEntity? _playerEntity = null;
 
@@ -53,6 +54,7 @@ public class PlayerInteractor : MonoBehaviour
 
     private void Start()
     {
+        _movement = _playerEntity!.GetComponent<FPSMovement>();
         _pistolPose = _playerEntity!.GetComponentInChildren<PlayerPistolPose>();
         if (helpTextUI != null)
         {
@@ -98,7 +100,8 @@ public class PlayerInteractor : MonoBehaviour
             {
                 interactable = box.transform.parent.GetComponent<IInteractable>();
             }
-            if (interactable != null)
+            // AI: Only the endpoint proximity check can grant ladder access.
+            if (interactable != null && interactable is not Ladder)
             {
                 if (interactable != _currentFocus)
                 {
@@ -171,9 +174,28 @@ public class PlayerInteractor : MonoBehaviour
 
     private void LateUpdate()
     {
+        if (_movement != null && _movement.Climber.Attached)
+        {
+            ClearFocus();
+            _panel?.Hide();
+            return;
+        }
         if (ActiveControl == null)
         {
-            checkInteractions();
+            var ladder = _movement?.AccessibleLadder();
+            if (ladder != null && InputManager.Instance.CurrentState == InputState.Gameplay)
+            {
+                if (!ReferenceEquals(_currentFocus, ladder))
+                {
+                    ClearFocus();
+                    _currentFocus = ladder;
+                    FocusedObject = ladder.gameObject;
+                }
+            }
+            else
+            {
+                checkInteractions();
+            }
         }
 
         if (InputManager.Instance.CurrentState != InputState.Gameplay)
@@ -202,6 +224,16 @@ public class PlayerInteractor : MonoBehaviour
             {
                 ActiveControl.ProcessControlInput();
             }
+            return;
+        }
+
+        if (_movement != null && _movement.Climber.Attached)
+        {
+            return;
+        }
+        if (_currentFocus is Ladder ladder && Input.GetKeyDown(KeyCode.Q))
+        {
+            ladder.Interact(Player);
             return;
         }
 

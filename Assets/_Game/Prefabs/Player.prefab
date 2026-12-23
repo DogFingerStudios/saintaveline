@@ -721,6 +721,8 @@ MonoBehaviour:
   _viewPivot: {fileID: 8585035455328065327}
   mouseSensitivity: 2
   maxLookAngle: 75
+  _firstPersonYaw: 150
+  _ladderPitch: 85
   gravity: -9.81
   IsInDrivingMode: 0
 --- !u!114 &1008143755698727543
@@ -851,6 +853,16 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 5f66b57962c455648af7c520c9c30d5f, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  _rungSteps:
+  - {fileID: 8300000, guid: 5e265270fb85126479eef52d8fce3b08, type: 3}
+  - {fileID: 8300000, guid: 3701a5fdf99882f40bc00eb9053eec92, type: 3}
+  - {fileID: 8300000, guid: 2f949b40b7283404099a802630fb2077, type: 3}
+  - {fileID: 8300000, guid: dfff2b3c7dfb43c419592789f0a6ab81, type: 3}
+  _rungGrips:
+  - {fileID: 8300000, guid: 7f4bb31f06728be4ba0bed5c2641896c, type: 3}
+  - {fileID: 8300000, guid: 293f9cc4ac64b3b4cb6f57d953bca997, type: 3}
+  - {fileID: 8300000, guid: e6709cc34e1daa54f9d575a452e0f64e, type: 3}
+  _rungVolume: 0.72
   concreteSteps:
   - {fileID: 8300000, guid: 5461cae585b64f64089805f0d313bc84, type: 3}
   - {fileID: 8300000, guid: 2b3fc7e56f2686b48b9445e48c7db2c9, type: 3}

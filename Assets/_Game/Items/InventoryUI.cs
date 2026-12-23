@@ -550,8 +550,10 @@ public class InventoryUI : MonoBehaviour
     {
         _counts.text = $"{_occupied} / {_itemObjects.Count}     |     {_selectedCount} selected";
         var single = _selectedCount == 1 ? SelectedItems().Single() : null;
-        _equipButton.interactable = single != null;
-        _useButton.interactable = single is FlashlightEntity;
+        bool climbing = _owner != null && _owner.TryGetComponent<FPSMovement>(out var movement)
+            && movement.Climber is { Attached: true };
+        _equipButton.interactable = !climbing && single != null;
+        _useButton.interactable = !climbing && single is FlashlightEntity;
         _dropButton.interactable = _selectedCount > 0;
         _transferButton.interactable = _selectedCount > 0 && _transferTargets.Count > 0;
         SetLabelColor(_equipButton);

@@ -8,6 +8,18 @@ public class FootstepAudio : MonoBehaviour
     public AudioClip[] dirtSteps;
     public bool IsEnabled { get; set; } = true;
 
+    [Header("Ladder contacts")]
+    [SerializeField] private AudioClip[] _rungSteps;
+    [SerializeField] private AudioClip[] _rungGrips;
+    [SerializeField, Range(0f, 1f)] private float _rungVolume = 0.72f;
+    private Ladder _ladder;
+    private float _lastHeight;
+    private float _lastLip;
+    private float _nextBoot;
+    private float _nextGrip;
+    private int _lastStep;
+    private int _lastGrip;
+
     private AudioSource _source;
     private Transform _rig;
     private Transform _left;
@@ -44,6 +56,59 @@ public class FootstepAudio : MonoBehaviour
         {
             PlayAt(left ? _left.position : _right.position);
         }
+    }
+
+    public void SampleLadder(LadderClimber climber)
+    {
+        if (!climber.Attached || !isActiveAndEnabled || !IsEnabled)
+        {
+            _ladder = null;
+            return;
+        }
+
+        var ladder = climber.Rail;
+        float height = climber.Height / ladder.Spacing;
+        if (_ladder != ladder)
+        {
+            _ladder = ladder;
+            _lastHeight = height;
+            _lastLip = climber.Lip;
+            PlayContact(_rungGrips, ref _lastGrip, 0.5f);
+            return;
+        }
+
+        // AI: Count crossings in either direction. Discard skipped contacts at debug speed.
+        bool up = height > _lastHeight;
+        float before = up ? _lastHeight : -_lastHeight;
+        float after = up ? height : -height;
+        bool boot = Mathf.FloorToInt(before) != Mathf.FloorToInt(after);
+        bool grip = Mathf.FloorToInt(before + 0.35f) != Mathf.FloorToInt(after + 0.35f);
+        bool landing = _lastLip < 0.68f && climber.Lip >= 0.68f;
+        bool descending = _lastLip > 0.68f && climber.Lip <= 0.68f;
+        _lastHeight = height;
+        _lastLip = climber.Lip;
+        // AI: A quiet grip must never mask the next boot strike at low frame rates.
+        if (landing || (boot && Time.time >= _nextBoot))
+        {
+            PlayContact(_rungSteps, ref _lastStep, landing ? 1f : 0.8f);
+            _nextBoot = Time.time + 0.105f;
+        }
+        else if (descending || (grip && after - before <= 9f * Time.deltaTime && Time.time >= _nextGrip))
+        {
+            PlayContact(_rungGrips, ref _lastGrip, 0.26f);
+            _nextGrip = Time.time + 0.105f;
+        }
+    }
+
+    private void PlayContact(AudioClip[] clips, ref int previous, float volume)
+    {
+        if (clips == null || clips.Length == 0)
+        {
+            return;
+        }
+        previous = (previous + Random.Range(1, clips.Length)) % clips.Length;
+        _source.pitch = 1f;
+        _source.PlayOneShot(clips[previous], volume * _rungVolume);
     }
 
     private bool Planted(Transform foot, ref bool raised)

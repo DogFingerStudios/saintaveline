@@ -26,6 +26,16 @@ internal sealed class PistolGrip
         }
     }
 
+    public static Quaternion PalmFrame(Animator animator, Transform wrist, bool right)
+    {
+        var index = right ? HumanBodyBones.RightIndexProximal : HumanBodyBones.LeftIndexProximal;
+        var little = right ? HumanBodyBones.RightLittleProximal : HumanBodyBones.LeftLittleProximal;
+        // AI: Use the knuckles to find the palm axes on each mirrored hand.
+        Vector3 top = wrist.InverseTransformPoint(animator.GetBoneTransform(index).position);
+        Vector3 bottom = wrist.InverseTransformPoint(animator.GetBoneTransform(little).position);
+        return Quaternion.LookRotation(top + bottom, top - bottom);
+    }
+
     public void Apply(float weight, float recoil)
     {
         if (weight <= 0f)
