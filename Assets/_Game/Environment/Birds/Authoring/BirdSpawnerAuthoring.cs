@@ -33,6 +33,7 @@ namespace SaintAveline.Birds
                     Center = GetComponent<Transform>().position,
                     Radius = math.max(1, authoring._radius),
                     Altitude = species.Altitude,
+                    Flight = species.Flight,
                     Speed = species.Speed,
                     Seed = (uint)math.max(1, authoring._seed)
                 });

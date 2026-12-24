@@ -22,18 +22,19 @@ namespace SaintAveline.Birds
                 pool.Prepare(settings.ValueRO);
             }
 
-            foreach (var (bird, pose) in SystemAPI.Query<RefRO<Bird>, RefRO<LocalTransform>>())
+            float deltaTime = SystemAPI.Time.DeltaTime;
+            foreach (var (bird, pose, flight) in SystemAPI.Query<RefRO<Bird>, RefRO<LocalTransform>, RefRO<BirdVelocity>>())
             {
                 if (_pools.TryGetValue(bird.ValueRO.Flock, out var pool))
                 {
-                    pool.Apply(bird.ValueRO.Slot, pose.ValueRO);
+                    pool.Apply(bird.ValueRO.Slot, pose.ValueRO, flight.ValueRO, deltaTime);
                 }
             }
 
             _removed.Clear();
             foreach (var entry in _pools)
             {
-                if (!entry.Value.Present(SystemAPI.Time.DeltaTime))
+                if (!entry.Value.Present(deltaTime))
                 {
                     entry.Value.Clear();
                     _removed.Add(entry.Key);

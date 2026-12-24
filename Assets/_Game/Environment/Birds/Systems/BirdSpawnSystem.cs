@@ -74,21 +74,8 @@ namespace SaintAveline.Birds
             var random = new Random(settings.Seed);
             for (int i = 0; i < birds.Length; i++)
             {
-                float radius = settings.Radius * random.NextFloat(0.23f, 0.85f);
-                float2 offset = random.NextFloat2Direction() *
-                    (settings.Radius - radius) * math.sqrt(random.NextFloat());
-                float height = random.NextFloat(settings.Altitude.x, settings.Altitude.y);
-                float clearance = math.min(height - settings.Altitude.x, settings.Altitude.y - height);
-                float speed = random.NextFloat(settings.Speed.x, settings.Speed.y);
                 manager.SetComponentData(birds[i], new Bird { Flock = owner, Slot = i });
-                manager.SetComponentData(birds[i], new BirdVelocity
-                {
-                    Center = settings.Center + new float3(offset.x, height, offset.y),
-                    Radius = radius,
-                    AngularSpeed = (random.NextBool() ? speed : -speed) / radius,
-                    Phase = random.NextFloat(0, 2 * math.PI),
-                    ClimbAmplitude = math.min(clearance, math.min(1.5f, radius * 0.08f))
-                });
+                manager.SetComponentData(birds[i], BirdVelocity.Create(settings, random.NextUInt(1, uint.MaxValue)));
             }
         }
     }

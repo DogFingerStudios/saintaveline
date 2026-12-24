@@ -10,6 +10,7 @@ namespace SaintAveline.Birds
         private Vector2 _altitude = new Vector2(5, 12);
         [SerializeField, Tooltip("Minimum and maximum horizontal metres per second.")]
         private Vector2 _speed = new Vector2(3, 6);
+        [SerializeField] private BirdFlightSettings _flight = BirdFlightSettings.Default;
         [SerializeField, Range(0.1f, 2f)] private float _animationSpeed = 1;
         [SerializeField] private AudioClip[] _calls;
         [SerializeField, Range(0, 1)] private float _volume = 0.25f;
@@ -20,6 +21,7 @@ namespace SaintAveline.Birds
         public BirdVisual VisualPrefab => _visualPrefab;
         public Vector2 Altitude => _altitude;
         public Vector2 Speed => _speed;
+        public BirdFlightSettings Flight => _flight;
         public float AnimationSpeed => _animationSpeed;
         public float Volume => _volume;
         public float AudibleRange => _audibleRange;
@@ -34,6 +36,8 @@ namespace SaintAveline.Birds
 
         private void OnValidate()
         {
+            _flight.GlideDuration.x = Mathf.Max(0.1f, _flight.GlideDuration.x);
+            _flight.GlideDuration.y = Mathf.Max(_flight.GlideDuration.x, _flight.GlideDuration.y);
             _speed.x = Mathf.Max(0.1f, _speed.x);
             _speed.y = Mathf.Max(_speed.x, _speed.y);
             _altitude.y = Mathf.Max(_altitude.x, _altitude.y);
