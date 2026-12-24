@@ -2,11 +2,9 @@
 
 using UnityEngine;
 
-public class NPCFollowState : NPCState
+public class NPCFollowState : NPCTrackingState
 {
-    private UnityEngine.AI.NavMeshAgent? _agent;
-
-    public NPCFollowState(BaseNPC baseNpc) 
+    public NPCFollowState(BaseNPC baseNpc)
         : base(baseNpc)
     {
         if (this.NPC is not FriendlyNPC)
@@ -18,64 +16,36 @@ public class NPCFollowState : NPCState
         {
             throw new System.Exception("Target is null. Cannot enter follow state.");
         }
-
-        _agent = this.NPC.GetComponent<UnityEngine.AI.NavMeshAgent>();
-        if (_agent == null)
-        {
-            throw new System.Exception("NavMeshAgent component not found on NPC.");
-        }
     }
 
     public override void Enter()
     {
-        // TODO: logging?
-        if (_agent == null || this.NPC == null) return;
-
-        _agent.isStopped = false;
-        _agent.speed = this.NPC.moveSpeed;
-        _agent.angularSpeed = this.NPC.rotationSpeed;
     }
 
-    public override NPCStateReturnValue? Update()
+    protected override NPCStateReturnValue? UpdateOnGround()
     {
-        if (_agent == null || this.NPC == null) return null;
-
-        float distance = Vector3.Distance(this.NPC.transform.position, this.NPC.Target.position);
-        if (distance < this.NPC.stopDistance)
+        var npc = NPC!;
+        var target = npc.Target;
+        if (!target)
         {
-            // we're close enough to the Target, stop moving
-            _agent.isStopped = true;
-            _agent.ResetPath();
-
-            return new NPCStateReturnValue(
-                NPCStateReturnValue.ActionType.ChangeState, 
-                new NPCFollowIdleState(this.NPC));
+            npc.Movement?.StandStill();
+            return null;
         }
 
-        if (distance < this.NPC.DetectionDistance)
+        float distance = Vector3.Distance(npc.transform.position, target.position);
+        if (distance <= npc.stopDistance || distance >= npc.DetectionDistance)
         {
-            // we're chasing the Target
-            _agent.SetDestination(this.NPC.Target.transform.position);
+            npc.Movement!.StandStill(target);
         }
         else
         {
-            // the Target is out of range, stop moving
-            _agent.isStopped = true;
-            _agent.ResetPath();
-
-            return new NPCStateReturnValue(
-                NPCStateReturnValue.ActionType.ChangeState, 
-                new NPCFollowIdleState(this.NPC));
-
+            npc.Movement!.MoveTo(target.position);
         }
-
         return null;
     }
 
     public override void Exit()
     {
-        if (_agent == null) return;
-        _agent.ResetPath();
-        _agent = null;
+        NPC?.Movement?.Stop();
     }
 }

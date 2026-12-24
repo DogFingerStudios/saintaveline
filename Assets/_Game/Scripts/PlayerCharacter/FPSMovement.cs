@@ -1,7 +1,7 @@
 using UnityEngine;
 
 [RequireComponent(typeof(CharacterController))]
-public class FPSMovement : MonoBehaviour
+public class FPSMovement : MonoBehaviour, ITraversalLeader
 {
     [Header("Movement Settings")]
     public float moveSpeed = 5f;       // Walking speed
@@ -28,6 +28,19 @@ public class FPSMovement : MonoBehaviour
     private CharacterController _controller;
     [SerializeField] private Transform _viewPivot;
     public LadderClimber Climber { get; private set; }
+    public INPCTraversalLink CurrentLink
+    {
+        get
+        {
+            if (Climber != null && Climber.Attached &&
+                Climber.Rail.TryGetComponent<LadderNavigation>(out var link) && link.isActiveAndEnabled)
+            {
+                return link;
+            }
+            return null;
+        }
+    }
+
     private CharacterEntity _character;
     private Vector3 _jumpAway;
     private float _jumpTime;

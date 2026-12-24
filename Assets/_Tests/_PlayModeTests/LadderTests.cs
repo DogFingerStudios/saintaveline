@@ -17,6 +17,113 @@ public sealed class LadderTestNPC : BaseNPC
 
 public sealed class LadderTests
 {
+    private sealed class TestTrackingState : NPCTrackingState
+    {
+        public TestTrackingState(BaseNPC npc) : base(npc)
+        {
+        }
+
+        public override void Enter()
+        {
+        }
+
+        public override void Exit()
+        {
+        }
+
+        protected override NPCStateReturnValue UpdateOnGround()
+        {
+            return null;
+        }
+    }
+
+    [UnityTest]
+    public IEnumerator FollowerClimbsBehindPlayerAndReversesOnJump()
+    {
+        var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(
+            "Assets/_ThirdParty/Buildings/AI_Built_Models/RadioTower/RadioTower.prefab");
+        var link = Object.Instantiate(prefab.GetComponentInChildren<LadderNavigation>(),
+            Vector3.up * 1400f, Quaternion.identity);
+        var body = new GameObject("Test follower");
+        var player = new GameObject("Test leader");
+        var floor = new GameObject("Test floor");
+        try
+        {
+            link.DebugFastClimb = true;
+            var rail = link.Rail;
+            floor.transform.position = rail.Bottom - Vector3.up * 0.5f;
+            floor.AddComponent<BoxCollider>().size = new Vector3(5f, 1f, 5f);
+            player.transform.position = rail.Bottom + Vector3.up - rail.Forward * 0.5f;
+            var controller = player.AddComponent<CharacterController>();
+            controller.height = 1.885299f;
+            controller.radius = 0.3f;
+            controller.skinWidth = 0.04f;
+            Physics.SyncTransforms();
+            controller.Move(Vector3.down * 0.2f);
+            var movement = player.AddComponent<FPSMovement>();
+            movement.enabled = false;
+            var leader = movement.Climber;
+
+            body.transform.position = link.Lower - rail.Forward + Vector3.up;
+            var agent = body.AddComponent<NavMeshAgent>();
+            agent.baseOffset = 1f;
+            var npc = body.AddComponent<LadderTestNPC>();
+            npc.Target = player.transform;
+            yield return null;
+            var behavior = new TestTrackingState(npc);
+            npc.setState(behavior);
+            npc.Movement.StandStill(player.transform);
+            var waiting = npc.Movement;
+            Assert.IsInstanceOf<NPCStationaryState>(waiting);
+            Assert.IsTrue(agent.isStopped);
+            npc.Movement.StandStill();
+            npc.Movement.StandStill(player.transform);
+            Assert.AreSame(waiting, npc.Movement);
+            npc.Movement.MoveTo(link.Lower);
+            Assert.IsInstanceOf<NPCWalkingState>(npc.Movement);
+            Assert.IsFalse(agent.isStopped);
+            npc.Movement.StandStill(player.transform);
+            Assert.AreSame(waiting, npc.Movement);
+            Assert.AreSame(behavior, npc.StateMachine.CurrentState);
+            Assert.IsTrue(leader.TryMount(rail));
+            float deadline = Time.time + 10f;
+            while (Time.time < deadline && body.transform.position.y < link.Lower.y + 15f)
+            {
+                leader.Tick(leader.Height < 25f ? 1f : 0f, 30f, Time.deltaTime);
+                yield return null;
+            }
+
+            Assert.IsTrue(leader.Attached);
+            Assert.IsInstanceOf<NPCClimbLadderState>(npc.Movement);
+            Assert.IsFalse(agent.updatePosition);
+            float peak = body.transform.position.y;
+            Assert.Greater(peak, link.Lower.y + 10f);
+            Assert.GreaterOrEqual(leader.Feet.y - peak + agent.baseOffset, 2f);
+
+            // AI: Jump releases the rail while the player is still high above the landing.
+            leader.Release();
+            deadline = Time.time + 5f;
+            while (npc.IsTraversing && Time.time < deadline)
+            {
+                yield return null;
+                Assert.LessOrEqual(body.transform.position.y, peak + 0.05f);
+            }
+            Assert.AreSame(behavior, npc.StateMachine.CurrentState);
+            Assert.IsInstanceOf<NPCWalkingState>(npc.Movement);
+            Assert.IsTrue(agent.updatePosition && agent.updateRotation && agent.isOnNavMesh);
+            Assert.IsFalse(agent.isOnOffMeshLink);
+            Assert.Less(Vector3.Distance(body.transform.position, link.Lower + Vector3.up), 0.4f);
+            Assert.AreSame(rail, Ladder.Nearby(rail.Bottom));
+        }
+        finally
+        {
+            Object.Destroy(body);
+            Object.Destroy(player);
+            Object.Destroy(floor);
+            Object.Destroy(link.gameObject);
+        }
+    }
+
     [UnityTest]
     public IEnumerator NpcTowerRoundTrip()
     {
@@ -43,7 +150,7 @@ public sealed class LadderTests
                 while (Time.time < deadline)
                 {
                     yield return null;
-                    if (npc.IsClimbing)
+                    if (npc.IsTraversing)
                     {
                         Assert.IsFalse(agent.updatePosition);
                         float height = body.transform.position.y - link.Lower.y;
@@ -55,7 +162,7 @@ public sealed class LadderTests
                     }
                 }
                 Assert.IsTrue(onRail, "Agent never climbed through the middle of the ladder.");
-                Assert.IsFalse(npc.IsClimbing);
+                Assert.IsFalse(npc.IsTraversing);
                 Assert.IsTrue(agent.updatePosition && agent.updateRotation && agent.isOnNavMesh);
                 Assert.IsFalse(agent.isOnOffMeshLink);
                 Assert.Less(Vector3.Distance(body.transform.position, goal + Vector3.up), 0.4f);

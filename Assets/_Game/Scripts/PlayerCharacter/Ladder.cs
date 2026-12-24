@@ -15,7 +15,39 @@ public sealed class Ladder : MonoBehaviour, IInteractable
 
     private static readonly List<Ladder> _active = new();
     private bool _descending;
-    internal LadderClimber Occupant { get; set; }
+    private LadderClimber _leader;
+    private LadderClimber _follower;
+
+    internal bool Reserve(LadderClimber climber, LadderClimber leader, bool fromDeck)
+    {
+        if (_leader == null)
+        {
+            _leader = climber;
+            return true;
+        }
+
+        // AI: Only a follower entering behind its own target can share the rail.
+        if (_follower != null || _leader != leader || leader.StartedAbove != fromDeck ||
+            leader.ClearanceFromEntry < LadderClimber.FollowGap + Spacing)
+        {
+            return false;
+        }
+        _follower = climber;
+        return true;
+    }
+
+    internal void Release(LadderClimber climber)
+    {
+        if (_leader == climber)
+        {
+            _leader = _follower;
+            _follower = null;
+        }
+        else if (_follower == climber)
+        {
+            _follower = null;
+        }
+    }
 
     public Vector3 Bottom => _bottom.position;
     public Vector3 Top => _top.position;
@@ -48,7 +80,8 @@ public sealed class Ladder : MonoBehaviour, IInteractable
 
     private void OnDisable()
     {
-        Occupant?.Release();
+        _follower?.Release();
+        _leader?.Release();
         _active.Remove(this);
     }
 
@@ -67,7 +100,7 @@ public sealed class Ladder : MonoBehaviour, IInteractable
     {
         foreach (var ladder in _active)
         {
-            if (ladder.Occupant == null && ladder.CanMount(feet, out bool above))
+            if (ladder._leader == null && ladder.CanMount(feet, out bool above))
             {
                 ladder._descending = above;
                 return ladder;

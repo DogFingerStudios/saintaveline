@@ -4,7 +4,7 @@ using UnityEngine.AI;
 
 [DefaultExecutionOrder(-150)]
 [RequireComponent(typeof(Ladder)), DisallowMultipleComponent]
-public sealed class LadderNavigation : MonoBehaviour
+public sealed class LadderNavigation : MonoBehaviour, INPCTraversalLink
 {
     [SerializeField] private Vector2 _baseSize = new(5f, 5f);
     [SerializeField] private Vector2 _deckSize = new(3.6f, 2.85f);
@@ -24,7 +24,7 @@ public sealed class LadderNavigation : MonoBehaviour
             return;
         }
         var son = FindFirstObjectByType<SonNPC>();
-        if (!son || !son.IsAlive || son.IsClimbing || !son.TryGetComponent<NavMeshAgent>(out var agent) ||
+        if (!son || !son.IsAlive || son.IsTraversing || !son.TryGetComponent<NavMeshAgent>(out var agent) ||
             !agent.isActiveAndEnabled || agent.isOnOffMeshLink)
         {
             Debug.LogWarning("An active SonNPC with an available NavMeshAgent is required.", this);
@@ -48,6 +48,16 @@ public sealed class LadderNavigation : MonoBehaviour
     public Ladder Rail { get; private set; }
     public Vector3 Lower { get; private set; }
     public Vector3 Upper { get; private set; }
+
+    public NPCMovementState CreateTraversal(NPCWalkingState walking, Transform target)
+    {
+        LadderClimber leader = null;
+        if (target && target.TryGetComponent<FPSMovement>(out var movement) && movement.Climber?.Rail == Rail)
+        {
+            leader = movement.Climber;
+        }
+        return new NPCClimbLadderState(walking, this, leader);
+    }
 
     private void OnEnable()
     {

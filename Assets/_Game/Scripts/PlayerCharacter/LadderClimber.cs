@@ -23,6 +23,10 @@ public sealed class LadderClimber
     public bool Attached => Rail && Rail.isActiveAndEnabled;
     public bool Holding => Attached && _phase == Phase.Travel && !_moving;
     public bool Exiting => _phase == Phase.StepOff || (_phase == Phase.CrossLip && !_fromDeck);
+    internal const float FollowGap = 2.2f;
+    internal bool StartedAbove { get; private set; }
+    internal bool ExitedAbove { get; private set; }
+    internal float ClearanceFromEntry => StartedAbove ? UpperStop - Height : Height;
     public float Height { get; private set; }
     public float Weight { get; private set; }
     public float Lip { get; private set; }
@@ -47,18 +51,19 @@ public sealed class LadderClimber
         return TryMountAt(ladder, Feet);
     }
 
-    internal bool TryMountAt(Ladder ladder, Vector3 landing)
+    internal bool TryMountAt(Ladder ladder, Vector3 landing, LadderClimber leader = null)
     {
         if (Attached || !ladder || !ladder.isActiveAndEnabled || Time.time < _cooldown ||
-            ladder.Occupant != null || (_controller != null && !_controller.isGrounded) ||
-            !ladder.CanMount(landing, out _fromDeck))
+            (_controller != null && !_controller.isGrounded) ||
+            !ladder.CanMount(landing, out _fromDeck) || !ladder.Reserve(this, leader, _fromDeck))
         {
             return false;
         }
 
         _moving = false;
         Rail = ladder;
-        Rail.Occupant = this;
+        StartedAbove = _fromDeck;
+        ExitedAbove = false;
         Height = _fromDeck ? UpperStop : Rail.Spacing;
         _origin = Feet;
         _facing = _body.rotation;
@@ -71,9 +76,9 @@ public sealed class LadderClimber
 
     public void Release()
     {
-        if (Rail && Rail.Occupant == this)
+        if (Rail)
         {
-            Rail.Occupant = null;
+            Rail.Release(this);
         }
         Rail = null;
         Weight = 0f;
@@ -171,6 +176,7 @@ public sealed class LadderClimber
         }
         else if (Lip >= 1f)
         {
+            ExitedAbove = true;
             Release();
         }
     }
