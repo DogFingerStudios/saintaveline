@@ -103,8 +103,25 @@ public class BaseNPC : CharacterEntity, IHearingSensor
         return Health;
     }
 
+    private readonly NPCStateMachine _movement = new();
+    private NPCWalkingState? _walking;
+    public NPCMovementState? Movement => _movement.CurrentState as NPCMovementState;
+    public bool IsTraversing => Movement?.IsTraversing == true;
+
+    internal void ChangeMovementState(NPCMovementState state)
+    {
+        _movement.SetState(state);
+    }
+
+    private void StopMovement()
+    {
+        _movement.Clear();
+        _walking?.RestoreNavigation();
+    }
+
     private void onDeath()
     {
+        StopMovement();
         this.setState(new NPCDeathState(this));
     }
 
@@ -135,6 +152,11 @@ public class BaseNPC : CharacterEntity, IHearingSensor
     {
         _animator = GetComponent<Animator>();
         _audioSource = GetComponent<AudioSource>();
+        if (TryGetComponent<UnityEngine.AI.NavMeshAgent>(out var agent))
+        {
+            _walking = new NPCWalkingState(this, agent);
+            _movement.SetState(_walking);
+        }
     }
 
     public void Panic()
@@ -162,18 +184,28 @@ public class BaseNPC : CharacterEntity, IHearingSensor
     protected override void Update()
     {
         _entityProfile.MentalState.Tick();
-        if (stateMachine == null) return;
+        _movement.Update();
         stateMachine.Update();
+    }
+
+    private void LateUpdate()
+    {
+        Movement?.ApplyPose();
     }
 
     private void OnEnable()
     {
+        if (_walking != null && IsAlive)
+        {
+            _movement.SetState(_walking);
+        }
         StimulusBus.Register(this);
         StimulusBus.OnSoundEmitted += HandleSound;
     }
 
     private void OnDisable()
     {
+        StopMovement();
         StimulusBus.OnSoundEmitted -= HandleSound;
         StimulusBus.Unregister(this);
     }

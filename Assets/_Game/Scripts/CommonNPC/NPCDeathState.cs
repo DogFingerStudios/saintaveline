@@ -19,7 +19,10 @@ public class NPCDeathState : NPCState
 
         // play a random death animation if available
         string deathAnimation = DeathAnimations[Random.Range(0, DeathAnimations.Count)];
-        this.NPC!.Animator.Play(deathAnimation);
+        if (this.NPC!.Animator && this.NPC.Animator.runtimeAnimatorController)
+        {
+            this.NPC.Animator.Play(deathAnimation);
+        }
 
         Rigidbody rb = this.NPC!.GetComponent<Rigidbody>();
         if  (rb != null)

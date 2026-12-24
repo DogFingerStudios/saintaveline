@@ -1,64 +1,169 @@
+using Unity.Cinemachine;
 using UnityEngine;
 
 public class CameraToggle : MonoBehaviour
 {
-    public Transform firstPersonPosition; // Transform for first-person camera position
-    public Transform thirdPersonPosition; // Transform for third-person camera position
-    public float transitionSpeed = 5f; // Speed for smooth camera transitions
-    public KeyCode toggleKey = KeyCode.Equals; // Key to toggle POV
+    [SerializeField] private CinemachineBrain _brain;
+    [SerializeField] private CinemachineCamera _firstPerson;
+    [SerializeField] private CinemachineCamera _thirdPerson;
+    [SerializeField] private CinemachineCamera _truck;
+    [SerializeField] private CinemachineCamera _boat;
+    [SerializeField, Min(0.1f)] private float _vehicleBlendTime = 0.6f;
+    [SerializeField] private KeyCode _toggleKey = KeyCode.BackQuote;
 
-    private Camera playerCamera; // Reference to the Camera component
-    private bool isFirstPerson = true; // Tracks the current camera mode
+    [Header("Pistol aiming")]
+    [SerializeField] private Vector3 _aimShoulder = new Vector3(0.52f, 0.025f, 0f);
+    [SerializeField] private float _aimDistance = 1.55f;
+    [SerializeField] private float _aimFov = 45f;
+    private CinemachineThirdPersonFollow _follow;
+    private Vector3 _normalShoulder;
+    private float _normalDistance;
+    private float _normalSide;
+    private float _normalFov;
+    private float _aimBlend;
+    private FPSMovement _movement;
+    private string _normalIgnoreTag;
+    private float _ladderBlend;
 
-    void Start()
+    private void Awake()
     {
-        // Get the Camera component under the Player
-        playerCamera = GetComponentInChildren<Camera>();
-        if (playerCamera == null)
+        _follow = _thirdPerson.GetComponent<CinemachineThirdPersonFollow>();
+        _movement = GetComponent<FPSMovement>();
+        _normalIgnoreTag = _follow.AvoidObstacles.IgnoreTag;
+        _normalShoulder = _follow.ShoulderOffset;
+        _normalDistance = _follow.CameraDistance;
+        _normalSide = _follow.CameraSide;
+        _normalFov = _thirdPerson.Lens.FieldOfView;
+    }
+
+    public void UpdatePistolAim(bool aiming)
+    {
+        // AI: Keep collision avoidance active throughout the shoulder transition.
+        if (!aiming && _aimBlend == 0f)
         {
-            Debug.LogError("No Camera component found as a child of the Player!");
+            return;
+        }
+        _aimBlend = Mathf.MoveTowards(_aimBlend, aiming ? 1f : 0f, Time.deltaTime / 0.2f);
+        float t = Mathf.SmoothStep(0f, 1f, _aimBlend);
+        if (BottomTypewriter.Instance)
+        {
+            BottomTypewriter.Instance.SetAimBlend(t);
+        }
+        ApplyFollowSettings();
+    }
+
+    private void ApplyFollowSettings()
+    {
+        float blend = Mathf.SmoothStep(0f, 1f, _ladderBlend);
+        float aim = Mathf.SmoothStep(0f, 1f, _aimBlend);
+        Vector3 shoulder = Vector3.Lerp(_normalShoulder, new Vector3(0f, -0.55f, 0f), blend);
+        Vector3 sight = Vector3.Lerp(_aimShoulder, new Vector3(0.28f, -0.09f, 0f), blend);
+        float distance = Mathf.Lerp(_normalDistance, 4.35f, blend);
+        _follow.ShoulderOffset = Vector3.Lerp(shoulder, sight, aim);
+        _follow.CameraDistance = Mathf.Lerp(distance, _aimDistance, aim);
+        _follow.CameraSide = Mathf.Lerp(_normalSide, 1f, aim);
+        _thirdPerson.Lens.FieldOfView = Mathf.Lerp(_normalFov, _aimFov, aim);
+    }
+
+    public Transform TruckView => _truck.transform;
+    public bool ThirdPerson => _thirdPerson.Priority.Value > _firstPerson.Priority.Value;
+    public bool OnFoot => !_truck.enabled && !_boat.enabled;
+
+    private void OnEnable()
+    {
+        CinemachineCore.BlendCreatedEvent.AddListener(ConfigureBlend);
+    }
+
+    private void OnDisable()
+    {
+        CinemachineCore.BlendCreatedEvent.RemoveListener(ConfigureBlend);
+        if (_follow && _ladderBlend > 0f)
+        {
+            _follow.AvoidObstacles.IgnoreTag = _normalIgnoreTag;
+            _ladderBlend = 0f;
+            ApplyFollowSettings();
+        }
+    }
+
+    public void EnterTruck()
+    {
+        _truck.enabled = true;
+    }
+
+    public void EnterBoat(Transform anchor)
+    {
+        _boat.Follow = anchor;
+        _boat.enabled = true;
+    }
+
+    public void ExitVehicle()
+    {
+        // AI: The on-foot priorities stay unchanged while the vehicle camera is live.
+        _truck.enabled = false;
+        _boat.enabled = false;
+        _boat.Follow = null;
+    }
+
+    private bool IsVehicleCamera(ICinemachineCamera camera)
+    {
+        return ReferenceEquals(camera, _truck) || ReferenceEquals(camera, _boat);
+    }
+
+    private void ConfigureBlend(CinemachineCore.BlendEventParams change)
+    {
+        if (!ReferenceEquals(change.Origin, _brain))
+        {
             return;
         }
 
-        // Move the camera to the starting position (first-person view)
-        playerCamera.transform.position = firstPersonPosition.position;
-        playerCamera.transform.rotation = firstPersonPosition.rotation;
+        var blend = change.Blend;
+        if (IsVehicleCamera(blend.CamA) || IsVehicleCamera(blend.CamB))
+        {
+            // AI: Moving the player to a seat or exit also moves its child cameras.
+            // AI: Start at the last rendered pose so that teleport never appears on screen.
+            blend.CustomBlender = new VehicleBlend(_brain.State);
+            blend.Duration = _vehicleBlendTime;
+        }
     }
 
-    void LateUpdate()
+    private sealed class VehicleBlend : CinemachineBlend.IBlender
     {
-        // Toggle the camera mode when the key is pressed
-        if (Input.GetKeyDown(toggleKey))
+        private readonly CameraState _start;
+
+        public VehicleBlend(CameraState start)
         {
-            isFirstPerson = !isFirstPerson;
+            _start = start;
         }
 
-        // Smoothly move the camera to the target position and rotation
-        if (isFirstPerson)
+        public CameraState GetIntermediateState(ICinemachineCamera from, ICinemachineCamera to, float t)
         {
-            playerCamera.transform.position = Vector3.Lerp(
-                playerCamera.transform.position,
-                firstPersonPosition.position,
-                Time.fixedDeltaTime * transitionSpeed
-            );
-            playerCamera.transform.rotation = Quaternion.Lerp(
-                playerCamera.transform.rotation,
-                firstPersonPosition.rotation,
-                Time.fixedDeltaTime * transitionSpeed
-            );
+            return CameraState.Lerp(_start, to.State, t);
         }
-        else
+    }
+
+    private void UpdateLadderCamera()
+    {
+        bool climbing = _movement && _movement.Climber.Attached;
+        if (!climbing && _ladderBlend <= 0f)
         {
-            playerCamera.transform.position = Vector3.Lerp(
-                playerCamera.transform.position,
-                thirdPersonPosition.position,
-                Time.fixedDeltaTime * transitionSpeed
-            );
-            playerCamera.transform.rotation = Quaternion.Lerp(
-                playerCamera.transform.rotation,
-                thirdPersonPosition.rotation,
-                Time.fixedDeltaTime * transitionSpeed
-            );
+            return;
+        }
+
+        // AI: The open lattice has a solid physics proxy. Keep all other obstacle checks active.
+        _follow.AvoidObstacles.IgnoreTag = climbing ? "LadderFrame" : _normalIgnoreTag;
+        _ladderBlend = Mathf.MoveTowards(_ladderBlend, climbing ? 1f : 0f, Time.deltaTime * 4f);
+        ApplyFollowSettings();
+    }
+
+    private void Update()
+    {
+        UpdateLadderCamera();
+        if (OnFoot && Cursor.lockState == CursorLockMode.Locked && Input.GetKeyDown(_toggleKey))
+        {
+            int firstPriority = _firstPerson.Priority.Value;
+            _thirdPerson.Priority = ThirdPerson
+                ? firstPriority - 1
+                : firstPriority + 1;
         }
     }
 }

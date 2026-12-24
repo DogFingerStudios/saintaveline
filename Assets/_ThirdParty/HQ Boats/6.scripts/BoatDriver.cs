@@ -2,6 +2,7 @@
 // AI: Unity 6000.0.43f1, ASCII only, braces on new lines, private fields use underscore.
 #nullable enable
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 
 [DefaultExecutionOrder(0)]
@@ -36,6 +37,9 @@ public class BoatDriver : MonoBehaviour
     [Header("Pilot Handoff")]
     [SerializeField] private Transform _pilotCameraAnchor = null!; // AI: camera mount while piloting
     [SerializeField] private Transform _pilotSeat = null!; // AI: where player sits while piloting
+    [SerializeField] private Transform _seatedDriver = null!;
+    private readonly List<SkinnedMeshRenderer> _hiddenMeshes = new();
+    private Quaternion _wheelRestRotation;
     [SerializeField] private float _cameraLerp = 10f; // AI: how fast camera snaps to anchor
 
     [Header("Input Map (WASD)")]
@@ -69,10 +73,7 @@ public class BoatDriver : MonoBehaviour
     private Transform _playerRoot = null!;
     private MonoBehaviour? _disabledMovementA = null!; // AI: optional player movement component to disable
     private MonoBehaviour? _disabledMovementB = null!; // AI: optional secondary component
-    private Camera _playerCamera = null!;
-    private Transform _originalCameraParent = null!;
-    private Vector3 _originalCamLocalPos;
-    private Quaternion _originalCamLocalRot;
+    private CameraToggle _cameras = null!;
     private Transform _originalPlayerParent = null!;
 
     private FPSMovement? _fpsMovement = null!;
@@ -88,6 +89,10 @@ public class BoatDriver : MonoBehaviour
 
         _rb = GetComponent<Rigidbody>();
         _motorSound.loop = true;
+        if (_steeringWheelVisual != null)
+        {
+            _wheelRestRotation = _steeringWheelVisual.localRotation;
+        }
 
         // AI: reasonable Rigidbody defaults for surface craft
         _rb.linearDamping = Mathf.Max(_rb.linearDamping, 0.5f);
@@ -142,31 +147,24 @@ public class BoatDriver : MonoBehaviour
             }
         }
 
-        // AI: camera follow while piloting
-        if (_isPiloting && _playerCamera != null && _pilotCameraAnchor != null)
+        if (_isPiloting)
         {
-            _playerCamera.transform.position = Vector3.Lerp(
-                _playerCamera.transform.position,
-                _pilotCameraAnchor.position,
-                1f - Mathf.Exp(-_cameraLerp * Time.deltaTime)
-            );
-
-            float mouseX = Input.GetAxis("Mouse X") * _mouseSensitivity;
-            float mouseY = Input.GetAxis("Mouse Y") * _mouseSensitivity;
-
-            _yRotation -= mouseX;
-            _xRotation -= mouseY;
-
-            _xRotation = Mathf.Clamp(_xRotation, -_maxLookAngle, _maxLookAngle);
-            Quaternion lookRotation = Quaternion.Euler(_xRotation, -_yRotation, 0f);
-            Quaternion desiredRotation = _pilotCameraAnchor.rotation * lookRotation;
-
-            _playerCamera.transform.rotation = Quaternion.Slerp(
-                _playerCamera.transform.rotation,
-                desiredRotation,
-                1f - Mathf.Exp(-_cameraLerp * Time.deltaTime)
-            );
+            _yRotation += Input.GetAxis("Mouse X") * _mouseSensitivity;
+            _xRotation = Mathf.Clamp(_xRotation - Input.GetAxis("Mouse Y") * _mouseSensitivity, 4f, _maxLookAngle);
         }
+    }
+
+    private void LateUpdate()
+    {
+        if (!_isPiloting)
+        {
+            return;
+        }
+
+        // AI: Follow the interpolated hull heading without transferring wave roll to the horizon.
+        Quaternion heading = Quaternion.Euler(_xRotation, transform.eulerAngles.y + _yRotation, 0f);
+        _pilotCameraAnchor.rotation = Quaternion.Slerp(_pilotCameraAnchor.rotation, heading,
+            1f - Mathf.Exp(-_cameraLerp * Time.deltaTime));
     }
 
     private void Update()
@@ -175,7 +173,7 @@ public class BoatDriver : MonoBehaviour
         if (_steeringWheelVisual != null)
         {
             float angle = _steer * _maxRudderVisual;
-            _steeringWheelVisual.localRotation = Quaternion.Euler(0f, 0f, -angle);
+            _steeringWheelVisual.localRotation = _wheelRestRotation * Quaternion.Euler(0f, 0f, -angle);
         }
 
         // AI: motor sound control
@@ -262,13 +260,19 @@ public class BoatDriver : MonoBehaviour
         }
     }
 
-    // AI: call this to begin piloting; provide player root and its camera
-    public void BeginPiloting(Transform playerRoot, Camera playerCamera)
+    public void BeginPiloting(Transform playerRoot)
     {
-        if (_isPiloting) return;
+        if (_isPiloting || !_pilotCameraAnchor || !playerRoot.TryGetComponent(out _cameras)
+            || !_cameras.isActiveAndEnabled || !_cameras.OnFoot)
+        {
+            return;
+        }
 
         _playerRoot = playerRoot;
-        _playerCamera = playerCamera;
+        _xRotation = 15f;
+        _yRotation = 0f;
+        _pilotCameraAnchor.rotation = Quaternion.Euler(_xRotation, transform.eulerAngles.y, 0f);
+        _cameras.EnterBoat(_pilotCameraAnchor);
 
         // AI: disable common movement scripts if present; extend if you use different names
         _disabledMovementA = TryDisable<MonoBehaviour>(_playerRoot, "FPSMovement");
@@ -279,24 +283,23 @@ public class BoatDriver : MonoBehaviour
 
         // AI: parent player to seat or boat
         Transform seat = _pilotSeat ? _pilotSeat : transform;
+        _characterController!.enabled = false;
         _playerRoot.SetParent(seat);
         _playerRoot.localPosition = Vector3.zero;
         _playerRoot.localRotation = Quaternion.identity;
 
-        // AI: parent camera to keep it local to the boat while blending
-        if (_playerCamera != null)
+        // AI: Keep the player and camera active while the fitted helm pose replaces the on-foot meshes.
+        if (_seatedDriver != null)
         {
-            _originalCameraParent = _playerCamera.transform.parent;
-            _originalCamLocalPos = _playerCamera.transform.localPosition;
-            _originalCamLocalRot = _playerCamera.transform.localRotation;
-            _playerCamera.transform.SetParent(null, true);
-
-            // AI: initialize look angles from current relative rotation
-            Quaternion initialLocal = Quaternion.Inverse(_pilotCameraAnchor.rotation) * _playerCamera.transform.rotation;
-            Vector3 initialEuler = initialLocal.eulerAngles;
-            _xRotation = initialEuler.x > 180f ? initialEuler.x - 360f : initialEuler.x;
-            _xRotation = Mathf.Clamp(_xRotation, -_maxLookAngle, _maxLookAngle);
-            _yRotation = -(initialEuler.y > 180f ? initialEuler.y - 360f : initialEuler.y);
+            foreach (var mesh in _playerRoot.GetComponentsInChildren<SkinnedMeshRenderer>())
+            {
+                if (!mesh.forceRenderingOff)
+                {
+                    mesh.forceRenderingOff = true;
+                    _hiddenMeshes.Add(mesh);
+                }
+            }
+            _seatedDriver.gameObject.SetActive(true);
         }
 
         _throttleTarget = 0f;
@@ -305,13 +308,20 @@ public class BoatDriver : MonoBehaviour
         _steer = 0f;
         _isPiloting = true;
 
-        _characterController!.enabled = false;
         _fpsMovement!.IsInDrivingMode = true;
         _footstepAudio!.IsEnabled = false;
 
         BottomTypewriter.Instance?.Enqueue("Press [Q] to stop piloting the boat.");
         InputManager.Instance.SetInputState(InputState.BoatDriving);
         this.StartCoolDown();
+    }
+
+    private void OnDisable()
+    {
+        if (_isPiloting && _playerRoot && _dismountPoint1 && InputManager.Instance)
+        {
+            EndPiloting();
+        }
     }
 
     // AI: call to exit piloting and restore player
@@ -322,20 +332,29 @@ public class BoatDriver : MonoBehaviour
             return;
         }
         _isPiloting = false;
-
-        // AI: restore camera
-        if (_playerCamera != null && _originalCameraParent != null)
+        if (_seatedDriver != null)
         {
-            _playerCamera.transform.SetParent(_originalCameraParent, true);
-            _playerCamera.transform.localPosition = _originalCamLocalPos;
-            _playerCamera.transform.localRotation = _originalCamLocalRot;
+            _seatedDriver.gameObject.SetActive(false);
+        }
+        foreach (var mesh in _hiddenMeshes)
+        {
+            if (mesh != null)
+            {
+                mesh.forceRenderingOff = false;
+            }
+        }
+        _hiddenMeshes.Clear();
+
+        if (_cameras)
+        {
+            _cameras.ExitVehicle();
         }
 
         // AI: restore player parent and local transform
         if (_playerRoot != null)
         {
             _playerRoot.SetParent(_originalPlayerParent);
-            _playerRoot.position = _dismountPoint1.position;
+            _playerRoot.SetPositionAndRotation(_dismountPoint1.position, Quaternion.Euler(0f, transform.eulerAngles.y, 0f));
         }
 
         // AI: re-enable movement scripts

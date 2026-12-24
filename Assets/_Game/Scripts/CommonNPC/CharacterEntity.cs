@@ -20,7 +20,7 @@ public class CharacterEntity : GameEntity
     [SerializeField]
     public string Description = null!;
 
-    public const UInt16 MaxInventorySize = 10;
+    public const UInt16 MaxInventorySize = 30;
 
     public Transform SpawnLocation = null!;
 
@@ -43,7 +43,7 @@ public class CharacterEntity : GameEntity
         }
     }
 
-    private void setInitialPosition()
+    private void setInitialPosition(CharacterController? controller)
     {
         var spawnPos = SpawnLocation.position;
 
@@ -54,8 +54,11 @@ public class CharacterEntity : GameEntity
             Ray ray = new(SpawnLocation.position, Vector3.down);
             if (Physics.Raycast(ray, out hit, Mathf.Infinity, ~0))
             {
-                var height = renderer.bounds.size.y;
-                spawnPos.y = hit.point.y + (height / 2f);
+                // AI: The player's first renderer may only cover a single piece of clothing.
+                float groundOffset = this is PlayerEntity && controller != null
+                    ? (controller.height * 0.5f - controller.center.y) * Mathf.Abs(transform.lossyScale.y)
+                    : renderer.bounds.extents.y;
+                spawnPos.y = hit.point.y + groundOffset;
             }
         }
 
@@ -96,7 +99,7 @@ public class CharacterEntity : GameEntity
                 }
             }
 
-            setInitialPosition();
+            setInitialPosition(ctrler);
 
             if (ctrler != null) ctrler!.enabled = true;
             if (agent != null) agent!.enabled = true;
@@ -123,6 +126,24 @@ public class CharacterEntity : GameEntity
                 $"CharacterEntity.Awake: Initial equipped item index points to null slot");
 
             this.SetEquippedItem(item!);
+        }
+    }
+
+    public void SwapInventorySlots(int from, int to)
+    {
+        if (from == to)
+        {
+            return;
+        }
+
+        (_inventory[from], _inventory[to]) = (_inventory[to], _inventory[from]);
+        if (_equippedItemIndex == from)
+        {
+            _equippedItemIndex = to;
+        }
+        else if (_equippedItemIndex == to)
+        {
+            _equippedItemIndex = from;
         }
     }
 
@@ -166,6 +187,12 @@ public class CharacterEntity : GameEntity
 
     public ItemEntity? SetEquippedItem(ItemEntity item, bool autoUnequip = false)
     {
+        // AI: Reject an incompatible slot before disturbing the item already in hand.
+        if (TryGetComponent<FPSMovement>(out var movement) && !movement.CanEquip(item))
+        {
+            return null;
+        }
+
         if (item.ItemData == null)
         {
             throw new System.Exception($"EquippedItem: Item '{item.name}' does not have ItemData.");
@@ -285,6 +312,14 @@ public class CharacterEntity : GameEntity
 
     // will equip the item in the specified slot, 
     // or unequip if already equipped
+    public void StowEquippedItem()
+    {
+        if (_equippedItemIndex >= 0)
+        {
+            ToggleEquippedItem(_equippedItemIndex);
+        }
+    }
+
     public void ToggleEquippedItem(int slot)
     {
         if (slot < 0 || slot >= MaxInventorySize)

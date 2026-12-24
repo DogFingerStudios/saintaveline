@@ -98,7 +98,12 @@ public class ItemEntity : GameEntity, IInteractable
             throw new Exception("CharacterEntity script not found on Player. Make sure the Player has the CharacterEntity component.");
         }
 
-        _hitCollider = GetComponent<Collider>();
+        // AI: Mirrored items can assign the collider on their positive-scale child.
+        if (_hitCollider == null)
+        {
+            _hitCollider = GetComponent<Collider>();
+        }
+
         if (_hitCollider == null)
         {
             throw new Exception("Collider not found on ItemEntity. Make sure the item has a Collider component.");
@@ -157,7 +162,7 @@ public class ItemEntity : GameEntity, IInteractable
     private Vector3 _defaultLocalPosition;
     private Quaternion _defaultLocalRotation;
     private Coroutine? _swingCoroutine;
-    protected Collider? _hitCollider;
+    [SerializeField] protected Collider? _hitCollider;
     private Rigidbody? _rigidbody;
     private readonly HashSet<Collider> _alreadyHit = new HashSet<Collider>();
 

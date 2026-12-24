@@ -32,6 +32,8 @@ public abstract class NPCState
         if (npc != null) _npc = npc;
     }
 
+    public virtual UnityEngine.Transform? FollowTarget => null;
+
     public abstract void Enter();
     public abstract void Exit();
     public abstract NPCStateReturnValue? Update();

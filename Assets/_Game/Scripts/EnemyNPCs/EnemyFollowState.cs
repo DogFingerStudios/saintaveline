@@ -3,15 +3,9 @@ using System;
 using UnityEngine;
 
 [NPCStateTag("EnemyFollow")]
-public class EnemyFollowState : NPCState
+public class EnemyFollowState : NPCTrackingState
 {
-    private UnityEngine.AI.NavMeshAgent _agent = null!;
     private AudioClip? _getBackInsideSound;
-
-    // AI: Controls how often the destination is updated (in seconds)
-    private const float _destinationUpdateInterval = 1.0f;
-    private Vector3 _lastTargetPosition = Vector3.zero;
-    private float _lastDestinationUpdateTime = 0f;
 
     private readonly GameEntity _targetEntity;
 
@@ -46,7 +40,7 @@ public class EnemyFollowState : NPCState
 
     public override void Enter()
     {
-        if (!this.NPC!.TryGetComponent<UnityEngine.AI.NavMeshAgent>(out _agent))
+        if (NPC!.Movement == null)
         {
             throw new System.Exception("NavMeshAgent component is missing on the NPC.");
         }
@@ -63,23 +57,12 @@ public class EnemyFollowState : NPCState
         // nothing to do
     }
 
-    private void SetDestination(Vector3 targetPosition)
-    {
-        if (_lastTargetPosition == targetPosition) return;
-        if (Time.time < _lastDestinationUpdateTime + _destinationUpdateInterval) return;
-
-        _agent!.SetDestination(targetPosition);
-        _lastDestinationUpdateTime = Time.time;
-        _lastTargetPosition = targetPosition;
-    }
-
-    public override NPCStateReturnValue? Update()
+    protected override NPCStateReturnValue? UpdateOnGround()
     {
         if (!_targetEntity!.IsAlive)
         {
             // Target is dead, go back to idle state
-            _agent.isStopped = true;
-            _agent.ResetPath();
+            NPC!.Movement!.Stop();
 
             return new NPCStateReturnValue(
                 NPCStateReturnValue.ActionType.PopState);
@@ -95,13 +78,12 @@ public class EnemyFollowState : NPCState
         float distance = Vector3.Distance(this.NPC!.transform.position, this.NPC.Target.position);
         if (distance <= _detectionRange)
         {
-            this.SetDestination(this.NPC.Target.position);
+            RefreshDestination(this.NPC.Target.position);
         }
         else
         {
             // the target is out of range
-            _agent.isStopped = true;
-            _agent.ResetPath();
+            NPC!.Movement!.Stop();
 
             // Target is out of range, go back to idle state which we pushed earlier
             return new NPCStateReturnValue(

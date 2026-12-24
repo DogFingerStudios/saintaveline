@@ -20,7 +20,7 @@ public class LampEntity : ItemEntity
     public float minIntensity = 0.8f;
     public float maxIntensity = 1.2f;
     public float lightChangeSpeed = 0.5f;
-    private float targetIntensity;
+    private float _targetIntensity;
     public float minFlickerTime = 0.1f;
     public float maxFlickerTime = 1f;
 
@@ -68,6 +68,7 @@ public class LampEntity : ItemEntity
 
     private void EnableLightFlicker()
     {
+        _schedule = default;
         Light.enabled = true;
         StartCoroutine(FlickerLight());
     }
@@ -80,19 +81,70 @@ public class LampEntity : ItemEntity
 
     private IEnumerator FlickerLight()
     {
-        targetIntensity = Random.Range(minIntensity, maxIntensity);
+        _targetIntensity = Random.Range(minIntensity, maxIntensity);
         yield return new WaitForSeconds(Random.Range(minFlickerTime, maxFlickerTime));
         StartCoroutine(FlickerLight());
     }
 
+    private LampUpdateSchedule _schedule;
+
     protected override void Update()
     {
-        if (Light.enabled)
+        if (Light && Light.enabled && _schedule.Tick(Light, out float elapsed))
         {
-            Light.intensity = Mathf.Lerp(Light.intensity, targetIntensity, lightChangeSpeed * Time.deltaTime);
+            Light.intensity = Mathf.Lerp(Light.intensity, _targetIntensity, lightChangeSpeed * elapsed);
         }
     }
 
     #endregion
 
+}
+
+// AI: Keep nearby flicker continuous and sample distant light changes less often without changing switch state.
+public struct LampUpdateSchedule
+{
+    private static int _cameraFrame = -1;
+    private static Vector3 _eye;
+    private static bool _hasCamera;
+    private float _nextCheck;
+    private float _nextTick;
+    private float _lastTick;
+    private float _interval;
+
+    public bool Tick(Light light, out float elapsed)
+    {
+        elapsed = Time.deltaTime;
+        if (SettlementDetail.Mode < SettlementDetail.DetailMode.Optimized)
+        {
+            return true;
+        }
+        float now = Time.time;
+        if (now < _nextTick || !light.isActiveAndEnabled)
+        {
+            return false;
+        }
+        if (now >= _nextCheck)
+        {
+            if (_cameraFrame != Time.frameCount)
+            {
+                var camera = Camera.main;
+                _cameraFrame = Time.frameCount;
+                _hasCamera = camera != null;
+                if (camera)
+                {
+                    _eye = camera.transform.position;
+                }
+            }
+            float distance = _hasCamera ? (light.transform.position - _eye).sqrMagnitude : 0f;
+            _interval = distance <= 30f * 30f ? 0f : distance <= 90f * 90f ? 0.1f : 0.5f;
+            _nextCheck = now + 0.25f;
+        }
+        if (_lastTick > 0f)
+        {
+            elapsed = Mathf.Min(now - _lastTick, Mathf.Max(Time.deltaTime, 0.5f));
+        }
+        _lastTick = now;
+        _nextTick = now + _interval;
+        return true;
+    }
 }

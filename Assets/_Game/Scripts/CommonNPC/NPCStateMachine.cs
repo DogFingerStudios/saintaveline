@@ -16,6 +16,13 @@ public class NPCStateMachine
         currentState!.Enter();
     }
 
+    public void Clear()
+    {
+        currentState?.Exit();
+        currentState = null;
+        StateStack.Clear();
+    }
+
     public void Update()
     {
         if (currentState == null) return;

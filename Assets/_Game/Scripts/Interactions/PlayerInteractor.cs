@@ -2,6 +2,11 @@
 using TMPro;
 using UnityEngine;
 
+public interface IPlayerControl : IInteractable
+{
+    void ProcessControlInput();
+}
+
 /// <summary>
 /// This script is attached to the Main Camera which is a child of the Player object.
 /// 
@@ -10,6 +15,8 @@ using UnityEngine;
 /// interactable object, displaying the help text, and invoking the Item's
 /// interaction menu.
 /// </summary>
+// AI: Resolve the crosshair after the Cinemachine Brain updates at order 100.
+[DefaultExecutionOrder(150)]
 public class PlayerInteractor : MonoBehaviour
 {
     // AI: Singleton instance
@@ -20,32 +27,81 @@ public class PlayerInteractor : MonoBehaviour
 
 #region Interaction Interface Settings
     public float interactRange = 3f;
+    [SerializeField] private Transform _viewPivot = null!;
+    private int _interactionMask;
     public UnityEngine.UI.Image? crosshairImage;
     public Color defaultColor = Color.white;
     public Color highlightColor = Color.green;
     public TextMeshProUGUI? helpTextUI;
+    private InteractionPanel? _panel;
 #endregion
 
     public GameObject? FocusedObject = null;    
     private IInteractable? _currentFocus;
 
+    private FPSMovement? _movement;
+    private PlayerPistolPose? _pistolPose;
     private CharacterEntity? _playerEntity = null;
+
+    public IPlayerControl? ActiveControl { get; private set; }
+    public CharacterEntity Player => _playerEntity!;
+
+    public void SetControl(IPlayerControl? control)
+    {
+        ClearFocus();
+        ActiveControl = control;
+    }
 
     private void Start()
     {
-        helpTextUI?.gameObject.SetActive(false);
+        _movement = _playerEntity!.GetComponent<FPSMovement>();
+        _pistolPose = _playerEntity!.GetComponentInChildren<PlayerPistolPose>();
+        if (helpTextUI != null)
+        {
+            _panel = new InteractionPanel(helpTextUI);
+        }
+    }
+
+    private bool TryGetInteractionHit(out RaycastHit hit)
+    {
+        // AI: Aim from the lens, but measure reach from the player's eyes in both views.
+        Vector3 eye = _viewPivot.position;
+        Vector3 lens = transform.position;
+        Vector3 forward = transform.forward;
+        float depth = Mathf.Max(0f, Vector3.Dot(eye - lens, forward));
+        if (!Physics.Raycast(lens, forward, out hit, depth + interactRange, _interactionMask))
+        {
+            return false;
+        }
+
+        Vector3 toHit = hit.point - eye;
+        if (hit.distance < depth || toHit.sqrMagnitude > interactRange * interactRange)
+        {
+            return false;
+        }
+
+        // AI: The raised third-person camera can see over cover the player cannot reach through.
+        return depth < 0.001f
+            || !Physics.Linecast(eye, hit.point, out var blocker, _interactionMask, QueryTriggerInteraction.Ignore)
+            || blocker.collider == hit.collider;
     }
 
     private void checkInteractions()
     {
-        RaycastHit hit;
-        Ray ray = new Ray(transform.position, transform.forward);
-
-        if (InputManager.Instance.CurrentState == InputState.Gameplay 
-            && Physics.Raycast(ray, out hit, interactRange, ~0))
+        if (InputManager.Instance.CurrentState == InputState.Gameplay && TryGetInteractionHit(out var hit))
         {
             IInteractable interactable = hit.collider.GetComponent<IInteractable>();
-            if (interactable != null)
+            if (interactable == null && hit.rigidbody != null)
+            {
+                interactable = hit.rigidbody.GetComponent<IInteractable>();
+            }
+            // AI: Mirrored props keep the interaction on the parent of their collision box.
+            if (interactable == null && hit.collider is BoxCollider box && box.transform.parent)
+            {
+                interactable = box.transform.parent.GetComponent<IInteractable>();
+            }
+            // AI: Only the endpoint proximity check can grant ladder access.
+            if (interactable != null && interactable is not Ladder)
             {
                 if (interactable != _currentFocus)
                 {
@@ -58,13 +114,7 @@ public class PlayerInteractor : MonoBehaviour
                         crosshairImage.color = defaultColor;
                     }
 
-                    if (helpTextUI != null)
-                    {
-                        helpTextUI.gameObject.SetActive(true);
-                        helpTextUI.text = interactable.HoverText;
-                    }
-
-                    FocusedObject = hit.collider.gameObject;
+                    FocusedObject = interactable is Component owner ? owner.gameObject : hit.collider.gameObject;
                 }
             }
             else
@@ -102,6 +152,7 @@ public class PlayerInteractor : MonoBehaviour
         }
 
         _playerEntity = playerEntity;
+        _interactionMask = ~LayerMask.GetMask("Player", "ZoneBoxLayer");
 
         InputManager.Instance.RegisterInputHandler(InputState.Gameplay, this.ProcessInput);
     }
@@ -114,12 +165,6 @@ public class PlayerInteractor : MonoBehaviour
             _currentFocus = null;
         }
 
-        if (helpTextUI != null)
-        {
-            helpTextUI.text = "";
-            helpTextUI.gameObject.SetActive(false);
-        }
-
         if (crosshairImage != null)
         {
             crosshairImage.color = defaultColor;
@@ -127,13 +172,82 @@ public class PlayerInteractor : MonoBehaviour
         FocusedObject = null;
     }
 
-    private void Update()
+    private void LateUpdate()
     {
-        checkInteractions();
+        if (_movement != null && _movement.Climber.Attached)
+        {
+            ClearFocus();
+            if (InputManager.Instance.CurrentState == InputState.Gameplay)
+            {
+                _panel?.Update(null, null, _pistolPose?.LadderHint);
+            }
+            else
+            {
+                _panel?.Hide();
+            }
+            return;
+        }
+        if (ActiveControl == null)
+        {
+            var ladder = _movement?.AccessibleLadder();
+            if (ladder != null && InputManager.Instance.CurrentState == InputState.Gameplay)
+            {
+                if (!ReferenceEquals(_currentFocus, ladder))
+                {
+                    ClearFocus();
+                    _currentFocus = ladder;
+                    FocusedObject = ladder.gameObject;
+                }
+            }
+            else
+            {
+                checkInteractions();
+            }
+        }
+
+        if (InputManager.Instance.CurrentState != InputState.Gameplay)
+        {
+            _panel?.Hide();
+            return;
+        }
+
+        _panel?.Update(ActiveControl ?? _currentFocus, ActiveControl as TruckEntity);
+    }
+
+    private void OnDisable()
+    {
+        _panel?.Hide();
     }
 
     void ProcessInput()
     {
+        if (ActiveControl != null)
+        {
+            if (Input.GetKeyDown(KeyCode.Q))
+            {
+                ActiveControl.Interact(Player);
+            }
+            else
+            {
+                ActiveControl.ProcessControlInput();
+            }
+            return;
+        }
+
+        if (_movement != null && _movement.Climber.Attached)
+        {
+            if (_movement.Climber.Holding && Input.GetAxisRaw("Vertical") == 0f && !Input.GetButtonDown("Jump"))
+            {
+                ProcessLadderItems();
+            }
+            return;
+        }
+        if (_currentFocus is Ladder ladder && Input.GetKeyDown(KeyCode.Q))
+        {
+            ladder.Interact(Player);
+            return;
+        }
+
         // pick an item up and equip it
         if (Input.GetKeyDown(KeyCode.R))
         {
@@ -177,7 +291,7 @@ public class PlayerInteractor : MonoBehaviour
                 var itemEntity = FocusedObject!.GetComponent<ItemEntity>();
                 if (itemEntity == null)
                 {
-                    throw new System.Exception("PlayerInteractor: FocusedObject does not have an ItemEntity component.");
+                    return;
                 }
 
                 _playerEntity!.AddItemToInventory(itemEntity);
@@ -195,61 +309,69 @@ public class PlayerInteractor : MonoBehaviour
             _currentFocus!.Interact();
         }
 
-        // mouse interaction
-        if (Input.GetMouseButtonDown(0))
+        if (_playerEntity!.EquippedItem is Pistol1Entity pistol && _pistolPose != null)
         {
-            _playerEntity!.Attack();
+            if (Input.GetKeyDown(KeyCode.G))
+            {
+                _playerEntity.ThrowEquippedItem();
+            }
+            else if (Input.GetKeyDown(KeyCode.T))
+            {
+                _pistolPose.RequestReload(pistol);
+            }
+            else if (Input.GetMouseButtonDown(0) && InputManager.Instance.CanAttack)
+            {
+                _pistolPose.RequestShot(pistol);
+            }
         }
-        
-        if (Input.GetMouseButtonDown(1))
+        else
         {
-            _playerEntity!.ThrowEquippedItem();
+            if (Input.GetMouseButtonDown(0) && InputManager.Instance.CanAttack)
+            {
+                _playerEntity.Attack();
+            }
+            if (Input.GetMouseButtonDown(1))
+            {
+                _playerEntity.ThrowEquippedItem();
+            }
         }
 
         CheckInventorySlots();
     }
 
+    private void ProcessLadderItems()
+    {
+        CheckInventorySlots();
+        bool use = Input.GetMouseButtonDown(0) && InputManager.Instance.CanAttack;
+        if (Player.EquippedItem is FlashlightEntity light)
+        {
+            if (use || Input.GetKeyDown(KeyCode.E) || Input.GetMouseButtonDown(2))
+            {
+                light.PrimaryAction();
+            }
+        }
+        else if (Player.EquippedItem is Pistol1Entity pistol && use)
+        {
+            _pistolPose?.RequestShot(pistol);
+        }
+    }
+
     private void CheckInventorySlots()
     {
-        if (Input.GetKeyDown(KeyCode.Alpha1))
+        for (int slot = 0; slot < 10; slot++)
         {
-            _playerEntity!.ToggleEquippedItem(0);
-        }
-        else if (Input.GetKeyDown(KeyCode.Alpha2))
-        {
-            _playerEntity!.ToggleEquippedItem(1);
-        }
-        else if (Input.GetKeyDown(KeyCode.Alpha3))
-        {
-            _playerEntity!.ToggleEquippedItem(2);
-        }
-        else if (Input.GetKeyDown(KeyCode.Alpha4))
-        {
-            _playerEntity!.ToggleEquippedItem(3);
-        }
-        else if (Input.GetKeyDown(KeyCode.Alpha5))
-        {
-            _playerEntity!.ToggleEquippedItem(4);
-        }
-        else if (Input.GetKeyDown(KeyCode.Alpha6))
-        {
-            _playerEntity!.ToggleEquippedItem(5);
-        }
-        else if (Input.GetKeyDown(KeyCode.Alpha7))
-        {
-            _playerEntity!.ToggleEquippedItem(6);
-        }
-        else if (Input.GetKeyDown(KeyCode.Alpha8))
-        {
-            _playerEntity!.ToggleEquippedItem(7);
-        }
-        else if (Input.GetKeyDown(KeyCode.Alpha9))
-        {
-            _playerEntity!.ToggleEquippedItem(8);
-        }
-        else if (Input.GetKeyDown(KeyCode.Alpha0))
-        {
-            _playerEntity!.ToggleEquippedItem(9);
+            KeyCode key = slot == 9 ? KeyCode.Alpha0 : KeyCode.Alpha1 + slot;
+            if (!Input.GetKeyDown(key))
+            {
+                continue;
+            }
+
+            if ((_movement != null && _movement.Climber.Attached) ||
+                _pistolPose == null || !_pistolPose.TryHolster(slot))
+            {
+                _playerEntity!.ToggleEquippedItem(slot);
+            }
+            return;
         }
     }
 }

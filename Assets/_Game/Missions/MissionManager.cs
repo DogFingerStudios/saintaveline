@@ -17,6 +17,7 @@ public class MissionManager : MonoBehaviour
     [SerializeField] private TextMeshProUGUI TaskTimerText = null!;
 
     Mission? CurrentMission;
+    public IReadOnlyList<Task>? MapTasks => CurrentMission?.Tasks;
     RunOnce _init = null!;
 
     public event Action<Mission> OnMissionStarted = null!;

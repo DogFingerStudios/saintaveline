@@ -119,6 +119,13 @@ public abstract class FriendlyNPC : BaseNPC, IInteractable
     [ItemAction("view_inventory")]
     protected virtual void onViewInventory()
     {
+        // AI: Capture the restored gameplay cursor and crosshair after the interaction menu closes.
+        InteractionManager.Instance.OnLateInteractionAction += OpenInventory;
+    }
+
+    private void OpenInventory()
+    {
+        InteractionManager.Instance.OnLateInteractionAction -= OpenInventory;
         InventoryUI.Instance.ShowInventory(this);
     }
 

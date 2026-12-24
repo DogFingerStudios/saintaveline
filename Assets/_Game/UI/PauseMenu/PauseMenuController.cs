@@ -14,6 +14,7 @@ public class PauseMenuController : MonoBehaviour
     // AI: Cached UI
     private UIDocument _uiDocument;
     private VisualElement _root;
+    private VisualElement _settingsOverlay;
     private Button _btnMainMenu;
     private Button _btnSettings;
     private Button _btnExit;
@@ -119,6 +120,8 @@ public class PauseMenuController : MonoBehaviour
 
         InputManager.Instance.SetInputState(InputState.Gameplay);
 
+        _settingsOverlay?.RemoveFromHierarchy();
+        _settingsOverlay = null;
         _isPaused = false;
 
         // AI: Restore time and physics step
@@ -163,8 +166,19 @@ public class PauseMenuController : MonoBehaviour
 
     private void OnSettingsClicked()
     {
-        // AI: Placeholder — wire your settings panel or scene later
-        Debug.Log("AI: Settings clicked (no-op for now).");
+        if (!_isPaused || _settingsOverlay != null)
+        {
+            return;
+        }
+
+        _settingsOverlay = new VisualElement();
+        _settingsOverlay.style.position = Position.Absolute;
+        _settingsOverlay.style.left = _settingsOverlay.style.right = 0;
+        _settingsOverlay.style.top = _settingsOverlay.style.bottom = 0;
+        _uiDocument.rootVisualElement.Add(_settingsOverlay);
+        new SettingsDialog(_settingsOverlay, null, ResumeGame, inGame: true);
+        SetMenuVisible(false);
+        _settingsOverlay.Q<Button>()?.Focus();
     }
 
     private void OnExitClicked()
