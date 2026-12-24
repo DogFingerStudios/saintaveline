@@ -15,6 +15,7 @@ public sealed class Ladder : MonoBehaviour, IInteractable
 
     private static readonly List<Ladder> _active = new();
     private bool _descending;
+    internal LadderClimber Occupant { get; set; }
 
     public Vector3 Bottom => _bottom.position;
     public Vector3 Top => _top.position;
@@ -47,6 +48,7 @@ public sealed class Ladder : MonoBehaviour, IInteractable
 
     private void OnDisable()
     {
+        Occupant?.Release();
         _active.Remove(this);
     }
 
@@ -65,7 +67,7 @@ public sealed class Ladder : MonoBehaviour, IInteractable
     {
         foreach (var ladder in _active)
         {
-            if (ladder.CanMount(feet, out bool above))
+            if (ladder.Occupant == null && ladder.CanMount(feet, out bool above))
             {
                 ladder._descending = above;
                 return ladder;

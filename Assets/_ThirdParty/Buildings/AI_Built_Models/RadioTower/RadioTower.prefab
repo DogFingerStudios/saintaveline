@@ -41,6 +41,7 @@ GameObject:
   - component: {fileID: 10068}
   - component: {fileID: 10075}
   - component: {fileID: 90100}
+  - component: {fileID: 90101}
   m_Layer: 0
   m_Name: Mast
   m_TagString: LadderFrame
@@ -1556,6 +1557,20 @@ Transform:
   m_CorrespondingSourceObject: {fileID: 10001, guid: ce92758040f18baa95a629d1770a0fec, type: 3}
   m_PrefabInstance: {fileID: 90001}
   m_PrefabAsset: {fileID: 0}
+--- !u!114 &90101
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 10067}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d9a38757438a4868a354d75a8ba7e88e, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+  _baseSize: {x: 5, y: 5}
+  _deckSize: {x: 3.6, y: 2.85}
 --- !u!114 &90100
 MonoBehaviour:
   m_ObjectHideFlags: 0

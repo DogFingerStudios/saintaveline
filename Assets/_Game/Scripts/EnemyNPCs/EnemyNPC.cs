@@ -35,7 +35,7 @@ public class EnemyNPC : BaseNPC
     {
         base.HandleSound(stim);
 
-        if (stim.Kind == StimulusKind.Gunshot)
+        if (!IsClimbing && stim.Kind == StimulusKind.Gunshot)
         {
             this.stateMachine.CurrentState?.HandleSound(stim);
         }

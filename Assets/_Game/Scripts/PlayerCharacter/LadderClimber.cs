@@ -1,6 +1,6 @@
 using UnityEngine;
 
-// AI: Movement is driven by signed travel input so a future NPC can use the same transitions.
+// AI: Movement is driven by signed travel input so players and NPCs share the same transitions.
 public sealed class LadderClimber
 {
     private enum Phase
@@ -10,6 +10,7 @@ public sealed class LadderClimber
 
     private readonly CharacterController _controller;
     private readonly Transform _body;
+    private readonly float _baseOffset;
     private Phase _phase;
     private Vector3 _origin;
     private Quaternion _facing;
@@ -25,7 +26,7 @@ public sealed class LadderClimber
     public float Height { get; private set; }
     public float Weight { get; private set; }
     public float Lip { get; private set; }
-    public Vector3 Feet => _body.position + Vector3.up * (_controller.center.y - _controller.height * 0.5f);
+    public Vector3 Feet => _body.position + Vector3.up * (_controller == null ? -_baseOffset : _controller.center.y - _controller.height * 0.5f);
     private float UpperStop => Rail.Height - 0.9f;
     private Vector3 OnRail => Rail.Bottom + Vector3.up * Height;
 
@@ -35,16 +36,29 @@ public sealed class LadderClimber
         _body = controller.transform;
     }
 
+    public LadderClimber(Transform body, float baseOffset)
+    {
+        _body = body;
+        _baseOffset = baseOffset;
+    }
+
     public bool TryMount(Ladder ladder)
     {
+        return TryMountAt(ladder, Feet);
+    }
+
+    internal bool TryMountAt(Ladder ladder, Vector3 landing)
+    {
         if (Attached || !ladder || !ladder.isActiveAndEnabled || Time.time < _cooldown ||
-            !_controller.isGrounded || !ladder.CanMount(Feet, out _fromDeck))
+            ladder.Occupant != null || (_controller != null && !_controller.isGrounded) ||
+            !ladder.CanMount(landing, out _fromDeck))
         {
             return false;
         }
 
         _moving = false;
         Rail = ladder;
+        Rail.Occupant = this;
         Height = _fromDeck ? UpperStop : Rail.Spacing;
         _origin = Feet;
         _facing = _body.rotation;
@@ -57,6 +71,10 @@ public sealed class LadderClimber
 
     public void Release()
     {
+        if (Rail && Rail.Occupant == this)
+        {
+            Rail.Occupant = null;
+        }
         Rail = null;
         Weight = 0f;
         _cooldown = Time.time + 0.35f;
@@ -64,6 +82,11 @@ public sealed class LadderClimber
 
     private bool MoveTo(Vector3 feet)
     {
+        if (_controller == null)
+        {
+            _body.position = feet + Vector3.up * _baseOffset;
+            return true;
+        }
         _controller.Move(feet - Feet);
         return (feet - Feet).sqrMagnitude < 0.08f * 0.08f;
     }

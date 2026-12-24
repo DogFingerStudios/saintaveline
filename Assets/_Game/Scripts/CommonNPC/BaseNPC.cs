@@ -103,8 +103,12 @@ public class BaseNPC : CharacterEntity, IHearingSensor
         return Health;
     }
 
+    private NPCLadderTraversal? _traversal;
+    public bool IsClimbing => _traversal?.Busy == true;
+
     private void onDeath()
     {
+        _traversal?.Cancel();
         this.setState(new NPCDeathState(this));
     }
 
@@ -135,6 +139,10 @@ public class BaseNPC : CharacterEntity, IHearingSensor
     {
         _animator = GetComponent<Animator>();
         _audioSource = GetComponent<AudioSource>();
+        if (TryGetComponent<UnityEngine.AI.NavMeshAgent>(out var agent))
+        {
+            _traversal = new NPCLadderTraversal(this, agent);
+        }
     }
 
     public void Panic()
@@ -163,7 +171,16 @@ public class BaseNPC : CharacterEntity, IHearingSensor
     {
         _entityProfile.MentalState.Tick();
         if (stateMachine == null) return;
+        if (IsAlive && _traversal?.Tick() == true)
+        {
+            return;
+        }
         stateMachine.Update();
+    }
+
+    private void LateUpdate()
+    {
+        _traversal?.ApplyPose();
     }
 
     private void OnEnable()
@@ -174,6 +191,7 @@ public class BaseNPC : CharacterEntity, IHearingSensor
 
     private void OnDisable()
     {
+        _traversal?.Disable();
         StimulusBus.OnSoundEmitted -= HandleSound;
         StimulusBus.Unregister(this);
     }
