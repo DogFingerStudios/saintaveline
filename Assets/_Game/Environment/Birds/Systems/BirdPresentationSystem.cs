@@ -1,81 +1,57 @@
+using System.Collections.Generic;
 using Unity.Entities;
 using Unity.Transforms;
-using UnityEngine;
 
 namespace SaintAveline.Birds
 {
     [UpdateInGroup(typeof(PresentationSystemGroup))]
     public partial class BirdPresentationSystem : SystemBase
     {
-        private readonly BirdVisualPool _pool = new BirdVisualPool();
-        private int _reportedCount = -1;
+        private readonly Dictionary<Entity, BirdVisualPool> _pools = new Dictionary<Entity, BirdVisualPool>();
+        private readonly List<Entity> _removed = new List<Entity>();
 
         protected override void OnUpdate()
         {
-            if (!SystemAPI.TryGetSingleton<BirdSpawner>(out var settings))
+            foreach (var (settings, owner) in SystemAPI.Query<RefRO<BirdSpawner>>().WithEntityAccess())
             {
-                _pool.Clear();
-                _reportedCount = -1;
-                return;
-            }
-
-            GameObject prefab = settings.Visual.Value;
-            if (!prefab)
-            {
-                _pool.Clear();
-                if (_reportedCount != -2)
+                if (!_pools.TryGetValue(owner, out var pool))
                 {
-                    Debug.LogError("[Birds] Spawner loaded without a visual prefab. Check the Birds SubScene.");
-                    _reportedCount = -2;
+                    pool = new BirdVisualPool();
+                    _pools.Add(owner, pool);
                 }
-                return;
+                pool.Prepare(settings.ValueRO);
             }
 
-            _pool.Resize(prefab, settings.Count);
-            int count = 0;
             foreach (var (bird, pose) in SystemAPI.Query<RefRO<Bird>, RefRO<LocalTransform>>())
             {
-                _pool[bird.ValueRO.Slot].SetPositionAndRotation(pose.ValueRO.Position, pose.ValueRO.Rotation);
-                count++;
-            }
-
-            ReportPopulation(settings, count, prefab);
-        }
-
-        [System.Diagnostics.Conditional("UNITY_EDITOR")]
-        private void ReportPopulation(BirdSpawner settings, int count, GameObject prefab)
-        {
-            if (_reportedCount == count)
-            {
-                return;
-            }
-
-            _reportedCount = count;
-            int active = 0;
-            for (int i = 0; i < settings.Count; i++)
-            {
-                var renderer = _pool[i].GetComponentInChildren<SkinnedMeshRenderer>();
-                if (renderer && renderer.enabled && renderer.sharedMesh && renderer.sharedMaterial)
+                if (_pools.TryGetValue(bird.ValueRO.Flock, out var pool))
                 {
-                    active++;
+                    pool.Apply(bird.ValueRO.Slot, pose.ValueRO);
                 }
             }
 
-            string report = $"[Birds] {count}/{settings.Count} entities, {active} active renderers at {settings.Center}.";
-            if (active != settings.Count || count != settings.Count)
+            _removed.Clear();
+            foreach (var entry in _pools)
             {
-                Debug.LogWarning(report, prefab);
+                if (!entry.Value.Present(SystemAPI.Time.DeltaTime))
+                {
+                    entry.Value.Clear();
+                    _removed.Add(entry.Key);
+                }
             }
-            else
+            foreach (Entity owner in _removed)
             {
-                Debug.Log(report, settings.Count > 0 ? _pool[0].parent.gameObject : prefab);
+                _pools.Remove(owner);
             }
-
         }
 
         protected override void OnDestroy()
         {
-            _pool.Clear();
+            foreach (var pool in _pools.Values)
+            {
+                pool.Clear();
+            }
+            _pools.Clear();
         }
     }
 }
