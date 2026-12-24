@@ -24,6 +24,17 @@ MonoBehaviour:
     DescentSpeed: 2.3
     GlidesPerMinute: 3
     GlideDuration: {x: 0.5, y: 0.9}
+  _flocking:
+    NeighborRadius: 7
+    PersonalSpace: 0.85
+    Separation: 3
+    Alignment: 1.35
+    Cohesion: 1.2
+    PreferredFlockSize: 12
+    SolitaryChance: 0.1
+    OtherSpeciesAffinity: 0.2
+    Clearance: 0.3
+    LookAhead: 1.3
   _animationSpeed: 1.12
   _calls:
   - {fileID: 8300000, guid: fce07fb9ee1c4e8469eb3dd0106a9214, type: 3}

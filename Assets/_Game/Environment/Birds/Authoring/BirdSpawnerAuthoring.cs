@@ -13,6 +13,10 @@ namespace SaintAveline.Birds
         [SerializeField, Min(1)] private float _radius = 50;
         [SerializeField, Min(1)] private int _seed = 7319;
 
+        // AI: Exclude Water, UI, MinimapLayer and ZoneBoxLayer using the project layer indices.
+        [SerializeField, Tooltip("Solid layers checked by flight probes. Triggers are ignored.")]
+        private LayerMask _obstacles = Physics.DefaultRaycastLayers & ~((1 << 4) | (1 << 5) | (1 << 9) | (1 << 10));
+
         private sealed class SpawnerBaker : Baker<BirdSpawnerAuthoring>
         {
             public override void Bake(BirdSpawnerAuthoring authoring)
@@ -25,7 +29,9 @@ namespace SaintAveline.Birds
                     return;
                 }
 
-                AddComponent(GetEntity(TransformUsageFlags.None), new BirdSpawner
+                Entity owner = GetEntity(TransformUsageFlags.None);
+                AddComponent<FlockGuide>(owner);
+                AddComponent(owner, new BirdSpawner
                 {
                     Prefab = GetEntity(authoring._entityPrefab.gameObject, TransformUsageFlags.Dynamic),
                     Species = species,
@@ -34,6 +40,8 @@ namespace SaintAveline.Birds
                     Radius = math.max(1, authoring._radius),
                     Altitude = species.Altitude,
                     Flight = species.Flight,
+                    Flocking = species.Flocking,
+                    Obstacles = authoring._obstacles,
                     Speed = species.Speed,
                     Seed = (uint)math.max(1, authoring._seed)
                 });

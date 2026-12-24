@@ -13,13 +13,15 @@ namespace SaintAveline.Birds
         public float2 Altitude;
         public float2 Speed;
         public BirdFlightSettings Flight;
+        public BirdFlockingSettings Flocking;
+        public int Obstacles;
         public uint Seed;
 
         public bool Matches(in BirdSpawner other)
         {
             return Prefab == other.Prefab && Species.Equals(other.Species) &&
                 Count == other.Count && Seed == other.Seed && Radius == other.Radius &&
-                Flight.Equals(other.Flight) &&
+                Flight.Equals(other.Flight) && Flocking.Equals(other.Flocking) && Obstacles == other.Obstacles &&
                 Center.Equals(other.Center) && Altitude.Equals(other.Altitude) && Speed.Equals(other.Speed);
         }
     }

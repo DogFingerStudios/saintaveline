@@ -11,7 +11,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 5d8c0310a0b2e47b6916130df112318d, type: 3}
   m_Name: Crow
-  m_EditorClassIdentifier:
+  m_EditorClassIdentifier: 
   _visualPrefab: {fileID: 100002, guid: 88978cf7ea574c0ea8a4677c170f7f88, type: 3}
   _altitude: {x: 10, y: 22}
   _speed: {x: 5, y: 9}
@@ -24,6 +24,17 @@ MonoBehaviour:
     DescentSpeed: 3
     GlidesPerMinute: 10
     GlideDuration: {x: 1.6, y: 3.6}
+  _flocking:
+    NeighborRadius: 12
+    PersonalSpace: 1.8
+    Separation: 3.4
+    Alignment: 1.25
+    Cohesion: 3.43
+    PreferredFlockSize: 9
+    SolitaryChance: 0.18
+    OtherSpeciesAffinity: -0.15
+    Clearance: 0.65
+    LookAhead: 1.7
   _animationSpeed: 0.68
   _calls:
   - {fileID: 8300000, guid: e2622b95524aab94b9a0448a1a4c6fc8, type: 3}

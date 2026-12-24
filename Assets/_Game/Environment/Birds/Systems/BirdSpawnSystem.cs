@@ -72,10 +72,28 @@ namespace SaintAveline.Birds
             using var birds = new NativeArray<Entity>(settings.Count, Allocator.Temp);
             manager.Instantiate(settings.Prefab, birds);
             var random = new Random(settings.Seed);
+            int obstructed = 0;
             for (int i = 0; i < birds.Length; i++)
             {
                 manager.SetComponentData(birds[i], new Bird { Flock = owner, Slot = i });
-                manager.SetComponentData(birds[i], BirdVelocity.Create(settings, random.NextUInt(1, uint.MaxValue)));
+                var flight = BirdVelocity.Create(settings, random.NextUInt(1, uint.MaxValue));
+                // AI: A sphere cast cannot report a surface that already overlaps its origin.
+                int retries = 12;
+                while (UnityEngine.Physics.CheckSphere(settings.Center + flight.Offset, settings.Flocking.Clearance,
+                    settings.Obstacles, UnityEngine.QueryTriggerInteraction.Ignore))
+                {
+                    if (retries-- == 0)
+                    {
+                        obstructed++;
+                        break;
+                    }
+                    flight = BirdVelocity.Create(settings, random.NextUInt(1, uint.MaxValue));
+                }
+                manager.SetComponentData(birds[i], flight);
+            }
+            if (obstructed > 0)
+            {
+                UnityEngine.Debug.LogWarning($"[Birds] No clear spawn found for {obstructed} birds near {settings.Center}. Adjust the spawner or altitude range.");
             }
         }
     }
