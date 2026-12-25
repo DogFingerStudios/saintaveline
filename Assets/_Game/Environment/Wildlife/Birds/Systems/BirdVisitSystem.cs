@@ -1,0 +1,75 @@
+using SaintAveline.Wildlife;
+using Unity.Entities;
+using Unity.Transforms;
+
+namespace SaintAveline.Birds
+{
+    [UpdateBefore(typeof(BirdDecisionSystem))]
+    public partial class BirdVisitSystem : ActivitySystem
+    {
+        protected override void OnUpdate()
+        {
+            float dt = SystemAPI.Time.DeltaTime;
+            if (dt <= 0)
+            {
+                return;
+            }
+
+            var areas = SystemAPI.GetComponentLookup<BirdSpawner>(true);
+            foreach (var (bird, visit, pose, flight, intent, entity) in SystemAPI.Query<RefRO<Animal>, RefRW<BirdVisit>,
+                RefRW<LocalTransform>, RefRW<BirdVelocity>, RefRW<BirdIntent>>().WithAll<BirdDeparture>().WithEntityAccess())
+            {
+                if (visit.ValueRW.Depart(dt, ref pose.ValueRW))
+                {
+                    BirdSpawner area = areas[bird.ValueRO.Population];
+                    visit.ValueRW.Pose = BirdPose.Fly;
+                    flight.ValueRW.Resume(area, pose.ValueRO.Position, pose.ValueRO.Rotation);
+                    intent.ValueRW.Complete(area.Visits);
+                    Transition<BirdDeparture, BirdSteering>(entity);
+                }
+            }
+
+            foreach (var (bird, visit, pose, intent, entity) in SystemAPI.Query<RefRO<Animal>, RefRW<BirdVisit>,
+                RefRW<LocalTransform>, RefRW<BirdIntent>>().WithAll<BirdHopping>().WithEntityAccess())
+            {
+                bool finished = intent.ValueRW.State.Advance(dt);
+                visit.ValueRW.Hop(intent.ValueRO.State.Elapsed, ref pose.ValueRW);
+                if (finished && visit.ValueRO.Pose != BirdPose.Hop)
+                {
+                    visit.ValueRW.Launch(areas[bird.ValueRO.Population], pose.ValueRO);
+                    Transition<BirdHopping, BirdDeparture>(entity);
+                }
+            }
+
+            foreach (var (bird, visit, pose, intent, entity) in SystemAPI.Query<RefRO<Animal>, RefRW<BirdVisit>,
+                RefRO<LocalTransform>, RefRW<BirdIntent>>().WithAll<BirdPerched>().WithEntityAccess())
+            {
+                bool finished = intent.ValueRW.State.Advance(dt);
+                visit.ValueRW.Pose = intent.ValueRO.State.Current.PoseAt(intent.ValueRO.State.Elapsed);
+                if (finished)
+                {
+                    visit.ValueRW.Launch(areas[bird.ValueRO.Population], pose.ValueRO);
+                    Transition<BirdPerched, BirdDeparture>(entity);
+                }
+            }
+
+            foreach (var (bird, visit, pose, intent, entity) in SystemAPI.Query<RefRO<Animal>, RefRW<BirdVisit>,
+                RefRW<LocalTransform>, RefRW<BirdIntent>>().WithAll<BirdApproach>().WithEntityAccess())
+            {
+                if (visit.ValueRW.Approach(dt, ref pose.ValueRW))
+                {
+                    intent.ValueRW.Arrive(areas[bird.ValueRO.Population].Visits);
+                    visit.ValueRW.Pose = intent.ValueRO.State.Current.Pose;
+                    if (intent.ValueRO.State.Current.Hops)
+                    {
+                        Transition<BirdApproach, BirdHopping>(entity);
+                    }
+                    else
+                    {
+                        Transition<BirdApproach, BirdPerched>(entity);
+                    }
+                }
+            }
+        }
+    }
+}

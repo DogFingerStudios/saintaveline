@@ -1,0 +1,35 @@
+using UnityEngine;
+
+namespace SaintAveline.Wildlife
+{
+    public abstract class AnimalSpecies : ScriptableObject
+    {
+        [SerializeField, Range(0.1f, 2f)] private float _animationSpeed = 1;
+        [SerializeField] private AudioClip[] _calls;
+        [SerializeField, Range(0, 1)] private float _volume = 0.25f;
+        [SerializeField, Tooltip("Base interval in seconds for one animal. Larger groups call more often.")]
+        private Vector2 _callInterval = new Vector2(8, 20);
+        [SerializeField, Range(0, 1), Tooltip("Chance of a quick response within a group of calls.")]
+        private float _replyChance = 0.35f;
+        [SerializeField, Min(1)] private float _audibleRange = 65;
+
+        public float AnimationSpeed => _animationSpeed;
+        public float Volume => _volume;
+        public float ReplyChance => _replyChance;
+        public float AudibleRange => _audibleRange;
+        public bool HasCalls => _volume > 0 && _calls != null && _calls.Length > 0;
+
+        public AudioClip PickCall(ref Unity.Mathematics.Random random)
+        {
+            return _calls[random.NextInt(_calls.Length)];
+        }
+
+        public Vector2 CallInterval => _callInterval;
+
+        protected virtual void OnValidate()
+        {
+            _callInterval.x = Mathf.Max(1, _callInterval.x);
+            _callInterval.y = Mathf.Max(_callInterval.x, _callInterval.y);
+        }
+    }
+}

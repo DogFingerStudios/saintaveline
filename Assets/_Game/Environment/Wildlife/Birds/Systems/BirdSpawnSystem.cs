@@ -1,0 +1,66 @@
+using SaintAveline.Wildlife;
+using Unity.Collections;
+using Unity.Entities;
+using Unity.Mathematics;
+using Unity.Transforms;
+
+namespace SaintAveline.Birds
+{
+    [UpdateBefore(typeof(BirdVisitSystem))]
+    public partial class BirdSpawnSystem : PopulationSystem<BirdSpawner>
+    {
+        protected override void CollectPopulations()
+        {
+            foreach (var (settings, owner) in SystemAPI.Query<RefRO<BirdSpawner>>().WithEntityAccess())
+            {
+                Track(owner, settings.ValueRO);
+            }
+        }
+
+        protected override void Initialize(Entity owner, in BirdSpawner settings, NativeArray<Entity> birds)
+        {
+            EntityManager manager = EntityManager;
+            if (settings.Obstacles != 0)
+            {
+                manager.AddComponent<BirdProbe>(birds);
+            }
+            var random = new Random(settings.Seed);
+            int obstructed = 0;
+            for (int i = 0; i < birds.Length; i++)
+            {
+                var flight = BirdVelocity.Create(settings, random.NextUInt(1, uint.MaxValue));
+                // AI: A sphere cast cannot report a surface that already overlaps its origin.
+                int retries = 12;
+                while (settings.Obstacles != 0 && UnityEngine.Physics.CheckSphere(settings.Center + flight.Offset, settings.Flocking.Clearance,
+                    settings.Obstacles, UnityEngine.QueryTriggerInteraction.Ignore))
+                {
+                    if (retries-- == 0)
+                    {
+                        obstructed++;
+                        break;
+                    }
+                    flight = BirdVelocity.Create(settings, random.NextUInt(1, uint.MaxValue));
+                }
+                manager.SetComponentData(birds[i], flight);
+                manager.SetComponentData(birds[i], LocalTransform.FromPositionRotation(settings.Center + flight.Offset, flight.Rotation));
+                manager.SetComponentData(birds[i], BirdIntent.Create(settings, i));
+                manager.SetComponentData(birds[i], new BirdVisit { Spacing = settings.Flocking.PersonalSpace });
+            }
+
+            if (settings.SpawnFlockMembers)
+            {
+                // AI: Keep formation choices independent of flight destinations and spawn retries.
+                var formation = Random.CreateFromIndex(settings.Seed);
+                manager.AddComponent<FlockMember>(birds);
+                foreach (Entity bird in birds)
+                {
+                    manager.SetComponentData(bird, FlockMember.Create(settings, owner, bird, ref formation));
+                }
+            }
+            if (obstructed > 0)
+            {
+                UnityEngine.Debug.LogWarning($"[Wildlife] No clear spawn found for {obstructed} birds near {settings.Center}. Adjust the spawner or altitude range.");
+            }
+        }
+    }
+}
