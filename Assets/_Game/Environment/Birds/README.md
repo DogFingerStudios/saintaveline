@@ -1,6 +1,6 @@
 # Saint Aveline birds
 
-Phase 4 combines a shared flight path with local steering and obstacle avoidance. Each spawner controls one population. A shared [species asset](Species) defines how that species looks, flies and sounds. Birds change course before reaching each destination, slow down in sharp turns and bank into the turn. Landing and perching are planned for Phase 5.
+Each spawner controls one population. A shared [species asset](Species) defines how that species looks, flies and sounds. Birds change course before reaching each destination, slow down in sharp turns and bank into the turn.
 
 ## Change the birds at Pier 2
 
@@ -35,11 +35,30 @@ For ranges, **X** is the minimum and **Y** is the maximum.
 | Visual Prefab | Animated model with BirdVisual and a child Animator. The shared controller uses the Boolean parameter `flying` and the state `Base Layer.fly`. |
 | Altitude | Metres above the spawner, independent of ground height. Equal values give level flight. Each destination sets a new target height. |
 | Speed | Horizontal m/s. Each flight leg has a new target speed. Birds slow toward the minimum during sharp turns. Minimum 0.1. Try (2, 4) for slower sparrows. |
+| Movement Mode | **Flocking** (default) uses a shared route and neighbor steering. **Independent** gives every bird its own destinations and disables all bird-to-bird steering. |
+| Obstacle Avoidance | Enabled by default in either mode. Disable it to skip spawn clearance checks and flight probes. Birds can pass through terrain and buildings. |
 | Animation Speed | Animator playback multiplier. 1 uses the controller's normal speed. Adjust this to change wingbeats independently of travel speed. |
-| Calls | Audio clips selected at random. Each flock shares one 3D audio source positioned at a bird when a call starts. Empty the list to silence calls. |
+| Calls | Audio clips selected at random. Each active source follows a calling bird. Empty the list to silence calls. |
 | Volume | 0–1. Zero mutes the species. |
-| Call Interval | Seconds between call starts for the entire flock. Calls do not overlap within a flock. |
+| Call Interval | Base seconds between calls for one bird. Lower both values for more frequent calls at every population size. |
+| Reply Chance | Probability of a quick answer within a burst. Crow uses 0.8 and other profiles default to 0.35. |
 | Audible Range | Distance in metres at which linear attenuation reaches zero. |
+
+### Tune flock calls
+
+Select **Species → Crow**. Start with **Call Interval** (12, 26), **Volume** 0.36 and **Audible Range** 95 m. To hear more exchanges, raise **Reply Chance** toward 1. To hear calls farther away, increase **Audible Range**. Check the mix from the player's position.
+
+Each spawner reuses a pool of 3D sources. Both movement modes use the same audio rules. The table shows active call intervals for a base of (10, 25) seconds. The system scales each endpoint by the species setting and interpolates between population sizes.
+
+| Birds | Maximum simultaneous callers | Active interval (seconds) |
+| ---: | ---: | ---: |
+| 1 | 1 | 10–25 |
+| 10 | 3 | 3–8 |
+| 50 | 5 | 1–4 |
+| 100 | 8 | 0.5–2 |
+| 500 or more | 16 | 0.1–0.8 |
+
+Groups make 3–7 calls and add a pause of 1.5–4 seconds before the next burst. Replies favor the short end of the interval. Pitch and volume vary slightly. A busy caller finishes its clip before calling again. Idle sources stay available, so count playing sources when checking the limit.
 
 ### Flight controls
 
@@ -62,7 +81,7 @@ For gentler turns, increase Radius before lowering Turn Rate. To avoid extra tur
 
 ### Flocking and obstacle avoidance
 
-Expand **Flocking** on the species asset. Birds use nearby positions and velocities from the start of the simulation step. A 3D spatial grid limits searches to nearby cells. Each spawner forms a separate flock, even if two spawners use the same species.
+Expand **Flocking** on the species asset. **Clearance** and **Look Ahead** control obstacle avoidance in both modes. The remaining settings apply only in Flocking mode. Independent birds are excluded from the neighbor grid and can cross other birds. Birds use nearby positions and velocities from the start of the simulation step. A 3D spatial grid limits searches to nearby cells. Each spawner forms a separate flock, even if two spawners use the same species.
 
 | Control | Sparrow | Crow | Effect |
 | --- | ---: | ---: | --- |
@@ -79,11 +98,11 @@ Expand **Flocking** on the species asset. Birds use nearby positions and velocit
 
 ### How a flock turns
 
-Each spawner with at least two birds has one invisible guide. It uses the same flight rules as a bird with a smaller travel area and a moderate speed. Birds near the front respond first. Those behind turn later and adjust their speed to catch up. Each bird has a loose position within the group and still steers around neighbors and obstacles. Solitary birds choose their own route.
+In Flocking mode, a spawner with at least two birds uses one invisible guide unless all birds are set to fly solo. It uses the same flight rules as a bird with a smaller travel area and a moderate speed. Birds near the front respond first. Those behind turn later and adjust their speed to catch up. Each bird has a loose position within the group and still steers around neighbors and obstacles. Solitary birds choose their own route.
 
 For separate groups that cross paths, use two spawners with different seeds. For a loose flock, lower Cohesion or increase Solitary Chance. Setting both Alignment and Cohesion to zero removes the shared route influence while keeping collision avoidance available.
 
-Each bird probes forward and downward using batched physics queries. An urgent obstacle can interrupt a glide and increase the turn rate. The downward probe reaches three clearance radii below the bird's center, plus the probe radius. Leave enough room above terrain and around structures inside the flight area.
+With Obstacle Avoidance enabled, each bird probes forward and downward using batched physics queries. An urgent obstacle can interrupt a glide and increase the turn rate. The downward probe reaches three clearance radii below the bird's center, plus the probe radius. Leave enough room above terrain and around structures inside the flight area.
 
 Avoidance is steering, not a collision guarantee. Meshes without enabled colliders, excluded layers, narrow gaps, overlapping objects and dense flocks can still produce clipping. If the Console reports obstructed spawns, move the spawner or adjust its height limits. The system retries 12 times before retaining a blocked spawn to preserve Count.
 
@@ -93,31 +112,14 @@ Duplicate a spawner inside the Birds SubScene, rename it, move it and change its
 
 To make another species, use **Assets → Create → Saint Aveline → Birds → Species** or duplicate an existing profile. Assign a compatible visual prefab, set the flight ranges and add calls. New behaviors beyond the existing flight and call controls require additional systems.
 
-## Phase 4 Play Mode tests
+## Play Mode tests
 
-Record the original counts and settings. Use temporary copies of species profiles for tuning. Filter the Console for `[Birds]` and verify the entity and renderer counts. To follow a bird, select it under **Sparrow flock** or **Crow flock** and press **F** in Scene view.
+Use temporary profile copies. Keep the seed fixed when comparing settings. Filter the Console for `[Birds]` to check counts.
 
-1. **Flocking comparison.** Use 100 sparrows and zero crows. Allow a few seconds for the birds to gather. Watch the entire flock from the side for 30 seconds. Look for coordinated banking, with trailing birds turning later. Repeat with the same seed and set only Alignment and Cohesion to zero. The birds should now travel independently while maintaining separation.
-2. **Spacing.** Restore the sparrow settings. Increase Personal Space from 1 to 2 m. Watch close passes and check for wider gaps without repeated jitter.
-3. **Obstacles.** Place a temporary cube with a solid BoxCollider on the Default layer in the flight path. Watch for turns or climbs, then check that birds resume flight. Check low passes over terrain. Remove the cube.
-4. **Species interaction.** Use 100 sparrows and 20 crows. Overlap the flight areas and altitude ranges. Compare sparrow Other Species Affinity at −1 and +1. Sparrows should give crows more space at −1 and approach them more often at +1.
-5. **Performance.** With crows disabled, compare 100, 500 and 1,000 sparrows at the same radius and camera position. After spawning settles, record CPU frame time and GC Alloc in the Profiler. Check for stalls, job errors and physics warnings.
+1. **Movement modes.** Watch 100 sparrows for 30 seconds in Flocking, then Independent. Look for coordinated banking in Flocking and separate destinations in Independent. Both stay inside the flight area.
+2. **Obstacle avoidance.** Place a solid Default-layer cube across the flight path. Test both modes with avoidance on and off. Check for turns or climbs only when enabled. Run one flock of each type together with opposite avoidance settings.
+3. **Crow calls.** Compare 1, 10, 100 and 500 crows at the same listening distance. Listen for overlapping answers, moving calls and quiet gaps. Check the active source limits above in the Audio Profiler.
+4. **Species and muting.** Run crows and sparrows together. Move outside audible range, then return. Mute one profile, restore it, and change its spawner Count to zero. The other flock should continue calling.
+5. **Pooling and cleanup.** Cycle Count from 500 to 10 and back. Check source reuse, stable frame times and GC allocations after warmup. Disable the spawner and check that its flock root and audio disappear. Check the Console for Burst and job errors.
 
-Restore the original profiles, counts, positions and enabled states after testing.
-
-## Roadmap
-
-| Phase | Scope | Status |
-| --- | --- | --- |
-| 1 | ECS spawning, animated flight and visual pooling | Complete |
-| 2 | Species profiles and independent populations | Complete |
-| 3 | Independent destinations, banking, acceleration and gliding | Complete |
-| 4 | Flocking, spatial hashing and obstacle avoidance | Implemented, Play Mode validation pending |
-| 4.1 | Species movement modes and a separate obstacle avoidance toggle | Planned |
-| 5 | Landing, perching, hopping, feeding and resting | Planned |
-| 6 | Threat detection and gameplay reactions | Planned |
-| 7 | Habitats, weather and day/night activity | Planned |
-| 8 | Simulation detail, scheduling and rendering optimization | Planned |
-| 9 | Large-scale performance testing and tuning | Planned |
-
-Phase 4.1 will offer **Independent** (Phase 3) and **Flocking** (Phase 4). Either mode can use obstacle avoidance. Existing profiles should default to Flocking with avoidance enabled. Reserve Swarming for future insect work.
+Remove the test cube and restore the original profiles, counts, positions and enabled states after testing.

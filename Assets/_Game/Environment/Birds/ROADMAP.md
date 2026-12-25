@@ -1,0 +1,66 @@
+# Bird simulation roadmap
+
+- [x] **Phase 1** — ECS spawning, animated flight and visual pooling
+- [x] **Phase 2** — Species profiles and independent populations
+- [x] **Phase 3** — Independent destinations, banking, acceleration and gliding
+- [x] **Phase 4** — Flocking, spatial hashing and obstacle avoidance
+- [x] **Phase 4.1** — Species movement modes and a separate obstacle avoidance toggle
+- [x] **Phase 4.2** — Population-dependent spatial audio and species-specific calls
+- [ ] **Phase 5** — Takeoff, landing, perching, hopping, feeding, preening, resting and sleeping
+- [ ] **Phase 6** — Habitat registry, destination selection and travel between sites
+- [ ] **Phase 7.1** — Species schedules and integration with the island clock
+- [ ] **Phase 7.2** — Flock decisions, needs and individual activity timing
+- [ ] **Phase 7.3** — Daytime dispersal and evening regrouping
+- [ ] **Phase 7.4** — Sparrow and crow routines at Saint Aveline habitats
+- [ ] **Phase 7.5** — Schedule continuity, debugging and full-day tests
+- [ ] **Phase 8** — Threat detection, escape and safe return to scheduled activities
+- [ ] **Phase 9** — Weather, food availability and population ecology
+- [ ] **Phase 10** — Simulation LODs, scheduled updates for distant birds and rendering optimization
+- [ ] **Phase 11** — Large-scale performance testing and tuning
+
+## Phase 4 implementation notes
+
+**4.1 — Movement modes.** Species default to Flocking with obstacle avoidance enabled. Independent flight skips shared routes and neighbor steering. Either mode can use obstacle avoidance. Swarming remains reserved for future insect work.
+
+**4.2 — Flock audio.** Each population reuses up to 16 spatial voices. Call intervals and concurrency scale with population. Species control recordings, volume, range, timing and reply probability.
+
+Both phases are implemented. Unity Play Mode validation is pending. See the [management guide](README.md) for tuning and tests.
+
+## Planned features
+
+Phase 7 will adjust calls by activity. Sleeping birds stay quiet, resting birds call occasionally and crows become especially vocal as they gather before sunset. Phase 8 will add alarm calls during disturbances.
+
+### Prerequisites for daily routines
+
+Phase 5 makes individual actions available on demand. Phase 6 adds places to perform them. Use `BirdHabitatAuthoring` to register roosts, feeding grounds, resting sites and gathering areas. Record supported species, capacity, shelter and available activities. Give each population a home roost and select alternatives when a site fills up. Extend `FlockGuide` so a flock can leave its spawner radius, travel to another habitat and fly locally after arrival.
+
+### Phase 7 — Daily routines
+
+**7.1 — Schedule assets and clock.** Reference a reusable `BirdDailySchedule` asset from each `BirdSpecies`. Define activity windows relative to sunrise, sunset or daylight progress using the existing `GameClock`. Include habitat preferences and minimum stays. Vary start times by flock using a seeded offset of up to 10–20 game minutes. Keep each day's choices stable and preserve the order of activities across midnight.
+
+**7.2 — Decisions and needs.** The population defines the routine. Each flock chooses a suitable site and departs early enough to arrive within the activity window. Hunger, fatigue and travel time can change the plan. Individual birds stagger landing, feeding, bathing, preening and sleep. If the destination becomes unavailable, choose a suitable alternative or wait and retry.
+
+**7.3 — Split and regroup.** Separate population identity from temporary flock membership. Allow daytime groups to choose independent destinations and guides. Reunite groups at staging areas before roosting. Preserve individual identity, needs and home membership. Verify that a split and reunion neither duplicate nor lose birds.
+
+**7.4 — Species routines.** Author and tune the first two schedules using the examples below. Bind activities to suitable habitats on the island. Treat these times as design targets for a 06:00 sunrise and 18:00 sunset. Shift the windows with daylight.
+
+| Activity | Sparrows | Crows |
+| --- | --- | --- |
+| Wake | 05:40–06:00, sheltered shrubs and eaves | 05:30–06:00, calls in the forest canopy |
+| Morning feeding | 06:00–08:30, groups near Pier 2 and gardens | 06:00–09:00, disperse to the coast and streets |
+| Late morning | 08:30–11:00, drink, bathe and forage | 09:00–10:30, explore and scavenge downtown |
+| Midday rest | 11:00–13:30, preen in shaded cover | 10:30–14:00, perch on rooftops or in trees |
+| Afternoon | 13:30–16:00, dust bathe and forage | 14:00–15:30, investigate residential areas |
+| Evening feeding | 16:00–17:15, gardens and piers | 15:30–16:30, shoreline and streets |
+| Regroup | 17:15–17:40, short local flights | 16:30–17:45, gather on high perches and fly together over downtown during the final hour before sunset |
+| Return and settle | 17:40–18:10, hedges and building cavities | 17:45–18:30, travel to the communal forest roost and settle |
+| Sleep | 18:10 until the next wake window | 18:30 until the next wake window |
+
+**7.5 — Continuity and validation.** Show each flock's current activity, destination, decision reason and next transition in the Editor. Test starting at noon, crossing midnight, pausing, advancing time, changing daylight hours and reloading a save. Resolve the current activity after a time jump without replaying missed transitions. Verify morning dispersal, midday rest, evening feeding and overnight roost occupancy over several days.
+
+### Later schedule integration
+
+- **Phase 8.** Interrupt activities for gunfire, explosions and nearby threats. Regroup once safe and reassess the current time window.
+- **Phase 9.** Let rain, strong winds and depleted food sources change habitat selection, feeding times and roosting decisions.
+- **Phase 10.** Schedule distant flocks by their next decision or arrival time. Preserve their routine when switching simulation detail.
+- **Phase 11.** Profile simultaneous morning departures and evening reunions as well as quiet overnight periods.

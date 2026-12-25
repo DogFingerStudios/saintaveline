@@ -11,7 +11,7 @@ namespace SaintAveline.Birds
 
         public void Advance(BirdSpawner area, float dt)
         {
-            if (area.Count < 2 || area.Flocking.SolitaryChance >= 1)
+            if (!area.UsesFlocking || area.Count < 2 || area.Flocking.SolitaryChance >= 1)
             {
                 _initialized = false;
                 return;

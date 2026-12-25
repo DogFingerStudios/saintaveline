@@ -32,6 +32,10 @@ namespace SaintAveline.Birds
             float3 course = flight._destination - flight.Offset;
             flight._heading = math.atan2(course.x, course.z);
             flight._glideTimer = flight.NextGlide(area.Flight);
+            if (!area.UsesFlocking)
+            {
+                return flight;
+            }
             flight.Solitary = flight._random.NextFloat() < area.Flocking.SolitaryChance;
             // AI: Give each bird a loose region of the flock, leaving room for nearby birds.
             float spread = math.min(area.Radius * 0.4f, area.Flocking.PersonalSpace * math.pow(math.max(1, area.Count), 1f / 3f) * 1.25f);

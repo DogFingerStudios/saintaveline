@@ -41,7 +41,8 @@ namespace SaintAveline.Birds
                     Altitude = species.Altitude,
                     Flight = species.Flight,
                     Flocking = species.Flocking,
-                    Obstacles = authoring._obstacles,
+                    MovementMode = species.MovementMode,
+                    Obstacles = species.ObstacleAvoidance ? authoring._obstacles.value : 0,
                     Speed = species.Speed,
                     Seed = (uint)math.max(1, authoring._seed)
                 });

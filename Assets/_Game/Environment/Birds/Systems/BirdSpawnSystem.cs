@@ -71,6 +71,10 @@ namespace SaintAveline.Birds
             EntityManager manager = EntityManager;
             using var birds = new NativeArray<Entity>(settings.Count, Allocator.Temp);
             manager.Instantiate(settings.Prefab, birds);
+            if (settings.Obstacles != 0)
+            {
+                manager.AddComponent<BirdProbe>(birds);
+            }
             var random = new Random(settings.Seed);
             int obstructed = 0;
             for (int i = 0; i < birds.Length; i++)
@@ -79,7 +83,7 @@ namespace SaintAveline.Birds
                 var flight = BirdVelocity.Create(settings, random.NextUInt(1, uint.MaxValue));
                 // AI: A sphere cast cannot report a surface that already overlaps its origin.
                 int retries = 12;
-                while (UnityEngine.Physics.CheckSphere(settings.Center + flight.Offset, settings.Flocking.Clearance,
+                while (settings.Obstacles != 0 && UnityEngine.Physics.CheckSphere(settings.Center + flight.Offset, settings.Flocking.Clearance,
                     settings.Obstacles, UnityEngine.QueryTriggerInteraction.Ignore))
                 {
                     if (retries-- == 0)

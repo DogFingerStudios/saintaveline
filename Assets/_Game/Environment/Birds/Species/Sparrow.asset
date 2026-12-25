@@ -11,9 +11,9 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 5d8c0310a0b2e47b6916130df112318d, type: 3}
   m_Name: Sparrow
-  m_EditorClassIdentifier:
+  m_EditorClassIdentifier: 
   _visualPrefab: {fileID: 100002, guid: 91a2894f442b48d89962fb33c5ba0698, type: 3}
-  _altitude: {x: 5, y: 12}
+  _altitude: {x: 3, y: 55}
   _speed: {x: 3, y: 6}
   _flight:
     Acceleration: 3.5
@@ -24,6 +24,8 @@ MonoBehaviour:
     DescentSpeed: 2.5
     GlidesPerMinute: 5
     GlideDuration: {x: 0.6, y: 1.1}
+  _movementMode: 0
+  _obstacleAvoidance: 1
   _flocking:
     NeighborRadius: 9
     PersonalSpace: 1
@@ -41,4 +43,5 @@ MonoBehaviour:
   - {fileID: 8300000, guid: cdd2bf3db646249429213541df377729, type: 3}
   _volume: 0.22
   _callInterval: {x: 8, y: 18}
+  _replyChance: 0.35
   _audibleRange: 55
