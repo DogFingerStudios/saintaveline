@@ -13,6 +13,8 @@ namespace SaintAveline.Birds
         [SerializeField, Min(1)] private float _radius = 50;
         [SerializeField, Min(1)] private int _seed = 7319;
 
+        [SerializeField] private BirdVisitSettings _visits = BirdVisitSettings.Default;
+
         // AI: Exclude Water, UI, MinimapLayer and ZoneBoxLayer using the project layer indices.
         [SerializeField, Tooltip("Solid layers checked by flight probes. Triggers are ignored.")]
         private LayerMask _obstacles = Physics.DefaultRaycastLayers & ~((1 << 4) | (1 << 5) | (1 << 9) | (1 << 10));
@@ -29,6 +31,11 @@ namespace SaintAveline.Birds
                     return;
                 }
 
+                var visits = authoring._visits;
+                visits.FlightSeconds.x = math.max(1, visits.FlightSeconds.x);
+                visits.FlightSeconds.y = math.max(visits.FlightSeconds.x, visits.FlightSeconds.y);
+                visits.StaySeconds.x = math.max(2, visits.StaySeconds.x);
+                visits.StaySeconds.y = math.max(visits.StaySeconds.x, visits.StaySeconds.y);
                 Entity owner = GetEntity(TransformUsageFlags.None);
                 bool flocking = species.MovementMode == BirdMovementMode.Flocking;
                 if (flocking)
@@ -44,6 +51,7 @@ namespace SaintAveline.Birds
                     Radius = math.max(1, authoring._radius),
                     Altitude = species.Altitude,
                     Flight = species.Flight,
+                    Visits = visits,
                     Flocking = species.Flocking,
                     SpawnFlockMembers = flocking,
                     Obstacles = species.ObstacleAvoidance ? authoring._obstacles.value : 0,

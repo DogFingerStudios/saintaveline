@@ -2,10 +2,11 @@ using System.Collections.Generic;
 using Unity.Collections;
 using Unity.Entities;
 using Unity.Mathematics;
+using Unity.Transforms;
 
 namespace SaintAveline.Birds
 {
-    [UpdateBefore(typeof(BirdFlockingSystem))]
+    [UpdateBefore(typeof(BirdVisitSystem))]
     public partial class BirdSpawnSystem : SystemBase
     {
         private readonly Dictionary<Entity, BirdSpawner> _populations = new Dictionary<Entity, BirdSpawner>();
@@ -94,6 +95,8 @@ namespace SaintAveline.Birds
                     flight = BirdVelocity.Create(settings, random.NextUInt(1, uint.MaxValue));
                 }
                 manager.SetComponentData(birds[i], flight);
+                manager.SetComponentData(birds[i], LocalTransform.FromPositionRotation(settings.Center + flight.Offset, flight.Rotation));
+                manager.SetComponentData(birds[i], BirdVisit.Create(settings, i));
             }
 
             if (settings.SpawnFlockMembers)

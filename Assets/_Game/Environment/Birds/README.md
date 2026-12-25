@@ -11,7 +11,7 @@ Each spawner controls one population. A shared [species asset](Species) defines 
 
 | Spawner | Profile | Suggested test count | Radius | Height above center | Horizontal speed |
 | --- | --- | ---: | ---: | ---: | ---: |
-| Pier 2 Sparrows | [Sparrow](Species/Sparrow.asset) | 100 | 22 m | 5–12 m | 3–6 m/s |
+| Pier 2 Sparrows | [Sparrow](Species/Sparrow.asset) | 100 | 50 m | 3–55 m | 3–6 m/s |
 | Pier 2 Crows | [Crow](Species/Crow.asset) | 100 | 32 m | 10–22 m | 5–9 m/s |
 
 ## Spawner settings
@@ -26,13 +26,43 @@ Each spawner controls one population. A shared [species asset](Species) defines 
 | Seed | Positive integer for repeatable random choices. Neighbors and physics can change the resulting path. Use a different seed for each new flock to avoid synchronized movement. |
 | Obstacles | Layer mask for spawn checks and flight probes. Defaults to normal raycast layers except Water, UI, MinimapLayer and ZoneBoxLayer. Triggers are ignored. |
 
+## Landing and ground activities
+
+Select **Pier 2 Sparrows** or **Pier 2 Crows** in the Birds SubScene. Expand **Bird Spawner Authoring → Visits**. Edit outside Play Mode and save the SubScene. Settings apply to this spawner. Changing them during live baking can respawn the population.
+
+| Setting | Pier 2 sparrows | Pier 2 crows | Effect |
+| --- | --- | --- | --- |
+| Activity | Automatic | Automatic | Select a different activity to repeat it on every visit. Flight Only disables automatic visits. |
+| Flight Seconds | 30–75 | 40–90 | Time between takeoff and the next landing attempt. First attempts start at different times from 0.5 seconds up to the maximum. |
+| Stay Seconds | 8–20 | 12–30 | Time from touchdown to takeoff. A bird finishes its current hop before leaving. |
+| Surfaces | Default, NavFloor | Default, NavFloor | Layers that can support a landing. Nothing disables landing. |
+| Minimum Height | −4.9 m | −4.9 m | Lowest permitted world Y. Set this above the local water line. New spawners default to 0 m. |
+
+**To see a landing quickly**, test 10 birds over a broad, flat collider. Set **Activity** to Feed, **Flight Seconds** to (2, 4) and **Stay Seconds** to (8, 10). Use a temporary species copy with **Altitude** (4, 7) above a spawner at ground level. The descent takes additional time. Follow a bird with **F** in Scene view.
+
+| Activity | What to look for |
+| --- | --- |
+| Automatic | Each bird selects Perch, Hop, Feed, Preen or Rest when searching for a landing. |
+| Perch | Watch the surroundings from a fixed spot. |
+| Hop | Turn and hop between two checked footholds. A narrow perch may be unsuitable. |
+| Feed | Peck, pause and look up. This animation does not consume food resources. |
+| Preen | Alternate grooming and idle movements. |
+| Rest | Remain still with slower idle movements. |
+| Sleep | Hold a preening pose and stop calling. Select Sleep explicitly. The bird wakes after Stay Seconds. |
+
+The system checks up to eight landing candidates per frame across all flocks. It tests the approach and departure paths and reserves space using **Personal Space**. Birds skip triggers, Water-layer surfaces, rigidbodies, steep slopes and occupied spots. A failed attempt leaves the bird in flight for another 2–5 seconds before retrying. Use stationary colliders. The system checks paths when reserving the spot and does not track a moving support.
+
+During a visit, ECS disables flight steering for that bird. It keeps its entity, population, visual and flock membership. After takeoff it resumes the original movement mode within the flight volume. The altitude limits apply to normal flight. Birds can descend below them when landing.
+
+For one bird, call `BirdActivities.Request(entityManager, birdEntity, BirdActivity.Feed)` on the main thread with a live bird entity. Use Perch, Hop, Feed, Preen, Rest or Sleep. The latest pending request takes priority over the spawner default, including Flight Only. It waits for an active visit to finish and requires a suitable surface. Requests do not change the population or the species asset.
+
 ## Species settings
 
 For ranges, **X** is the minimum and **Y** is the maximum.
 
 | Setting | Effect |
 | --- | --- |
-| Visual Prefab | Animated model with BirdVisual and a child Animator. The shared controller uses the Boolean parameter `flying` and the state `Base Layer.fly`. |
+| Visual Prefab | Animated model with BirdVisual and a child Animator. Use the shared bird controller for flight, landing and ground animations. Takeoff uses the flight clip. |
 | Altitude | Metres above the spawner, independent of ground height. Equal values give level flight. Each destination sets a new target height. |
 | Speed | Horizontal m/s. Each flight leg has a new target speed. Birds slow toward the minimum during sharp turns. Minimum 0.1. Try (2, 4) for slower sparrows. |
 | Movement Mode | **Flocking** (default) uses a shared route and neighbor steering. **Independent** gives every bird its own destinations and disables all bird-to-bird steering. |
@@ -112,7 +142,15 @@ Duplicate a spawner inside the Birds SubScene, rename it, move it and change its
 
 To make another species, use **Assets → Create → Saint Aveline → Birds → Species** or duplicate an existing profile. Assign a compatible visual prefab, set the flight ranges and add calls. New behaviors beyond the existing flight and call controls require additional systems.
 
-## Play Mode tests
+## Visit tests
+
+1. **Landing and takeoff.** Use the quick test above. Verify foot contact, a smooth climb and a return to normal flight without snapping.
+2. **Ground actions.** Repeat the test with each activity. Check that hops end on a surface, including near edges.
+3. **Sleep and wake.** Select Sleep and watch a calling bird land. Its calls should stop, then become possible after takeoff.
+4. **Blocked surfaces.** Set Surfaces to Nothing, then test a steep or obstructed platform. Birds should stay airborne. Restore a clear platform and check spacing.
+5. **Mixed flocks.** Use Automatic with flocking sparrows and independent crows. Check that visitors leave the flight simulation, rejoin their original population and retain their visual slots. Monitor the Profiler and Console.
+
+## Flight and audio tests
 
 Use temporary profile copies. Keep the seed fixed when comparing settings. Filter the Console for `[Birds]` to check counts.
 

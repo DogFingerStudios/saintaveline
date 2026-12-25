@@ -13,7 +13,7 @@ namespace SaintAveline.Birds
 
         public void OnCreate(ref SystemState state)
         {
-            _members = SystemAPI.QueryBuilder().WithAll<BirdVelocity>().WithAllRW<FlockMember>().Build();
+            _members = SystemAPI.QueryBuilder().WithAll<BirdVelocity, BirdSteering>().WithAllRW<FlockMember>().Build();
             state.RequireForUpdate(_members);
         }
 

@@ -7,6 +7,15 @@ namespace SaintAveline.Birds
         private static readonly int _flying = Animator.StringToHash("flying");
         private static readonly int _flightState = Animator.StringToHash("Base Layer.fly");
         private static readonly int _turn = Animator.StringToHash("flyingDirectionX");
+        private static readonly int _landing = Animator.StringToHash("landing");
+        private static readonly int _perched = Animator.StringToHash("perched");
+        private static readonly int _idle = Animator.StringToHash("Base Layer.Idle");
+        private static readonly int _preen = Animator.StringToHash("Base Layer.preen");
+        private static readonly int _peck = Animator.StringToHash("Base Layer.peck");
+        private static readonly int _hop = Animator.StringToHash("Base Layer.hopForward");
+        private static readonly int _land = Animator.StringToHash("Base Layer.landing");
+        private BirdPose _pose;
+        internal bool Sleeping => _pose == BirdPose.Sleep;
         private const float GlidePose = 0.25f;
 
         private Animator _animator;
@@ -26,11 +35,52 @@ namespace SaintAveline.Birds
             _animationSpeed = speed;
             if (!_holdingPose)
             {
-                _animator.speed = speed;
+                _animator.speed = PoseSpeed();
             }
         }
 
-        public void ApplyFlight(in BirdVelocity flight, float deltaTime)
+        private float PoseSpeed()
+        {
+            return _pose switch
+            {
+                BirdPose.Sleep => 0,
+                BirdPose.Rest => _animationSpeed * 0.3f,
+                BirdPose.Hop => 1,
+                _ => _animationSpeed
+            };
+        }
+
+        internal void Apply(BirdPose pose, in BirdVelocity flight, float deltaTime)
+        {
+            if (_pose != pose)
+            {
+                _pose = pose;
+                _holdingPose = false;
+                _waitForPose = 0;
+                bool flying = pose == BirdPose.Fly || pose == BirdPose.Flap;
+                _animator.speed = PoseSpeed();
+                _animator.SetFloat(_turn, 0);
+                _animator.SetBool(_flying, flying);
+                _animator.SetBool(_landing, pose == BirdPose.Land);
+                _animator.SetBool(_perched, !flying && pose != BirdPose.Land);
+                int state = pose switch
+                {
+                    BirdPose.Fly or BirdPose.Flap => _flightState,
+                    BirdPose.Land => _land,
+                    BirdPose.Hop => _hop,
+                    BirdPose.Peck => _peck,
+                    BirdPose.Preen or BirdPose.Sleep => _preen,
+                    _ => _idle
+                };
+                _animator.Play(state, 0, Sleeping ? 0.45f : 0);
+            }
+            if (pose == BirdPose.Fly)
+            {
+                ApplyFlight(flight, deltaTime);
+            }
+        }
+
+        private void ApplyFlight(in BirdVelocity flight, float deltaTime)
         {
             if (!flight.Gliding)
             {
@@ -64,6 +114,9 @@ namespace SaintAveline.Birds
 
         private void OnEnable()
         {
+            _pose = BirdPose.Fly;
+            _animator.SetBool(_perched, false);
+            _animator.SetBool(_landing, false);
             _holdingPose = false;
             _waitForPose = 0;
             _animator.speed = _animationSpeed;

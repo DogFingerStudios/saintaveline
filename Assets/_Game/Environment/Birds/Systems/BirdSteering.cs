@@ -3,7 +3,7 @@ using Unity.Mathematics;
 
 namespace SaintAveline.Birds
 {
-    internal struct BirdSteering : IComponentData
+    internal struct BirdSteering : IComponentData, IEnableableComponent
     {
         public float2 Route;
         public float CruiseSpeed;

@@ -33,6 +33,19 @@ namespace SaintAveline.Birds
             return flight;
         }
 
+        internal void Resume(in BirdSpawner area, float3 position, quaternion rotation)
+        {
+            Offset = position - area.Center;
+            float3 direction = math.forward(rotation);
+            _heading = math.atan2(direction.x, direction.z);
+            _route = default;
+            _bank = _verticalSpeed = 0;
+            _speed = area.Speed.x;
+            Gliding = false;
+            _glideTimer = NextGlide(area.Flight);
+            ChooseDestination(area);
+        }
+
         private float3 PickPoint(in BirdSpawner area)
         {
             float turnRadius = area.Speed.y / math.radians(area.Flight.TurnRate);

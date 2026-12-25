@@ -68,12 +68,12 @@ namespace SaintAveline.Birds
             }
         }
 
-        public void Apply(int slot, in LocalTransform pose, in BirdVelocity flight, float deltaTime)
+        public void Apply(int slot, in LocalTransform pose, in BirdVelocity flight, BirdPose activity, float deltaTime)
         {
             if (_prepared && slot < _active)
             {
                 _slots[slot].transform.SetPositionAndRotation(pose.Position, pose.Rotation);
-                _slots[slot].ApplyFlight(flight, deltaTime);
+                _slots[slot].Apply(activity, flight, deltaTime);
                 _placed++;
             }
         }

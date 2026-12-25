@@ -102,6 +102,10 @@ namespace SaintAveline.Birds
             int active = 0;
             foreach (Voice voice in _voices)
             {
+                if (voice.Source.isPlaying && slots[voice.Slot].Sleeping)
+                {
+                    voice.Source.Stop();
+                }
                 if (!voice.Source.isPlaying)
                 {
                     free = voice;
@@ -125,7 +129,11 @@ namespace SaintAveline.Birds
                 return;
             }
 
-            int slot = ChooseCaller(count);
+            int slot = ChooseCaller(slots, count);
+            if (slot < 0)
+            {
+                return;
+            }
             if (free == null)
             {
                 free = new Voice(root.transform);
@@ -162,19 +170,18 @@ namespace SaintAveline.Birds
             }
         }
 
-        private int ChooseCaller(int count)
+        private int ChooseCaller(List<BirdVisual> slots, int count)
         {
             int start = _random.NextInt(count);
             for (int i = 0; i < count; i++)
             {
                 int slot = (start + i) % count;
-                if (slot != _lastSlot && !IsCalling(slot))
+                if (slot != _lastSlot && !slots[slot].Sleeping && !IsCalling(slot))
                 {
                     return slot;
                 }
             }
-            // AI: At least one slot is free, so only the previous caller remains.
-            return _lastSlot;
+            return _lastSlot >= 0 && !slots[_lastSlot].Sleeping && !IsCalling(_lastSlot) ? _lastSlot : -1;
         }
 
         private bool IsCalling(int slot)

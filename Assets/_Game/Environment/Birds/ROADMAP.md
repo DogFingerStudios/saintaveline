@@ -1,6 +1,6 @@
 # Bird simulation roadmap
 
-## Completed through Phase 4.3
+## Implemented through Phase 5
 
 - [x] **Phase 1** — ECS spawning, animated flight and visual pooling
 - [x] **Phase 2** — Species profiles and independent populations
@@ -9,10 +9,10 @@
 - [x] **Phase 4.1** — Species movement modes and a separate obstacle avoidance toggle
 - [x] **Phase 4.2** — Population-dependent spatial audio and species-specific calls
 - [x] **Phase 4.3** — Select flight behaviors with ECS components and queries
+- [x] **Phase 5** — Takeoff, landing, perching, hopping, feeding, preening, resting and sleeping
 
-## Next up — Phase 5 and beyond
+## Next up — Phase 6 and beyond
 
-- [ ] **Phase 5** — Takeoff, landing, perching, hopping, feeding, preening, resting and sleeping
 - [ ] **Phase 6** — Habitat registry, destination selection and travel between sites
 - [ ] **Phase 7.1** — Species schedules and integration with the island clock
 - [ ] **Phase 7.2** — Flock decisions, needs and individual activity timing
@@ -35,13 +35,21 @@
 - [x] `BirdFlockingSystem` builds the neighbor grid and applies shared routes only for birds with `FlockMember`.
 - [x] `BirdAvoidanceSystem` probes for obstacles and applies hits only for birds with `BirdProbe`.
 - [x] `BirdMovementSystem` applies combined steering once per bird and clears it for the next frame.
-- [ ] Verify the four combinations in Unity Play Mode. Check mixed populations, respawning and performance.
+- [x] Verify the four combinations in Unity Play Mode. Check mixed populations, respawning and performance.
 
-Phases 4.1–4.3 are implemented. Unity Play Mode validation is pending. See the [management guide](README.md) for tuning and tests.
+See the [management guide](README.md) for tuning and tests.
+
+## Phase 5 implementation notes
+
+- [x] Reserve local landing sites with clearance, spacing and surface checks.
+- [x] Use separate ECS queries for approach, perching, hopping and departure. Resume flight with the existing flock membership.
+- [x] Support perching, hopping, feeding, preening, resting and silent sleep through reusable animations.
+- [x] Add per-spawner visit settings and individual activity requests.
+- [ ] Verify surface contact, animation timing, rejoining and performance in Unity Play Mode.
 
 ## Planned features
 
-Phase 7 will adjust calls by activity. Sleeping birds stay quiet, resting birds call occasionally and crows become especially vocal as they gather before sunset. Phase 8 will add alarm calls during disturbances.
+Phase 5 silences sleeping birds. Phase 7 will schedule sleep, reduce calls during rest and increase crow calls during evening gatherings. Phase 8 will add alarm calls during disturbances.
 
 ### Prerequisites for daily routines
 
