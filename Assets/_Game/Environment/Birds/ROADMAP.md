@@ -1,11 +1,17 @@
 # Bird simulation roadmap
 
+## Completed through Phase 4.3
+
 - [x] **Phase 1** — ECS spawning, animated flight and visual pooling
 - [x] **Phase 2** — Species profiles and independent populations
 - [x] **Phase 3** — Independent destinations, banking, acceleration and gliding
 - [x] **Phase 4** — Flocking, spatial hashing and obstacle avoidance
 - [x] **Phase 4.1** — Species movement modes and a separate obstacle avoidance toggle
 - [x] **Phase 4.2** — Population-dependent spatial audio and species-specific calls
+- [x] **Phase 4.3** — Select flight behaviors with ECS components and queries
+
+## Next up — Phase 5 and beyond
+
 - [ ] **Phase 5** — Takeoff, landing, perching, hopping, feeding, preening, resting and sleeping
 - [ ] **Phase 6** — Habitat registry, destination selection and travel between sites
 - [ ] **Phase 7.1** — Species schedules and integration with the island clock
@@ -24,7 +30,14 @@
 
 **4.2 — Flock audio.** Each population reuses up to 16 spatial voices. Call intervals and concurrency scale with population. Species control recordings, volume, range, timing and reply probability.
 
-Both phases are implemented. Unity Play Mode validation is pending. See the [management guide](README.md) for tuning and tests.
+**4.3 — Behavior composition.** Keep Movement Mode and Obstacle Avoidance in the species Inspector. Select behavior components during baking and spawning.
+
+- [x] `BirdFlockingSystem` builds the neighbor grid and applies shared routes only for birds with `FlockMember`.
+- [x] `BirdAvoidanceSystem` probes for obstacles and applies hits only for birds with `BirdProbe`.
+- [x] `BirdMovementSystem` applies combined steering once per bird and clears it for the next frame.
+- [ ] Verify the four combinations in Unity Play Mode. Check mixed populations, respawning and performance.
+
+Phases 4.1–4.3 are implemented. Unity Play Mode validation is pending. See the [management guide](README.md) for tuning and tests.
 
 ## Planned features
 

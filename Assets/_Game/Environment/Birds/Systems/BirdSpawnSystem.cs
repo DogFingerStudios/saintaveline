@@ -5,7 +5,7 @@ using Unity.Mathematics;
 
 namespace SaintAveline.Birds
 {
-    [UpdateBefore(typeof(BirdMovementSystem))]
+    [UpdateBefore(typeof(BirdFlockingSystem))]
     public partial class BirdSpawnSystem : SystemBase
     {
         private readonly Dictionary<Entity, BirdSpawner> _populations = new Dictionary<Entity, BirdSpawner>();
@@ -94,6 +94,17 @@ namespace SaintAveline.Birds
                     flight = BirdVelocity.Create(settings, random.NextUInt(1, uint.MaxValue));
                 }
                 manager.SetComponentData(birds[i], flight);
+            }
+
+            if (settings.SpawnFlockMembers)
+            {
+                // AI: Keep formation choices independent of flight destinations and spawn retries.
+                var formation = Random.CreateFromIndex(settings.Seed);
+                manager.AddComponent<FlockMember>(birds);
+                foreach (Entity bird in birds)
+                {
+                    manager.SetComponentData(bird, FlockMember.Create(settings, owner, bird, ref formation));
+                }
             }
             if (obstructed > 0)
             {

@@ -30,7 +30,11 @@ namespace SaintAveline.Birds
                 }
 
                 Entity owner = GetEntity(TransformUsageFlags.None);
-                AddComponent<FlockGuide>(owner);
+                bool flocking = species.MovementMode == BirdMovementMode.Flocking;
+                if (flocking)
+                {
+                    AddComponent<FlockGuide>(owner);
+                }
                 AddComponent(owner, new BirdSpawner
                 {
                     Prefab = GetEntity(authoring._entityPrefab.gameObject, TransformUsageFlags.Dynamic),
@@ -41,7 +45,7 @@ namespace SaintAveline.Birds
                     Altitude = species.Altitude,
                     Flight = species.Flight,
                     Flocking = species.Flocking,
-                    MovementMode = species.MovementMode,
+                    SpawnFlockMembers = flocking,
                     Obstacles = species.ObstacleAvoidance ? authoring._obstacles.value : 0,
                     Speed = species.Speed,
                     Seed = (uint)math.max(1, authoring._seed)

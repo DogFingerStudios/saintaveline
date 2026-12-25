@@ -12,6 +12,7 @@ namespace SaintAveline.Birds
                 Entity bird = GetEntity(TransformUsageFlags.Dynamic);
                 AddComponent<Bird>(bird);
                 AddComponent<BirdVelocity>(bird);
+                AddComponent<BirdSteering>(bird);
             }
         }
     }

@@ -11,7 +11,7 @@ namespace SaintAveline.Birds
 
         public void Advance(BirdSpawner area, float dt)
         {
-            if (!area.UsesFlocking || area.Count < 2 || area.Flocking.SolitaryChance >= 1)
+            if (area.Count < 2 || area.Flocking.SolitaryChance >= 1)
             {
                 _initialized = false;
                 return;
@@ -31,14 +31,14 @@ namespace SaintAveline.Birds
             _flight.Advance(area, dt, default);
         }
 
-        internal void Guide(in BirdVelocity bird, in BirdFlockingSettings settings, ref BirdSteering steering)
+        internal void Guide(in FlockMember bird, float3 offset, in BirdFlockingSettings settings, ref BirdSteering steering)
         {
-            if (!_initialized || bird.Solitary)
+            if (!_initialized || bird.Sample.Solitary)
             {
                 return;
             }
 
-            float3 gap = _flight.Offset + bird.RouteOffset - bird.Offset;
+            float3 gap = _flight.Offset + bird.RouteOffset - offset;
             float3 velocity = _flight.Velocity;
             float speed = math.length(velocity.xz);
             float2 heading = math.normalizesafe(velocity.xz);
@@ -47,7 +47,7 @@ namespace SaintAveline.Birds
             steering.Route = heading * settings.Alignment +
                 gap.xz * (settings.Cohesion / math.max(spacing, math.length(gap.xz) * 0.5f));
             // AI: Birds farther back react later, letting a turn travel through the flock.
-            float behind = math.dot(_flight.Offset.xz - bird.Offset.xz, heading) / spacing;
+            float behind = math.dot(_flight.Offset.xz - offset.xz, heading) / spacing;
             steering.Response = math.lerp(7f, 1.8f, math.saturate(0.5f + behind * 0.4f));
             steering.CruiseSpeed = speed * (1 + 0.55f * catchUp);
             steering.Climb = velocity.y + gap.y * 0.6f;

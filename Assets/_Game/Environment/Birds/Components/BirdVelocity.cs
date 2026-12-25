@@ -16,10 +16,8 @@ namespace SaintAveline.Birds
         private float _glideTimer;
         private float _timeToTarget;
 
-        public float3 RouteOffset { get; private set; }
         public float3 Offset { get; private set; }
         public bool Gliding { get; private set; }
-        public bool Solitary { get; private set; }
         public float3 Velocity => new float3(math.sin(_heading) * _speed, _verticalSpeed, math.cos(_heading) * _speed);
         public float Bank => _bank;
 
@@ -32,16 +30,6 @@ namespace SaintAveline.Birds
             float3 course = flight._destination - flight.Offset;
             flight._heading = math.atan2(course.x, course.z);
             flight._glideTimer = flight.NextGlide(area.Flight);
-            if (!area.UsesFlocking)
-            {
-                return flight;
-            }
-            flight.Solitary = flight._random.NextFloat() < area.Flocking.SolitaryChance;
-            // AI: Give each bird a loose region of the flock, leaving room for nearby birds.
-            float spread = math.min(area.Radius * 0.4f, area.Flocking.PersonalSpace * math.pow(math.max(1, area.Count), 1f / 3f) * 1.25f);
-            float height = math.min(spread * 0.52f, (area.Altitude.y - area.Altitude.x) * 0.32f);
-            float2 lateral = flight._random.NextFloat2Direction() * (math.sqrt(flight._random.NextFloat()) * spread);
-            flight.RouteOffset = new float3(lateral.x, flight._random.NextFloat(-height, height), lateral.y);
             return flight;
         }
 

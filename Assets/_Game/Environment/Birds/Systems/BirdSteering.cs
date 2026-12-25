@@ -1,8 +1,9 @@
+using Unity.Entities;
 using Unity.Mathematics;
 
 namespace SaintAveline.Birds
 {
-    internal struct BirdSteering
+    internal struct BirdSteering : IComponentData
     {
         public float2 Route;
         public float CruiseSpeed;
