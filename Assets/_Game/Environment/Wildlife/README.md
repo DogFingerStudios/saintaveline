@@ -22,16 +22,28 @@ Open [Birds](Birds) for the existing spawners, species, scenes and prefabs. [ROA
 | --- | --- | --- |
 | Select the group | Birds SubScene → Pier 2 spawner | Game → Downtown Goats |
 | Component | Bird Spawner Authoring | Herd Authoring |
-| Choose an activity | Visits → Activity | Activities |
+| Set permissions | Allowed Activities | Allowed Activities |
+| Issue one command | Activity | Activity |
+| Check progress in Play Mode | Current Activity | Current Activity |
 | Change the population | Count | Count |
 | Change social steering | Species → Flocking | Species → Group Settings |
 | Apply local settings | Override Group Settings → Group Settings | Override Group Settings → Group Settings |
 
-Select **Override Group Settings** to use the values stored on that controller. Leave it off to follow the species profile. For birds, Independent mode still skips social steering. Change baked bird settings outside Play Mode. Live baking can recreate a population.
+Select **Override Group Settings** to use the values stored on that controller. Leave it off to follow the species profile. For birds, Independent mode still skips social steering. Change spawn settings outside Play Mode. The two activity controls also work during Play Mode without rebuilding the population.
 
 Both groups use the same spatial grid and steering rules. **Cohesion** draws nearby members together. **Alignment** matches their direction. **Separation** protects personal space, including between different groups. **Neighbor Radius** limits the search. **Preferred Group Size** weakens cohesion in dense groups. **Solitary Chance** lets some members ignore alignment and cohesion while retaining separation and activity choices. **Clearance** and **Look Ahead** apply to flight probes only.
 
 Birds use a flight guide and reserve space for the entire flock. Ground animals use the shared steering result to bias site selection, adjust pace and make small lateral corrections on the NavMesh. They reserve one place each. A herd can spread across small feeding patches. Members can take different paths and arrive at different times.
+
+### Activity commands and live status
+
+1. Select **Downtown Goats → Herd Authoring** or an active **Bird Spawner Authoring** in the open Birds SubScene.
+2. Check **Allowed Activities**. This sets permissions. **Activities** on a habitat still defines what the site supports.
+3. Select one **Activity**. An explicit command remains in effect until changed. Automatic selects one permitted action at a compatible site. Birds reserve Sleep for explicit requests. Daily schedules are planned for Phase 7.
+4. In Play Mode, check **Current Activity** and **Destinations**. Counts update about twice a second while the Inspector is open. Use **Inspect member** to see the member’s progress, destination and override. A visit counts only after arrival.
+5. Check a waiting reason before moving a site. Check permissions, species, capacity and reachability. A bird may need clear landing space or a valid surface layer. Animals retry unavailable sites.
+
+An individual request has priority within the group’s permissions. Clearing all permissions stops visits. A disallowed command displays a warning and starts no visit. Live commands reset when Play Mode ends. To save defaults, change them outside Play Mode. Give overlapping bird spawners different seeds so the live Inspector can distinguish them.
 
 ## Ground travel
 
@@ -46,12 +58,19 @@ In **Game**, select **Downtown Goats** and press **F**. The four [GrazingGoat](G
 | Member Prefab | GrazingGoat | Supplies additional animals when Count exceeds the number of children. |
 | Radius | 8 m | Search radius for additional spawn points near the parent. Travel can extend beyond it. |
 | Seed | 3127 | Controls placement attempts and solitary choices. |
-| Activities | Feed | Select Feed or Rest to direct the herd. Multiple checked activities allow members to choose compatible sites. None stops visits. |
+| Allowed Activities | Feed, Rest, Sleep | Permissions for the herd and its members. Sleep requires a compatible sleeping site. |
+| Activity | Feed | Choose Automatic, Feed, Rest or Sleep. |
 | Stay Seconds | 0 | Zero keeps the four individual feeding times of 14, 19, 23 and 17 seconds. A positive value sets the duration for new visits. |
 
-**Try a group change.** In Play Mode, change **Activities** from Feed to Rest. Uncheck Feed. Current visits stop and each goat seeks a reachable resting site. Switch back to Feed to return to the grazing patches. To keep one goat feeding, select that child, enable **Ground Animal → Override Activities** and select Feed. Disable the override to follow the herd again.
+**Try a group change.** In Play Mode, change **Activity** from Feed to Rest. Leave Feed and Rest checked under **Allowed Activities**. Each goat releases its patch and seeks a reachable resting site. Switch back to Feed to return to the grazing patches.
+
+**Keep one goat feeding.** Select the child, enable **Ground Animal → Override Activity**, allow Feed and select Feed. With the herd set to Rest, that goat continues feeding. Clear the override to follow the herd again. Rest and Sleep use the idle pose. The downtown grazing sites only support Feed.
 
 The six **Downtown Grazing** markers in the Birds SubScene each accept one goat. More than six feeding goats need additional reachable places. Check NavMesh coverage if an animal waits. The imported clips cover idle, walking and feeding. Rest uses idle. Procedural hoof placement and gaits remain planned.
+
+**Downtown Goat Navigation** provides one continuous Goat surface across the two Humanoid zones. It covers the grazing patches and **Pier 2 - Rest Area2** (Rest and Sleep), about 200 m apart. Allow about three minutes for the walk at normal speed. Set **Activity** to **Sleep** to test the trip and **Feed** to test the return.
+
+The surface builds from colliders at scene startup if no saved bake exists. To save a bake, select **Downtown Goat Navigation → NavMesh Surface → Bake** in Edit Mode. If you move a habitat beyond the volume, adjust **Center** and **Size** to cover the entire route and rebake any saved surface. Additional herds using **GrazingGoat** also need Goat coverage. Keep separate Goat surfaces connected or use one volume for all sites the herd visits.
 
 For a second herd, duplicate the parent, move it, change Seed and place compatible habitats nearby. A Ground Animal outside a herd retains individual settings. Keep the herd and its direct child models in the main scene.
 
@@ -63,14 +82,14 @@ For a second herd, duplicate the parent, move it, change Seed and place compatib
 4. Open the **Birds** SubScene for editing. Create two empty GameObjects with **Wildlife Habitat Authoring** about 15 m apart on the same connected NavMesh. Place each center at ground level. Give both a radius of 3 m, capacity of 1 and the **Ground Test** species. Set one to **Feed** and the other to **Rest**. Empty species lists also admit ground animals.
 5. Set **Stay Seconds** to 3 on the animal, save and enter Play Mode. Select the animal with Scene gizmos on. A cyan line shows the active path. Expect the model to move, turn and pause. Its feet can slide in this phase.
 
-Keep the model in the main scene so its MonoBehaviour runs. Habitat markers belong in a loaded SubScene for baking. The downtown goats use the existing NavMesh.
+Keep the model in the main scene so its MonoBehaviour runs. Habitat markers belong in a loaded SubScene for baking. The downtown goats use the Goat agent type. This standalone test uses Humanoid.
 
 | Setting | Default | Purpose |
 | --- | ---: | --- |
 | Ground Species → Walk Speed | 1.4 m/s | Maximum walking speed |
 | Acceleration | 3 m/s² | Speed change |
 | Turn Speed | 180°/s | Angular speed |
-| Ground Animal → Activities | Feed, Rest | At least one activity must match |
+| Ground Animal → Allowed Activities | Feed, Rest | Applies to standalone animals and individual overrides |
 | Stay Seconds | 10 s | Time at a site after arrival |
 | Sample Distance | 2 m | Maximum search distance from the marker center to the NavMesh |
 
@@ -120,7 +139,7 @@ The saved scene has **Pier 2 Bluejays** active with 200 birds. Sparrows and crow
 1. In the **Birds** SubScene, create an empty GameObject. Add **Wildlife Habitat Authoring**. Place it near ground level above suitable terrain. The marker needs no collider. Landing surfaces need colliders.
 2. Enable Scene gizmos to see the horizontal radius. Green indicates an enabled marker with positive capacity. Gray indicates a disabled component or zero capacity.
 3. Set **Activities** and **Capacity**. Leave **Species** empty to admit all species, or drag in the allowed profile assets. **Groom** permits Preen. **Shelter** ranges from 0 to 1. Higher values favor a site, especially for rest and sleep.
-4. Enable **Use Habitats** on the spawner. Assign **Home Roost** from the same SubScene and select **Visits → Activity**. Save before entering Play Mode.
+4. Enable **Use Habitats** on the spawner. Assign **Home Roost** from the same SubScene and select **Activity**. Save before entering Play Mode.
 
 | Pier 2 site | Radius | Capacity | Activities | Species |
 | --- | ---: | ---: | --- | --- |
@@ -137,7 +156,7 @@ Capacity counts the entire population, including birds in flight. A flock of 300
 
 ## Landing and ground activities
 
-Select **Pier 2 Sparrows** or **Pier 2 Crows** in the Birds SubScene. Expand **Bird Spawner Authoring → Visits**. Edit outside Play Mode and save the SubScene. Settings apply to this spawner. Changing them during live baking can respawn the population.
+Select **Pier 2 Sparrows** or **Pier 2 Crows** in the Birds SubScene. Use **Activity** at the top of the Inspector. Expand **Visits** for timings and landing settings. Edit those settings outside Play Mode to avoid a live rebake.
 
 | Setting | Pier 2 sparrows | Pier 2 crows | Effect |
 | --- | --- | --- | --- |
@@ -163,7 +182,7 @@ The system checks up to eight landing candidates per frame across all flocks. It
 
 During a visit, ECS disables flight steering for that bird. It keeps its entity, population, visual and flock membership. After takeoff it resumes the original movement mode within the flight volume. The altitude limits apply to normal flight. Birds can descend below them when landing.
 
-For one bird, call `BirdActivities.Request(entityManager, birdEntity, BirdActivity.Feed)` on the main thread with a live bird entity. Use Perch, Hop, Feed, Preen, Rest or Sleep. The latest pending request takes priority over the spawner default, including Flight Only. It waits for an active visit to finish and requires a suitable surface. With habitats enabled, a request can redirect the whole flock. Only the requesting bird receives the action. An unavailable request stays pending while the other birds continue their routine.
+For one bird, call `BirdActivities.Request(entityManager, birdEntity, BirdActivity.Feed)` on the main thread with a live bird entity. Use Perch, Hop, Feed, Preen, Rest or Sleep. Request only a permitted action. A disallowed request throws an argument exception. The latest pending request takes priority over the spawner default, including Flight Only. It waits for an active visit to finish and requires a suitable surface. With habitats enabled, a request can redirect the whole flock. Only the requesting bird receives the action. An unavailable request stays pending while the other birds continue their routine.
 
 ## Species settings
 
@@ -283,4 +302,4 @@ The `SaintAveline.Wildlife` assembly has no bird dependency. `SaintAveline.Birds
 
 For new groups, derive the controller from `AnimalGroupAuthoring<TSpecies>`. It builds the shared `AnimalGroup` settings. `GroupSteeringSystem` evaluates `GroupNeighborhood` once per enabled `GroupMember`. The flight and NavMesh adapters consume that result. The scene herd keeps its authored GameObjects and the bird spawner keeps its baked ECS prefab.
 
-For birds, `BirdDecisionSystem` selects a routine and checks space. `BirdVisitSystem` progresses movement and the active routine. `BirdActivity` preserves the public request and serialized Inspector choices. The daytime list in `BirdIntent` explicitly defines which routines Automatic can choose.
+For birds, `BirdDecisionSystem` selects a routine and checks space. `BirdVisitSystem` progresses movement and the active routine. `BirdActivity` preserves the public request and serialized Inspector choices. Both adapters use `ActivityDecision` to limit requests and select a single action.

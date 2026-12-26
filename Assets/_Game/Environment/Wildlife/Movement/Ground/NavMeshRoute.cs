@@ -1,4 +1,5 @@
 // AI: NavMeshRoute validates walking paths and tracks progress without moving the animal through gaps.
+using Unity.Entities;
 using Unity.Mathematics;
 using UnityEngine;
 using UnityEngine.AI;
@@ -15,6 +16,10 @@ namespace SaintAveline.Wildlife
         private Vector3 _target;
         private float _remaining;
         private float _stalled;
+        private Entity _failedSite;
+        private float3 _center;
+        private string _failure;
+        private (HabitatUse Uses, Entity Site, string Reason, string Failure) _lastWarning;
 
         public NavMeshRoute(NavMeshAgent agent, float sampleDistance, int slot)
         {
@@ -28,8 +33,10 @@ namespace SaintAveline.Wildlife
         public quaternion Rotation => _agent.transform.rotation;
         public bool Ready => _agent && _agent.isActiveAndEnabled && _agent.isOnNavMesh;
 
-        public bool TryStart(in WildlifeHabitat area)
+        public bool TryStart(Entity site, in WildlifeHabitat area)
         {
+            _failedSite = site;
+            _center = area.Center;
             var filter = new NavMeshQueryFilter
             {
                 agentTypeID = _agent.agentTypeID,
@@ -40,27 +47,34 @@ namespace SaintAveline.Wildlife
             {
                 point.xz += _direction * math.min(4, area.Radius * 0.6f);
             }
-            if ((!NavMesh.SamplePosition(point, out var hit, _sampleDistance, filter) &&
-                !NavMesh.SamplePosition(area.Center, out hit, _sampleDistance, filter)) ||
-                !area.Contains(hit.position) || !_agent.CalculatePath(hit.position, _path) ||
-                _path.status != NavMeshPathStatus.PathComplete)
+            if (!NavMesh.SamplePosition(point, out var hit, _sampleDistance, filter) &&
+                !NavMesh.SamplePosition(area.Center, out hit, _sampleDistance, filter))
             {
-                return false;
+                return Fail($"No walkable point within {_sampleDistance:F1} m of {point} or the habitat center");
+            }
+            if (!area.Contains(hit.position))
+            {
+                return Fail($"Sampled point {hit.position} lies outside the {area.Radius:F1} m habitat radius");
+            }
+            if (!_agent.CalculatePath(hit.position, _path))
+            {
+                return Fail($"CalculatePath failed for {hit.position} ({_path.status})");
+            }
+            if (_path.status != NavMeshPathStatus.PathComplete)
+            {
+                var partial = _path.corners;
+                var end = partial.Length > 0 ? partial[partial.Length - 1] : _agent.nextPosition;
+                return Fail($"{_path.status} to {hit.position}, path ends at {end}");
             }
 
-            // AI: Reject shortcuts over ladders and jump links. A complete path can still contain links.
-            var corners = _path.corners;
-            for (int i = 1; i < corners.Length; i++)
-            {
-                if (NavMesh.Raycast(corners[i - 1], corners[i], out _, filter))
-                {
-                    return false;
-                }
-            }
+            // AI: Raycasts can hit valid path corners at tile boundaries. Advancing stops unsupported links.
             if (!_agent.SetPath(_path))
             {
-                return false;
+                return Fail($"SetPath rejected the complete path to {hit.position}");
             }
+            _failedSite = Entity.Null;
+            _failure = null;
+            _lastWarning = default;
             _agent.isStopped = false;
             _target = hit.position;
             _remaining = float.PositiveInfinity;
@@ -77,10 +91,17 @@ namespace SaintAveline.Wildlife
 
         public bool Advancing(float deltaTime)
         {
-            if (_agent.isOnOffMeshLink || _agent.isPathStale ||
-                (!_agent.pathPending && (!_agent.hasPath || _agent.pathStatus != NavMeshPathStatus.PathComplete)))
+            if (_agent.isOnOffMeshLink)
             {
-                return false;
+                return Fail("Route requires an unsupported off-mesh link");
+            }
+            if (_agent.isPathStale)
+            {
+                return Fail("NavMesh path became stale");
+            }
+            if (!_agent.pathPending && (!_agent.hasPath || _agent.pathStatus != NavMeshPathStatus.PathComplete))
+            {
+                return Fail($"Agent lost its path to {_target} ({_agent.pathStatus})");
             }
             if (_agent.remainingDistance < _remaining - 0.05f)
             {
@@ -88,7 +109,41 @@ namespace SaintAveline.Wildlife
                 _stalled = 0;
             }
             _stalled += deltaTime;
-            return _stalled < 5;
+            return _stalled < 5 || Fail($"No progress for 5 seconds, {_agent.remainingDistance:F1} m remaining");
+        }
+
+        private bool Fail(string detail)
+        {
+            _failure = detail;
+            return false;
+        }
+
+        // AI: Report only after all eligible sites fail. Ignore identical retries until travel resumes.
+        public void ReportWait(HabitatRegistrySystem registry, HabitatUse uses, in HabitatReservation claim, string reason)
+        {
+            Entity site = claim.Site != Entity.Null ? claim.Site : _failedSite;
+            float3 center = claim.Site != Entity.Null ? claim.Area.Center : _center;
+            var warning = (uses, site, reason, Failure: _failure);
+            _failedSite = Entity.Null;
+            _failure = null;
+            if (_lastWarning.Equals(warning) || !_agent)
+            {
+                return;
+            }
+            _lastWarning = warning;
+            var manager = registry.EntityManager;
+            string destination = "no destination selected";
+            if (site != Entity.Null)
+            {
+                string label = manager.Exists(site) && manager.HasComponent<HabitatLabel>(site)
+                    ? manager.GetComponentData<HabitatLabel>(site).Name.ToString() : site.ToString();
+                destination = $"{label} at {(Vector3)center}";
+            }
+            var parent = _agent.transform.parent;
+            string animal = parent ? $"{parent.name}/{_agent.name}" : _agent.name;
+            string detail = warning.Failure == null ? "" : $" — {warning.Failure}";
+            Debug.LogWarning($"[Wildlife] {animal} at {_agent.transform.position} trying {uses} → {destination}. " +
+                $"{reason}{detail}. Agent type {_agent.agentTypeID}, area mask {_agent.areaMask}.", _agent.gameObject);
         }
 
         public void Steer(in GroupSteering steering, float deltaTime)

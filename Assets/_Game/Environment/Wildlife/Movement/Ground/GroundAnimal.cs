@@ -13,8 +13,12 @@ namespace SaintAveline.Wildlife
         [SerializeField, Tooltip("Use this animal’s Activities instead of the herd selection.")]
         private bool _overrideActivities;
         [SerializeField] private HabitatUse _activities = HabitatUse.Feed | HabitatUse.Rest;
+        [SerializeField] private GroundActivity _activity;
+        private ActivityDecision Decision => new ActivityDecision(_activities & ActivityDecision.Ground, (HabitatUse)_activity);
+        internal Entity MemberEntity => _entity;
         [SerializeField, Min(0.1f)] private float _staySeconds = 10;
         [SerializeField, Min(0.1f)] private float _sampleDistance = 2;
+        private bool _standalone;
         private World _world;
         private Entity _entity;
         private NavMeshRoute _route;
@@ -52,6 +56,7 @@ namespace SaintAveline.Wildlife
             species.Configure(agent);
             var manager = _world.EntityManager;
             _entity = manager.CreateEntity(typeof(Animal), typeof(HabitatReservation), typeof(LocalTransform), typeof(GroupMember));
+            _standalone = !herd;
             Entity owner = herd ? herd.Owner : _entity;
             int slot = herd ? transform.GetSiblingIndex() : 0;
             _route = new NavMeshRoute(agent, _sampleDistance, slot);
@@ -61,7 +66,7 @@ namespace SaintAveline.Wildlife
                 {
                     Population = new AnimalPopulation { Count = 1, Center = transform.position, Seed = 1 },
                     Species = species,
-                    Uses = _activities,
+                    Decision = Decision,
                     Settings = species.GroupSettings
                 });
             }
@@ -73,7 +78,7 @@ namespace SaintAveline.Wildlife
             manager.SetComponentData(_entity, new Animal { Population = owner, Slot = slot });
             manager.SetComponentData(_entity, LocalTransform.FromPositionRotation(transform.position, transform.rotation));
             manager.SetComponentData(_entity, new HabitatReservation { Managed = true });
-            _traveler = new GroundTraveler(_staySeconds, _route, _overrideActivities ? _activities : null);
+            _traveler = new GroundTraveler(_staySeconds, _route, _overrideActivities ? Decision.Choices : null);
             manager.AddComponentData(_entity, _traveler);
         }
 
@@ -82,7 +87,22 @@ namespace SaintAveline.Wildlife
         {
             if (_traveler != null)
             {
-                _traveler.ActivityOverride = _overrideActivities ? _activities : null;
+                _traveler.ActivityOverride = _overrideActivities ? Decision.Choices : null;
+                _refresh = _standalone;
+            }
+        }
+
+        private bool _refresh;
+
+        private void Update()
+        {
+            if (_refresh && _traveler != null && _standalone)
+            {
+                _refresh = false;
+                var manager = _world.EntityManager;
+                var group = manager.GetComponentData<AnimalGroup>(_entity);
+                group.Decision = Decision;
+                manager.SetComponentData(_entity, group);
             }
         }
 

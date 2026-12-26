@@ -16,6 +16,7 @@ namespace SaintAveline.Birds
                 return;
             }
 
+            var groups = SystemAPI.GetComponentLookup<AnimalGroup>(true);
             var destinations = SystemAPI.GetComponentLookup<HabitatReservation>(true);
             var areas = SystemAPI.GetComponentLookup<BirdSpawner>(true);
             foreach (var (bird, visit, pose, flight, intent, entity) in SystemAPI.Query<RefRO<Animal>, RefRW<BirdVisit>,
@@ -41,7 +42,8 @@ namespace SaintAveline.Birds
             foreach (var (bird, visit, pose, intent, entity) in SystemAPI.Query<RefRO<Animal>, RefRW<BirdVisit>,
                 RefRW<LocalTransform>, RefRW<BirdIntent>>().WithAll<BirdHopping>().WithEntityAccess())
             {
-                bool finished = intent.ValueRW.State.Advance(dt);
+                bool finished = intent.ValueRW.State.Advance(dt) ||
+                    intent.ValueRO.ShouldLeave(groups[bird.ValueRO.Population].Decision);
                 visit.ValueRW.Hop(intent.ValueRO.State.Elapsed, ref pose.ValueRW);
                 if (finished && visit.ValueRO.Pose != BirdPose.Hop)
                 {
@@ -53,7 +55,8 @@ namespace SaintAveline.Birds
             foreach (var (bird, visit, pose, intent, entity) in SystemAPI.Query<RefRO<Animal>, RefRW<BirdVisit>,
                 RefRO<LocalTransform>, RefRW<BirdIntent>>().WithAll<BirdPerched>().WithEntityAccess())
             {
-                bool finished = intent.ValueRW.State.Advance(dt);
+                bool finished = intent.ValueRW.State.Advance(dt) ||
+                    intent.ValueRO.ShouldLeave(groups[bird.ValueRO.Population].Decision);
                 visit.ValueRW.Pose = intent.ValueRO.State.Current.PoseAt(intent.ValueRO.State.Elapsed);
                 if (finished)
                 {

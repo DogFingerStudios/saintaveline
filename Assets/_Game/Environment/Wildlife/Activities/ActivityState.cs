@@ -1,3 +1,4 @@
+// AI: ActivityState manages queued requests, arrival timing and safe completion of wildlife visits.
 namespace SaintAveline.Wildlife
 {
     // AI: Embed this value in an ECS component. An animal can travel while its activity is active.
@@ -16,6 +17,12 @@ namespace SaintAveline.Wildlife
             Pending = activity;
             HasRequest = true;
             _delay = 0;
+        }
+
+        public void ClearRequest()
+        {
+            Pending = default;
+            HasRequest = false;
         }
 
         public void Wait(float seconds)
@@ -37,8 +44,7 @@ namespace SaintAveline.Wildlife
         public void Begin(in T activity)
         {
             Current = activity;
-            Pending = default;
-            HasRequest = false;
+            ClearRequest();
             Active = true;
             Elapsed = 0;
         }

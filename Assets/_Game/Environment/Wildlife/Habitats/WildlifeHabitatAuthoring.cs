@@ -1,9 +1,16 @@
+// AI: Bake the site permissions and a readable destination name for the wildlife Inspector.
+using Unity.Collections;
 using Unity.Entities;
 using Unity.Mathematics;
 using UnityEngine;
 
 namespace SaintAveline.Wildlife
 {
+    public struct HabitatLabel : IComponentData
+    {
+        public FixedString128Bytes Name;
+    }
+
     [DisallowMultipleComponent]
     public sealed class WildlifeHabitatAuthoring : MonoBehaviour
     {
@@ -41,6 +48,9 @@ namespace SaintAveline.Wildlife
                 }
 
                 Entity entity = GetEntity(TransformUsageFlags.None);
+                var label = new HabitatLabel();
+                label.Name.CopyFromTruncated(authoring.name);
+                AddComponent(entity, label);
                 bool all = authoring._species == null || authoring._species.Length == 0;
                 AddComponent(entity, new WildlifeHabitat
                 {

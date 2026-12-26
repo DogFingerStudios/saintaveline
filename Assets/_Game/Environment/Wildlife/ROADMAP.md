@@ -1,7 +1,7 @@
 <!-- AI: This roadmap tracks wildlife implementation, outstanding work and Play Mode checks. -->
 # Wildlife simulation roadmap
 
-## Implemented through Phase 6.1.2
+## Implemented through Phase 6.1.3
 
 - [x] **Phase 1** — ECS spawning, animated flight and visual pooling
 - [x] **Phase 2** — Species profiles and independent populations
@@ -20,6 +20,7 @@
 - [x] **Phase 6.1** — Shared ground locomotion and navigation between habitats
 - [x] **Phase 6.1.1** — Shared group authoring, membership, habitat search and social steering
 - [x] **Phase 6.1.2** — Migrate Pier 2 flocks and the four downtown goats to shared group management
+- [x] **Phase 6.1.3** — Shared activity commands and runtime status for flocks and herds
 
 Both assemblies compiled independently. Standalone checks passed for population changes, 14,400 flight updates, 525 visits, nine landing-site cases, audio behavior, habitat selection and 40 outbound and return flight legs. Unity Play Mode validation remains open.
 
@@ -56,6 +57,33 @@ Use the [two-site setup](README.md#set-up-a-two-site-test). Keep the test instan
 - [ ] **Population lifecycle.** Change Count from 4 to 6, 2, 0 and 4. Toggle the herd. Check active animals, entities, free places and duplicate models.
 - [ ] **Shared steering.** Compare two nearby groups. Change local cohesion and separation. Verify group isolation, safe ground paths and unchanged species defaults.
 - [ ] **Bird regression.** Test Flocking and Independent flight. Check visits, takeoff, obstacle avoidance and group travel with the goats active.
+
+## Phase 6.1.3 — Activity controls
+
+Use the same controls on **Bird Spawner Authoring** and **Herd Authoring**. Keep habitat activities separate. They describe what animals can do at that location.
+
+| Inspector field | Purpose | Downtown goat example |
+| --- | --- | --- |
+| Allowed Activities | Select all actions this group may perform. Limit the choices to actions the species supports. | Feed, Rest |
+| Activity | Select Automatic or issue one permitted command. | Rest |
+| Current Activity | Show read-only Play Mode progress, destination and member counts. | 3 resting, 1 traveling to Rest Area |
+
+### Implementation
+
+- [x] Keep saved bird commands and ground permissions. Start Downtown Goats on Feed with Feed, Rest and Sleep allowed.
+- [x] Apply the shared `ActivityDecision` rules to individual overrides, group commands and Automatic choices. Phase 7 will add schedules.
+- [x] Change commands on live entities. Release obsolete reservations and let birds finish safe landing or hop transitions before takeoff.
+- [x] Display progress, destinations, waiting reasons, counts and individual overrides. See [Inspector instructions](README.md#activity-commands-and-live-status).
+
+Both assemblies compiled with and without Editor defines. Standalone checks passed for 512 bird permission and command combinations, takeoff decisions and ground overrides. Live Unity checks remain open.
+
+### Play Mode checks
+
+1. Set the downtown herd to Rest while Feed and Rest are allowed. Confirm all four leave their feeding patches and the counts update as they arrive.
+2. Override one goat to Feed. Confirm the other three follow Rest. Clear the override and verify the goat rejoins the herd activity.
+3. Select Automatic with only Feed allowed. Confirm no member selects Rest. Disable all allowed activities and verify visits stop.
+4. Make all compatible sites full or unreachable. Confirm the Inspector shows waiting and the animals retry when a site becomes available.
+5. Change a feeding flock to Flight Only, then back to Feed. Verify safe takeoff, stable population and correct reservation counts.
 
 ## Next up — Beach goats
 

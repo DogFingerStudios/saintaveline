@@ -163,11 +163,24 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 9858cf8784f84b2fb6bce1c1c04675b7, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  _entityPrefab: {fileID: 100002, guid: 2a80eba889aa4496a1f3a31a4be478c6, type: 3}
   _species: {fileID: 11400000, guid: b859b9b8d35f4946a8e0a9ada8f49bf7, type: 2}
   _count: 300
   _radius: 50
   _seed: 7319
+  _overrideGroupSettings: 0
+  _groupSettings:
+    NeighborRadius: 8
+    PersonalSpace: 1
+    Separation: 3
+    Alignment: 1.2
+    Cohesion: 1
+    PreferredFlockSize: 16
+    SolitaryChance: 0.1
+    OtherSpeciesAffinity: -0.25
+    Clearance: 0.4
+    LookAhead: 1.4
+  _entityPrefab: {fileID: 100002, guid: 2a80eba889aa4496a1f3a31a4be478c6, type: 3}
+  _allowedActivities: 63
   _visits:
     Activity: 4
     FlightSeconds: {x: 30, y: 75}
@@ -226,11 +239,24 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 9858cf8784f84b2fb6bce1c1c04675b7, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  _entityPrefab: {fileID: 100002, guid: 2a80eba889aa4496a1f3a31a4be478c6, type: 3}
   _species: {fileID: 11400000, guid: 9de83a1db2f64aa686b4a5667a0ec0af, type: 2}
   _count: 1000
   _radius: 32
   _seed: 8237
+  _overrideGroupSettings: 0
+  _groupSettings:
+    NeighborRadius: 8
+    PersonalSpace: 1
+    Separation: 3
+    Alignment: 1.2
+    Cohesion: 1
+    PreferredFlockSize: 16
+    SolitaryChance: 0.1
+    OtherSpeciesAffinity: -0.25
+    Clearance: 0.4
+    LookAhead: 1.4
+  _entityPrefab: {fileID: 100002, guid: 2a80eba889aa4496a1f3a31a4be478c6, type: 3}
+  _allowedActivities: 63
   _visits:
     Activity: 4
     FlightSeconds: {x: 40, y: 90}
@@ -781,8 +807,9 @@ MonoBehaviour:
   _radius: 32
   _capacity: 540
   _shelter: 0.6
-  _activities: 25
-  _species: []
+  _activities: 48
+  _species:
+  - {fileID: 11400000, guid: ce4b3fde8fa744df89cd5bbe5c30ff85, type: 2}
 --- !u!4 &802329912
 Transform:
   m_ObjectHideFlags: 0
@@ -827,11 +854,24 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 9858cf8784f84b2fb6bce1c1c04675b7, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  _entityPrefab: {fileID: 100002, guid: 2a80eba889aa4496a1f3a31a4be478c6, type: 3}
   _species: {fileID: 11400000, guid: cc9cc7b4cc194a339a5d730e65a2875e, type: 2}
   _count: 200
   _radius: 32
   _seed: 8237
+  _overrideGroupSettings: 0
+  _groupSettings:
+    NeighborRadius: 8
+    PersonalSpace: 1
+    Separation: 3
+    Alignment: 1.2
+    Cohesion: 1
+    PreferredFlockSize: 16
+    SolitaryChance: 0.1
+    OtherSpeciesAffinity: -0.25
+    Clearance: 0.4
+    LookAhead: 1.4
+  _entityPrefab: {fileID: 100002, guid: 2a80eba889aa4496a1f3a31a4be478c6, type: 3}
+  _allowedActivities: 63
   _visits:
     Activity: 4
     FlightSeconds: {x: 40, y: 90}

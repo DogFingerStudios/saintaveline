@@ -1,3 +1,4 @@
+// AI: BirdVisit tracks landing and departure. BirdVisitSettings retains the saved activity and timing.
 using System;
 using Unity.Entities;
 using Unity.Mathematics;
@@ -9,7 +10,7 @@ namespace SaintAveline.Birds
     [Serializable]
     public struct BirdVisitSettings : IEquatable<BirdVisitSettings>
     {
-        public BirdActivity Activity;
+        [HideInInspector] public BirdActivity Activity;
         [Tooltip("Seconds in flight between visits. The first attempt is staggered.")]
         public Vector2 FlightSeconds;
         [Tooltip("Seconds on the surface before takeoff.")]

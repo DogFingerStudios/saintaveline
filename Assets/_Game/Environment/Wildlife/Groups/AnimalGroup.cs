@@ -9,7 +9,8 @@ namespace SaintAveline.Wildlife
         public AnimalPopulation Population;
         public UnityObjectRef<AnimalSpecies> Species;
         public GroupSettings Settings;
-        public HabitatUse Uses;
+        public ActivityDecision Decision;
+        public HabitatUse Uses => Decision.Choices;
         public Entity Home;
         public float StaySeconds;
 
@@ -21,7 +22,7 @@ namespace SaintAveline.Wildlife
                 Origin = origin,
                 Slots = slots,
                 Home = Home,
-                Uses = requested ?? Uses
+                Uses = Decision.Resolve(requested)
             };
         }
 

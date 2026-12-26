@@ -1,0 +1,189 @@
+// AI: ActivityInspector shows live group counts, destinations and individual progress in the Unity Editor.
+#if UNITY_EDITOR
+using System.Collections.Generic;
+using Unity.Entities;
+using UnityEditor;
+using UnityEngine;
+
+namespace SaintAveline.Wildlife
+{
+    public abstract class ActivityInspector : Editor
+    {
+        private readonly Dictionary<string, int> _counts = new Dictionary<string, int>();
+        private readonly Dictionary<string, int> _destinations = new Dictionary<string, int>();
+        private readonly List<(int Slot, string Text)> _members = new List<(int, string)>();
+        private double _refresh;
+        private int _index;
+        private Entity _last;
+
+        public override bool RequiresConstantRepaint()
+        {
+            return Application.isPlaying;
+        }
+
+        protected static void Explain(ActivityDecision policy)
+        {
+            if (policy.Choices == HabitatUse.None && !policy.FlightOnly)
+            {
+                EditorGUILayout.HelpBox("No permitted activity. Enable the requested action or select Automatic with an allowed action.", MessageType.Warning);
+            }
+        }
+
+        protected static string Site(EntityManager manager, Entity site)
+        {
+            return manager.Exists(site) && manager.HasComponent<HabitatLabel>(site)
+                ? manager.GetComponentData<HabitatLabel>(site).Name.ToString() : "None";
+        }
+
+        protected static bool Live(out EntityManager manager)
+        {
+            var world = World.DefaultGameObjectInjectionWorld;
+            bool live = Application.isPlaying && world != null && world.IsCreated;
+            manager = live ? world.EntityManager : default;
+            return live;
+        }
+
+        protected void Report(int slot, string activity, string destination, string individual)
+        {
+            _counts.TryGetValue(activity, out int count);
+            _counts[activity] = count + 1;
+            _destinations.TryGetValue(destination, out int visitors);
+            _destinations[destination] = visitors + 1;
+            _members.Add((slot, $"Member {slot + 1} — {activity}\nDestination — {destination}\nOverride — {individual}"));
+        }
+
+        protected abstract void ReadMembers(EntityManager manager, Entity owner);
+
+        protected void Status(EntityManager manager, Entity owner)
+        {
+            if (!manager.Exists(owner))
+            {
+                return;
+            }
+            if (_last != owner || EditorApplication.timeSinceStartup >= _refresh)
+            {
+                _refresh = EditorApplication.timeSinceStartup + 0.4;
+                _last = owner;
+                _counts.Clear();
+                _destinations.Clear();
+                _members.Clear();
+                ReadMembers(manager, owner);
+                _members.Sort((a, b) => a.Slot.CompareTo(b.Slot));
+            }
+            EditorGUILayout.Space();
+            EditorGUILayout.LabelField("Current Activity", EditorStyles.boldLabel);
+            EditorGUILayout.LabelField("Members", _members.Count.ToString());
+            foreach (var pair in _counts)
+            {
+                EditorGUILayout.LabelField($"{pair.Value}  {pair.Key}", EditorStyles.wordWrappedLabel);
+            }
+            EditorGUILayout.LabelField("Destinations", EditorStyles.boldLabel);
+            foreach (var pair in _destinations)
+            {
+                EditorGUILayout.LabelField($"{pair.Value}  {pair.Key}", EditorStyles.wordWrappedLabel);
+            }
+            if (_members.Count > 0)
+            {
+                _index = EditorGUILayout.IntSlider("Inspect member", Mathf.Clamp(_index, 1, _members.Count), 1, _members.Count);
+                EditorGUILayout.HelpBox(_members[_index - 1].Text, MessageType.Info);
+            }
+        }
+    }
+
+    public abstract class GroundActivityInspector : ActivityInspector
+    {
+        [System.Flags]
+        private enum GroundPermissions
+        {
+            None = 0,
+            Feed = HabitatUse.Feed,
+            Rest = HabitatUse.Rest,
+            Sleep = HabitatUse.Sleep
+        }
+
+        protected void DrawControls()
+        {
+            var mask = serializedObject.FindProperty("_activities");
+            var command = serializedObject.FindProperty("_activity");
+            var allowed = (GroundPermissions)EditorGUILayout.EnumFlagsField("Allowed Activities",
+                (GroundPermissions)(mask.intValue & (int)ActivityDecision.Ground));
+            mask.intValue = (int)allowed & (int)ActivityDecision.Ground;
+            EditorGUILayout.PropertyField(command);
+            Explain(new ActivityDecision((HabitatUse)mask.intValue, (HabitatUse)command.intValue));
+        }
+
+        protected void ReadAnimal(EntityManager manager, GroundAnimal animal)
+        {
+            Entity id = animal.MemberEntity;
+            if (!manager.Exists(id))
+            {
+                return;
+            }
+            var claim = manager.GetComponentData<HabitatReservation>(id);
+            var traveler = manager.GetComponentObject<GroundTraveler>(id);
+            string progress = traveler.CurrentActivity != HabitatUse.None ? traveler.CurrentActivity.ToString() :
+                claim.Site != Entity.Null ? "Traveling" : "Waiting — " + (traveler.WaitingReason ?? "Looking for a site");
+            Report(manager.GetComponentData<Animal>(id).Slot, progress, Site(manager, claim.Site),
+                traveler.ActivityOverride?.ToString() ?? "None");
+        }
+    }
+
+    [CustomEditor(typeof(HerdAuthoring))]
+    public sealed class HerdInspector : GroundActivityInspector
+    {
+        public override void OnInspectorGUI()
+        {
+            serializedObject.Update();
+            DrawControls();
+            DrawPropertiesExcluding(serializedObject, "_activities", "_activity");
+            serializedObject.ApplyModifiedProperties();
+            if (Live(out var manager))
+            {
+                Status(manager, ((HerdAuthoring)target).Owner);
+            }
+        }
+
+        protected override void ReadMembers(EntityManager manager, Entity owner)
+        {
+            foreach (Transform child in ((HerdAuthoring)target).transform)
+            {
+                if (child.TryGetComponent<GroundAnimal>(out var animal))
+                {
+                    ReadAnimal(manager, animal);
+                }
+            }
+        }
+    }
+
+    [CustomEditor(typeof(GroundAnimal))]
+    public sealed class GroundAnimalInspector : GroundActivityInspector
+    {
+        public override void OnInspectorGUI()
+        {
+            var animal = (GroundAnimal)target;
+            serializedObject.Update();
+            var herd = animal.transform.parent ? animal.transform.parent.GetComponent<HerdAuthoring>() : null;
+            var individual = serializedObject.FindProperty("_overrideActivities");
+            if (herd)
+            {
+                EditorGUILayout.PropertyField(individual, new GUIContent("Override Activity"));
+            }
+            if (!herd || individual.boolValue)
+            {
+                DrawControls();
+            }
+            DrawPropertiesExcluding(serializedObject, "_activities", "_activity", "_overrideActivities");
+            serializedObject.ApplyModifiedProperties();
+            if (Live(out var manager))
+            {
+                Status(manager, animal.MemberEntity);
+            }
+        }
+
+        protected override void ReadMembers(EntityManager manager, Entity owner)
+        {
+            ReadAnimal(manager, (GroundAnimal)target);
+        }
+    }
+}
+#endif

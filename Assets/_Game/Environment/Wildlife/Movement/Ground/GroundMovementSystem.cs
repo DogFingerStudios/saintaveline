@@ -13,6 +13,7 @@ namespace SaintAveline.Wildlife
         bool Arrived(in WildlifeHabitat area);
         bool Advancing(float deltaTime);
         void Steer(in GroupSteering steering, float deltaTime);
+        void ReportWait(HabitatRegistrySystem registry, HabitatUse uses, in HabitatReservation claim, string reason);
         void Stop();
     }
 
@@ -25,6 +26,8 @@ namespace SaintAveline.Wildlife
         private HabitatUse _previousUses;
         private ActivityState<HabitatUse> _visit;
         private float _staySeconds;
+        private uint _sequence;
+        public string WaitingReason { get; private set; }
 
         public HabitatUse CurrentActivity => _visit.Current;
 
@@ -47,6 +50,8 @@ namespace SaintAveline.Wildlife
             var search = group.Search(pose.Position, 1, ActivityOverride);
             if (!_route.Ready)
             {
+                WaitingReason = "Off the NavMesh";
+                _route.ReportWait(registry, search.Uses, claim, WaitingReason);
                 Cancel(registry, ref claim);
                 return;
             }
@@ -55,9 +60,18 @@ namespace SaintAveline.Wildlife
                 Cancel(registry, ref claim);
                 _uses = search.Uses;
                 _visit.Wait(0);
+                WaitingReason = null;
+            }
+            if (_uses == HabitatUse.None)
+            {
+                WaitingReason = "No permitted activity";
+                _route.ReportWait(registry, search.Uses, claim, WaitingReason);
+                return;
             }
             if (claim.Site != Entity.Null && !registry.Valid(search, claim))
             {
+                WaitingReason = "Site unavailable";
+                _route.ReportWait(registry, search.Uses, claim, WaitingReason);
                 Cancel(registry, ref claim);
                 return;
             }
@@ -83,21 +97,26 @@ namespace SaintAveline.Wildlife
                 search.Origin += member.Steering.Social + member.Steering.Separation;
                 if (!registry.Reserve(search, ref claim, _route))
                 {
+                    WaitingReason = registry.Explain(search);
+                    _route.ReportWait(registry, search.Uses, claim, WaitingReason);
                     _visit.Wait(2);
                     return;
                 }
+                WaitingReason = null;
                 claim.Open = false;
             }
             if (_route.Arrived(claim.Area))
             {
                 _route.Stop();
                 claim.Open = true;
-                _visit.Begin(search.Uses & claim.Area.Activities);
+                _visit.Begin(ActivityDecision.Choose(search.Uses & claim.Area.Activities, _sequence++));
                 _visit.Arrive(group.StaySeconds > 0 ? group.StaySeconds : _staySeconds);
                 return;
             }
             if (!_route.Advancing(dt))
             {
+                WaitingReason = "Path blocked";
+                _route.ReportWait(registry, search.Uses, claim, WaitingReason);
                 Cancel(registry, ref claim);
                 return;
             }

@@ -12,7 +12,8 @@ namespace SaintAveline.Wildlife
     public sealed class HerdAuthoring : AnimalGroupAuthoring<GroundSpecies>
     {
         [SerializeField] private GroundAnimal _memberPrefab;
-        [SerializeField] private HabitatUse _activities = HabitatUse.Feed;
+        [SerializeField, InspectorName("Allowed Activities")] private HabitatUse _activities = ActivityDecision.Ground;
+        [SerializeField] private GroundActivity _activity;
         [SerializeField, Min(0), Tooltip("Zero keeps each member's own visit duration.")]
         private float _staySeconds;
         private readonly List<GroundAnimal> _members = new List<GroundAnimal>();
@@ -23,7 +24,8 @@ namespace SaintAveline.Wildlife
         internal Entity Owner { get; private set; }
         internal GroundSpecies Species => _species;
         protected override float StaySeconds => math.max(0, _staySeconds);
-        protected override HabitatUse Activities => _activities;
+        protected override ActivityDecision Decision =>
+            new ActivityDecision(_activities & ActivityDecision.Ground, (HabitatUse)_activity);
         protected override GroupSettings SpeciesSettings => _species.GroupSettings;
 
         private void Reset()

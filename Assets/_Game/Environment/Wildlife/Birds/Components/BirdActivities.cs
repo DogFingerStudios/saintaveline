@@ -1,3 +1,4 @@
+// AI: BirdActivities queues requests. BirdIntent maps shared decisions to one bird routine per visit.
 using System;
 using SaintAveline.Wildlife;
 using Unity.Entities;
@@ -16,8 +17,15 @@ namespace SaintAveline.Birds
     {
         public static void Request(EntityManager manager, Entity bird, BirdActivity activity)
         {
+            var owner = manager.GetComponentData<Animal>(bird).Population;
+            var policy = manager.GetComponentData<AnimalGroup>(owner).Decision;
+            var routine = BirdRoutine.For(activity);
+            if ((routine.Use & policy.Allowed) == 0)
+            {
+                throw new ArgumentException("This activity is disabled for the flock.", nameof(activity));
+            }
             var intent = manager.GetComponentData<BirdIntent>(bird);
-            intent.State.Request(BirdRoutine.For(activity));
+            intent.State.Request(routine);
             manager.SetComponentData(bird, intent);
         }
     }
@@ -59,11 +67,10 @@ namespace SaintAveline.Birds
 
     internal struct BirdIntent : IComponentData
     {
-        private static readonly BirdActivity[] _daytime =
-        {
-            BirdActivity.Perch, BirdActivity.Hop, BirdActivity.Feed, BirdActivity.Preen, BirdActivity.Rest
-        };
-
+        private HabitatUse _lastChoices;
+        private bool _initialized;
+        public bool IndividualVisit;
+        public bool LandingBlocked;
         public ActivityState<BirdRoutine> State;
         private Random _random;
 
@@ -77,55 +84,73 @@ namespace SaintAveline.Birds
             return intent;
         }
 
-        public static HabitatUse SupportedUses(BirdActivity activity)
+        public static BirdActivity Command(HabitatUse action)
         {
-            if (activity == BirdActivity.FlightOnly)
+            return action switch
             {
-                return HabitatUse.None;
-            }
-            if (activity != BirdActivity.Automatic)
-            {
-                return BirdRoutine.For(activity).Use;
-            }
-            HabitatUse uses = HabitatUse.None;
-            foreach (var choice in _daytime)
-            {
-                uses |= BirdRoutine.For(choice).Use;
-            }
-            return uses;
+                HabitatUse.Perch => BirdActivity.Perch,
+                HabitatUse.Hop => BirdActivity.Hop,
+                HabitatUse.Feed => BirdActivity.Feed,
+                HabitatUse.Groom => BirdActivity.Preen,
+                HabitatUse.Rest => BirdActivity.Rest,
+                HabitatUse.Sleep => BirdActivity.Sleep,
+                _ => BirdActivity.Automatic
+            };
         }
 
-        public bool TryChoose(in BirdVisitSettings settings, out BirdRoutine routine, HabitatUse allowed = (HabitatUse)(-1))
+        public static ActivityDecision Policy(BirdActivity command, HabitatUse allowed)
         {
-            routine = State.Pending;
-            if (settings.Surfaces.value == 0 || (!State.HasRequest && settings.Activity == BirdActivity.FlightOnly))
+            HabitatUse use = command == BirdActivity.Automatic || command == BirdActivity.FlightOnly
+                ? HabitatUse.None : BirdRoutine.For(command).Use;
+            return new ActivityDecision(allowed & ActivityDecision.Birds, use, command == BirdActivity.FlightOnly,
+                ActivityDecision.Birds & ~HabitatUse.Sleep);
+        }
+
+        public bool Ready(in ActivityDecision policy, float dt)
+        {
+            if (State.HasRequest && (policy.Allowed & State.Pending.Use) == 0)
             {
-                State.Wait(float.MaxValue);
+                State.ClearRequest();
+            }
+            if (_initialized && _lastChoices != policy.Choices)
+            {
+                State.Wait(0);
+                LandingBlocked = false;
+            }
+            _lastChoices = policy.Choices;
+            _initialized = true;
+            if (!State.HasRequest && policy.Choices == HabitatUse.None)
+            {
                 return false;
             }
+            return State.Ready(dt);
+        }
 
+        public bool ShouldLeave(in ActivityDecision policy)
+        {
+            return (State.Current.Use & (IndividualVisit ? policy.Allowed : policy.Choices)) == 0;
+        }
+
+        public bool TryChoose(in BirdVisitSettings settings, out BirdRoutine routine, HabitatUse allowed)
+        {
+            routine = State.Pending;
             State.Wait(_random.NextFloat(2, 5));
+            if (settings.Surfaces.value == 0)
+            {
+                return false;
+            }
             if (State.HasRequest)
             {
                 return (allowed & routine.Use) != 0;
             }
-            if (settings.Activity != BirdActivity.Automatic)
-            {
-                routine = BirdRoutine.For(settings.Activity);
-                return (allowed & routine.Use) != 0;
-            }
 
-            // AI: Choose uniformly among supported daytime actions without allocating a temporary list.
-            int choices = 0;
-            foreach (var choice in _daytime)
+            HabitatUse use = ActivityDecision.Choose(allowed, _random.NextUInt());
+            if (use == HabitatUse.None)
             {
-                BirdRoutine candidate = BirdRoutine.For(choice);
-                if ((candidate.Use & allowed) != 0 && _random.NextInt(++choices) == 0)
-                {
-                    routine = candidate;
-                }
+                return false;
             }
-            return choices > 0;
+            routine = BirdRoutine.For(Command(use));
+            return true;
         }
 
         public void Arrive(in BirdVisitSettings settings)
@@ -135,6 +160,7 @@ namespace SaintAveline.Birds
 
         public void Complete(in BirdVisitSettings settings)
         {
+            IndividualVisit = false;
             State.Complete(_random.NextFloat(settings.FlightSeconds.x, settings.FlightSeconds.y));
         }
     }

@@ -22,6 +22,7 @@ namespace SaintAveline.Birds
                 return;
             }
 
+            var groups = SystemAPI.GetComponentLookup<AnimalGroup>(true);
             var destinations = SystemAPI.GetComponentLookup<HabitatReservation>(true);
             var areas = SystemAPI.GetComponentLookup<BirdSpawner>(true);
             _reserved.Clear();
@@ -35,19 +36,24 @@ namespace SaintAveline.Birds
                 RefRO<LocalTransform>, RefRO<BirdVelocity>, RefRW<BirdIntent>>().WithAll<BirdSteering>().WithEntityAccess())
             {
                 ref BirdVisit plan = ref visit.ValueRW;
-                if (!intent.ValueRW.State.Ready(dt) || budget == 0)
+                Entity owner = bird.ValueRO.Population;
+                var policy = groups[owner].Decision;
+                if (!intent.ValueRW.Ready(policy, dt) || budget == 0)
                 {
                     continue;
                 }
 
-                Entity owner = bird.ValueRO.Population;
                 HabitatReservation destination = destinations[owner];
                 if (destination.Managed && (!destination.Open || !destination.Contains(pose.ValueRO.Position)))
                 {
                     continue;
                 }
                 BirdSpawner area = areas[owner].At(destination);
-                HabitatUse allowed = destination.Managed ? destination.Area.Activities : (HabitatUse)(-1);
+                HabitatUse allowed = policy.Resolve(intent.ValueRO.State.HasRequest ? intent.ValueRO.State.Pending.Use : null);
+                if (destination.Managed)
+                {
+                    allowed &= destination.Area.Activities;
+                }
                 if (!intent.ValueRW.TryChoose(area.Visits, out var routine, allowed))
                 {
                     continue;
@@ -55,8 +61,10 @@ namespace SaintAveline.Birds
                 budget--;
                 float3 forward = math.normalizesafe(flight.ValueRO.Velocity * new float3(1, 0, 1), math.forward());
                 plan.Begin(pose.ValueRO, forward);
-                if (TryReserve(ref plan, area, forward, routine.Hops))
+                intent.ValueRW.LandingBlocked = !TryReserve(ref plan, area, forward, routine.Hops);
+                if (!intent.ValueRO.LandingBlocked)
                 {
+                    intent.ValueRW.IndividualVisit = intent.ValueRO.State.HasRequest;
                     intent.ValueRW.State.Begin(routine);
                     plan.StartApproach(area);
                     _reserved.Add(Reservation(plan));

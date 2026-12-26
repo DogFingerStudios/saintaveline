@@ -12,7 +12,8 @@ namespace SaintAveline.Birds
         [SerializeField] private BirdAuthoring _entityPrefab;
         protected override GroupSettings SpeciesSettings => _species.Flocking;
         protected override float StaySeconds => math.max(1, _habitatSeconds);
-        protected override HabitatUse Activities => BirdIntent.SupportedUses(_visits.Activity);
+        [SerializeField] private HabitatUse _allowedActivities = ActivityDecision.Birds;
+        protected override ActivityDecision Decision => BirdIntent.Policy(_visits.Activity, _allowedActivities);
 
         [SerializeField] private BirdVisitSettings _visits = BirdVisitSettings.Default;
 
@@ -38,6 +39,8 @@ namespace SaintAveline.Birds
                 }
 
                 var visits = authoring._visits;
+                // AI: Only the group owns the live command. Keep the population identity stable.
+                visits.Activity = BirdActivity.Automatic;
                 visits.FlightSeconds.x = math.max(1, visits.FlightSeconds.x);
                 visits.FlightSeconds.y = math.max(visits.FlightSeconds.x, visits.FlightSeconds.y);
                 visits.StaySeconds.x = math.max(2, visits.StaySeconds.x);

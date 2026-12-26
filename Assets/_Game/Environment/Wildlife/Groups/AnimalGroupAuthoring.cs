@@ -15,7 +15,7 @@ namespace SaintAveline.Wildlife
         [SerializeField] private GroupSettings _groupSettings = GroupSettings.Default;
 
         protected abstract GroupSettings SpeciesSettings { get; }
-        protected abstract HabitatUse Activities { get; }
+        protected abstract ActivityDecision Decision { get; }
         protected abstract float StaySeconds { get; }
 
         protected AnimalGroup BuildGroup(float3 center, Entity prefab = default, Entity home = default)
@@ -31,7 +31,7 @@ namespace SaintAveline.Wildlife
                 },
                 Species = _species,
                 Settings = _overrideGroupSettings ? _groupSettings : SpeciesSettings,
-                Uses = Activities,
+                Decision = Decision,
                 StaySeconds = StaySeconds,
                 Home = home
             };

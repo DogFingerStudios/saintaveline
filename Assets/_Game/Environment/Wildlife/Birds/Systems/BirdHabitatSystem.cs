@@ -73,7 +73,7 @@ namespace SaintAveline.Birds
                 search.Uses = group.Uses;
             }
             bool valid = _registry.Valid(search, claim);
-            bool rotate = !requested && area.Visits.Activity == BirdActivity.Automatic;
+            bool rotate = !requested && group.Decision.Automatic;
             if (valid && (now < plan.ReconsiderAt || (!rotate && plan.Visited)))
             {
                 claim.Open = true;

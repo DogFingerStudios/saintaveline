@@ -7,7 +7,7 @@ namespace SaintAveline.Wildlife
 {
     public interface IHabitatRoute
     {
-        bool TryStart(in WildlifeHabitat area);
+        bool TryStart(Entity site, in WildlifeHabitat area);
     }
 
     public struct HabitatSearch
@@ -97,6 +97,29 @@ namespace SaintAveline.Wildlife
                 area.Activities == claim.Area.Activities && Accepts(claim.Site, area, search, claim);
         }
 
+        public string Explain(HabitatSearch search)
+        {
+            if (search.Uses == HabitatUse.None)
+            {
+                return "No permitted activity";
+            }
+            if (Find(search, default) != Entity.Null)
+            {
+                return "No reachable path";
+            }
+            search.Slots = 1;
+            foreach (var pair in _sites)
+            {
+                var site = pair.Value;
+                site.Capacity = int.MaxValue;
+                if (Accepts(pair.Key, site, search, default))
+                {
+                    return "Insufficient free places";
+                }
+            }
+            return "No compatible habitat";
+        }
+
         public void Release(ref HabitatReservation claim)
         {
             Adjust(claim.Site, -claim.Slots);
@@ -138,7 +161,7 @@ namespace SaintAveline.Wildlife
             if (route != null)
             {
                 _unreachable.Clear();
-                while (best != Entity.Null && !route.TryStart(_sites[best]))
+                while (best != Entity.Null && !route.TryStart(best, _sites[best]))
                 {
                     _unreachable.Add(best);
                     best = Find(search, claim, _unreachable);
