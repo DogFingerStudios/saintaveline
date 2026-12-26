@@ -1,3 +1,4 @@
+// AI: BirdSpawnerAuthoring bakes a wildlife group and its flight and visit settings.
 using SaintAveline.Wildlife;
 using Unity.Entities;
 using Unity.Mathematics;
@@ -6,13 +7,12 @@ using UnityEngine;
 namespace SaintAveline.Birds
 {
     [DisallowMultipleComponent]
-    public sealed class BirdSpawnerAuthoring : MonoBehaviour
+    public sealed class BirdSpawnerAuthoring : AnimalGroupAuthoring<BirdSpecies>
     {
         [SerializeField] private BirdAuthoring _entityPrefab;
-        [SerializeField] private BirdSpecies _species;
-        [SerializeField, Min(0)] private int _count = 100;
-        [SerializeField, Min(1)] private float _radius = 50;
-        [SerializeField, Min(1)] private int _seed = 7319;
+        protected override GroupSettings SpeciesSettings => _species.Flocking;
+        protected override float StaySeconds => math.max(1, _habitatSeconds);
+        protected override HabitatUse Activities => BirdIntent.SupportedUses(_visits.Activity);
 
         [SerializeField] private BirdVisitSettings _visits = BirdVisitSettings.Default;
 
@@ -43,15 +43,15 @@ namespace SaintAveline.Birds
                 visits.StaySeconds.x = math.max(2, visits.StaySeconds.x);
                 visits.StaySeconds.y = math.max(visits.StaySeconds.x, visits.StaySeconds.y);
                 Entity owner = GetEntity(TransformUsageFlags.None);
+                var group = authoring.BuildGroup(GetComponent<Transform>().position,
+                    GetEntity(authoring._entityPrefab.gameObject, TransformUsageFlags.Dynamic),
+                    authoring._useHabitats && authoring._homeRoost
+                        ? GetEntity(authoring._homeRoost.gameObject, TransformUsageFlags.None) : Entity.Null);
+                AddComponent(owner, group);
                 AddComponent(owner, new HabitatReservation { Managed = authoring._useHabitats });
                 if (authoring._useHabitats)
                 {
-                    AddComponent(owner, new BirdHabitatPlan
-                    {
-                        Home = authoring._homeRoost
-                            ? GetEntity(authoring._homeRoost.gameObject, TransformUsageFlags.None) : Entity.Null,
-                        StaySeconds = math.max(1, authoring._habitatSeconds)
-                    });
+                    AddComponent<BirdHabitatPlan>(owner);
                 }
                 bool flocking = species.MovementMode == BirdMovementMode.Flocking;
                 if (flocking)
@@ -60,19 +60,13 @@ namespace SaintAveline.Birds
                 }
                 AddComponent(owner, new BirdSpawner
                 {
-                    Population = new AnimalPopulation
-                    {
-                        Prefab = GetEntity(authoring._entityPrefab.gameObject, TransformUsageFlags.Dynamic),
-                        Count = math.max(0, authoring._count),
-                        Center = GetComponent<Transform>().position,
-                        Seed = (uint)math.max(1, authoring._seed)
-                    },
+                    Population = group.Population,
                     Species = species,
                     Radius = math.max(1, authoring._radius),
                     Altitude = species.Altitude,
                     Flight = species.Flight,
                     Visits = visits,
-                    Flocking = species.Flocking,
+                    Flocking = group.Settings,
                     SpawnFlockMembers = flocking,
                     Obstacles = species.ObstacleAvoidance ? authoring._obstacles.value : 0,
                     Speed = species.Speed

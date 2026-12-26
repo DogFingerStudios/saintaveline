@@ -1,3 +1,4 @@
+// AI: BirdHabitatSystem reserves a destination for a flock and waits for visits to finish.
 using System.Collections.Generic;
 using SaintAveline.Wildlife;
 using Unity.Entities;
@@ -7,8 +8,6 @@ namespace SaintAveline.Birds
 {
     internal struct BirdHabitatPlan : IComponentData
     {
-        public Entity Home;
-        public float StaySeconds;
         public double ReconsiderAt;
         public bool Visited;
     }
@@ -52,37 +51,26 @@ namespace SaintAveline.Birds
                     _requests.TryAdd(owner, state.Pending.Use);
                 }
             }
-            foreach (var (settings, plan, claim, owner) in SystemAPI.Query<RefRO<BirdSpawner>,
+            foreach (var (settings, group, plan, claim, owner) in SystemAPI.Query<RefRO<BirdSpawner>, RefRO<AnimalGroup>,
                 RefRW<BirdHabitatPlan>, RefRW<HabitatReservation>>().WithEntityAccess())
             {
-                UpdateDestination(owner, settings.ValueRO, ref plan.ValueRW, ref claim.ValueRW, now);
+                UpdateDestination(owner, settings.ValueRO, group.ValueRO, ref plan.ValueRW, ref claim.ValueRW, now);
             }
         }
 
-        private void UpdateDestination(Entity owner, in BirdSpawner area, ref BirdHabitatPlan plan,
+        private void UpdateDestination(Entity owner, in BirdSpawner area, in AnimalGroup group, ref BirdHabitatPlan plan,
             ref HabitatReservation claim, double now)
         {
             bool busy = _visiting.Contains(owner);
             plan.Visited |= busy;
             bool requested = _requests.TryGetValue(owner, out var use);
-            if (!requested)
-            {
-                use = BirdIntent.SupportedUses(area.Visits.Activity);
-            }
             float3 origin = claim.Site == Entity.Null ? area.Center : claim.Area.Center;
-            var search = new HabitatSearch
-            {
-                Species = area.Species.Value,
-                Origin = origin,
-                Home = plan.Home,
-                Slots = area.Count,
-                Uses = use
-            };
+            var search = group.Search(origin, area.Count, requested ? use : null);
             // AI: An unavailable individual request stays queued without blocking the rest of the flock.
             if (requested && _registry.Find(search, claim) == Entity.Null)
             {
                 requested = false;
-                search.Uses = BirdIntent.SupportedUses(area.Visits.Activity);
+                search.Uses = group.Uses;
             }
             bool valid = _registry.Valid(search, claim);
             bool rotate = !requested && area.Visits.Activity == BirdActivity.Automatic;
@@ -100,8 +88,7 @@ namespace SaintAveline.Birds
             }
             if (valid)
             {
-                search.Avoid = claim.Site;
-                search.PreferredUses = search.Uses & ~claim.Area.Activities;
+                search.PreferAlternative(claim.Site, claim.Area.Activities);
             }
             if (!_registry.Reserve(search, ref claim))
             {
@@ -109,7 +96,7 @@ namespace SaintAveline.Birds
             }
 
             float trip = math.distance(origin, claim.Area.Center) / area.Speed.x;
-            plan.ReconsiderAt = now + trip + math.max(plan.StaySeconds, area.Visits.FlightSeconds.y);
+            plan.ReconsiderAt = now + trip + math.max(group.StaySeconds, area.Visits.FlightSeconds.y);
             plan.Visited = false;
         }
     }

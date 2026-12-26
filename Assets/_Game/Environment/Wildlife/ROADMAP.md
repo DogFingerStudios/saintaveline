@@ -1,7 +1,7 @@
 <!-- AI: This roadmap tracks wildlife implementation, outstanding work and Play Mode checks. -->
 # Wildlife simulation roadmap
 
-## Implemented through Phase 6.1
+## Implemented through Phase 6.1.2
 
 - [x] **Phase 1** — ECS spawning, animated flight and visual pooling
 - [x] **Phase 2** — Species profiles and independent populations
@@ -18,6 +18,8 @@
 - [x] **Phase 5.5** — Migrate birds to Wildlife and preserve scene, profile and prefab references
 - [x] **Phase 6** — Shared habitat authoring, reservations, destination selection and flight between sites
 - [x] **Phase 6.1** — Shared ground locomotion and navigation between habitats
+- [x] **Phase 6.1.1** — Shared group authoring, membership, habitat search and social steering
+- [x] **Phase 6.1.2** — Migrate Pier 2 flocks and the four downtown goats to shared group management
 
 Both assemblies compiled independently. Standalone checks passed for population changes, 14,400 flight updates, 525 visits, nine landing-site cases, audio behavior, habitat selection and 40 outbound and return flight legs. Unity Play Mode validation remains open.
 
@@ -47,11 +49,18 @@ Use the [two-site setup](README.md#set-up-a-two-site-test). Keep the test instan
 - [ ] **Shared capacity.** Use two animals and one slot. Disable the occupant and check that the waiting animal can enter. Check species and activity restrictions.
 - [ ] **Cleanup and coexistence.** Disable and re-enable an animal in transit. Verify one entity, no stale reservation and uninterrupted bird visits.
 
+## Phases 6.1.1 and 6.1.2 — Unity Play Mode test plan
+
+- [ ] **Herd commands.** Change Downtown Goats from Feed to Rest and back. Confirm the goats leave old reservations and select reachable sites.
+- [ ] **Individual control.** Override one goat to Feed. Set its herd to Rest, then clear the override. Check that the goat rejoins the group activity.
+- [ ] **Population lifecycle.** Change Count from 4 to 6, 2, 0 and 4. Toggle the herd. Check active animals, entities, free places and duplicate models.
+- [ ] **Shared steering.** Compare two nearby groups. Change local cohesion and separation. Verify group isolation, safe ground paths and unchanged species defaults.
+- [ ] **Bird regression.** Test Flocking and Independent flight. Check visits, takeoff, obstacle avoidance and group travel with the goats active.
+
 ## Next up — Beach goats
 
 - [ ] **Phase 6.2** — Map quadruped skeletons and use procedural IK for foot placement on uneven terrain
 - [ ] **Phase 6.3** — Walking, trotting and running gaits with smooth transitions
-- [x] **Downtown prototype** — Goat profile and four individual goats with animated feeding between the piers
 - [ ] **Phase 6.4** — Extend goat grazing with procedural movement and loose herding
 - [ ] **Phase 6.5** — Integrate 8–12 goats at the fishing village beach. Test routes to dunes, rocky slopes, shade and fresh water.
 
@@ -74,7 +83,7 @@ Use the [two-site setup](README.md#set-up-a-two-site-test). Keep the test instan
 - [x] Inspect the existing animal rigs and skinned prefabs. See [Animal rigs](ANIMAL_RIGS.md).
 - [ ] Prototype ground locomotion and procedural foot placement with one animal. Use the existing goat rig first, then check reuse with deer.
 - [ ] Validate terrain contact, gait, turning, group movement and cost before adding a population.
-- [ ] Add swimming and species folders when needed. Ground movement lives in Movement/Ground. Four individual goats graze downtown. The fishing village herd remains planned.
+- [ ] Add swimming and species folders when needed. Ground movement lives in Movement/Ground. One four-goat group grazes downtown. The fishing village herd remains planned.
 
 ## Phase 4 implementation notes
 
@@ -84,7 +93,7 @@ Use the [two-site setup](README.md#set-up-a-two-site-test). Keep the test instan
 
 **4.3 — Behavior composition.** Keep Movement Mode and Obstacle Avoidance in the species Inspector. Select behavior components during baking and spawning.
 
-- [x] `BirdFlockingSystem` builds the neighbor grid and applies shared routes only for birds with `FlockMember`.
+- [x] `GroupSteeringSystem` now builds the shared neighbor grid. `BirdGuideSystem` adds the aerial route for grouped birds.
 - [x] `BirdAvoidanceSystem` probes for obstacles and applies hits only for birds with `BirdProbe`.
 - [x] `BirdMovementSystem` applies combined steering once per bird and clears it for the next frame.
 - [x] Verify the four combinations in Unity Play Mode. Check mixed populations, respawning and performance.
@@ -108,6 +117,13 @@ The shared registry tracks enabled habitats and reserves space for each populati
 - [x] Share species profiles, habitat selection, capacity and activity timing with ground animals.
 - [x] Follow complete NavMesh paths, reject inaccessible sites and release blocked routes.
 - [x] Compile both assemblies and check ground travel decisions with a simulated route. Live Unity navigation remains unverified.
+
+## Phases 6.1.1 and 6.1.2 implementation notes
+
+- [x] Share group settings, species, membership, duration, habitat preferences and spatial steering. Keep flight paths and NavMesh movement in their respective adapters.
+- [x] Retain the bird spawner script and serialized fields. Suspend group steering during visits and restore it after takeoff.
+- [x] Add Herd Authoring to Downtown Goats. Preserve existing goat models, individual timings and six one-place feeding patches. See [group controls](README.md#managing-flocks-and-herds).
+- [x] Check steering, isolation, activity changes and individual overrides in the standalone harness. Unity Play Mode checks above remain open.
 
 ## Planned features
 

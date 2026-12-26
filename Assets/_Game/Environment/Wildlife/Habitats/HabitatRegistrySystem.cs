@@ -20,6 +20,12 @@ namespace SaintAveline.Wildlife
         public Entity Avoid;
         public HabitatUse PreferredUses;
 
+        public void PreferAlternative(Entity site, HabitatUse previous)
+        {
+            Avoid = site;
+            PreferredUses = Uses & ~previous;
+        }
+
         // AI: Return a cost in metres. A lower cost is better.
         public float Cost(in WildlifeHabitat area)
         {

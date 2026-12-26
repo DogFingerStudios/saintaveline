@@ -1,3 +1,4 @@
+// AI: FlockGuide creates the shared aerial path and guides birds through turns.
 using SaintAveline.Wildlife;
 using Unity.Entities;
 using Unity.Mathematics;
@@ -32,7 +33,7 @@ namespace SaintAveline.Birds
             _flight.Advance(area, dt, default);
         }
 
-        internal void Guide(in FlockMember bird, float3 offset, in GroupSettings settings, ref BirdSteering steering)
+        internal void Guide(in GroupMember bird, float3 offset, in GroupSettings settings, ref BirdSteering steering)
         {
             if (!_initialized || bird.Sample.Solitary)
             {

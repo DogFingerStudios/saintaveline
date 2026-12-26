@@ -113356,6 +113356,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 7193512267000000001}
+  - component: {fileID: 7193512267000000002}
   m_Layer: 0
   m_Name: Downtown Goats
   m_TagString: Untagged
@@ -113378,6 +113379,37 @@ Transform:
   - {fileID: 7193512267000000041}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &7193512267000000002
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7193512267000000000}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c223d029ca364bcc911b2fa87f739985, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+  _species: {fileID: 11400000, guid: ce4b3fde8fa744df89cd5bbe5c30ff85, type: 2}
+  _count: 4
+  _radius: 8
+  _seed: 3127
+  _overrideGroupSettings: 0
+  _groupSettings:
+    NeighborRadius: 14
+    PersonalSpace: 1.4
+    Separation: 2.5
+    Alignment: 0.35
+    Cohesion: 0.85
+    PreferredFlockSize: 6
+    SolitaryChance: 0
+    OtherSpeciesAffinity: 0
+    Clearance: 0.46
+    LookAhead: 1.2
+  _memberPrefab: {fileID: 100003, guid: 157f17b166b3400d8d10a6fe51b0ae00, type: 3}
+  _activities: 4
+  _staySeconds: 0
 --- !u!1001 &7193512267000000010
 PrefabInstance:
   m_ObjectHideFlags: 0

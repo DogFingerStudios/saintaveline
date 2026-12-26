@@ -1,3 +1,4 @@
+// AI: BirdDecisionSystem checks landing sites and suspends social steering during visits.
 using SaintAveline.Wildlife;
 using System.Collections.Generic;
 using Unity.Entities;
@@ -7,7 +8,7 @@ using UnityEngine;
 
 namespace SaintAveline.Birds
 {
-    [UpdateBefore(typeof(BirdFlockingSystem))]
+    [UpdateBefore(typeof(GroupSteeringSystem))]
     public partial class BirdDecisionSystem : ActivitySystem
     {
         private readonly List<float4> _reserved = new List<float4>();
@@ -60,6 +61,10 @@ namespace SaintAveline.Birds
                     plan.StartApproach(area);
                     _reserved.Add(Reservation(plan));
                     Transition<BirdSteering, BirdApproach>(entity);
+                    if (area.SpawnFlockMembers)
+                    {
+                        EntityManager.SetComponentEnabled<GroupMember>(entity, false);
+                    }
                 }
             }
         }

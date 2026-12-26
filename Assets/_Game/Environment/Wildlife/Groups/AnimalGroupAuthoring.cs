@@ -1,0 +1,40 @@
+// AI: AnimalGroupAuthoring builds the same population settings for baked flocks and scene herds.
+using Unity.Entities;
+using Unity.Mathematics;
+using UnityEngine;
+
+namespace SaintAveline.Wildlife
+{
+    public abstract class AnimalGroupAuthoring<TSpecies> : MonoBehaviour where TSpecies : AnimalSpecies
+    {
+        [SerializeField] protected TSpecies _species;
+        [SerializeField, Min(0)] protected int _count = 100;
+        [SerializeField, Min(1)] protected float _radius = 50;
+        [SerializeField, Min(1)] protected int _seed = 7319;
+        [SerializeField] private bool _overrideGroupSettings;
+        [SerializeField] private GroupSettings _groupSettings = GroupSettings.Default;
+
+        protected abstract GroupSettings SpeciesSettings { get; }
+        protected abstract HabitatUse Activities { get; }
+        protected abstract float StaySeconds { get; }
+
+        protected AnimalGroup BuildGroup(float3 center, Entity prefab = default, Entity home = default)
+        {
+            return new AnimalGroup
+            {
+                Population = new AnimalPopulation
+                {
+                    Prefab = prefab,
+                    Center = center,
+                    Count = math.max(0, _count),
+                    Seed = (uint)math.max(1, _seed)
+                },
+                Species = _species,
+                Settings = _overrideGroupSettings ? _groupSettings : SpeciesSettings,
+                Uses = Activities,
+                StaySeconds = StaySeconds,
+                Home = home
+            };
+        }
+    }
+}

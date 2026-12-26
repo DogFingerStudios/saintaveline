@@ -12,13 +12,17 @@ namespace SaintAveline.Wildlife
         bool Ready { get; }
         bool Arrived(in WildlifeHabitat area);
         bool Advancing(float deltaTime);
+        void Steer(in GroupSteering steering, float deltaTime);
         void Stop();
     }
 
     internal sealed class GroundTraveler : IComponentData
     {
         private IGroundRoute _route;
-        private HabitatSearch _search;
+        public HabitatUse? ActivityOverride { get; set; }
+        private HabitatUse _uses;
+        private Entity _previous;
+        private HabitatUse _previousUses;
         private ActivityState<HabitatUse> _visit;
         private float _staySeconds;
 
@@ -28,23 +32,31 @@ namespace SaintAveline.Wildlife
         {
         }
 
-        public GroundTraveler(GroundSpecies species, HabitatUse activities, float staySeconds, IGroundRoute route)
+        public GroundTraveler(float staySeconds, IGroundRoute route, HabitatUse? activityOverride = null)
         {
             _route = route;
             _staySeconds = staySeconds;
-            _search = new HabitatSearch
-            {
-                Species = species,
-                Uses = activities,
-                Slots = 1
-            };
+            ActivityOverride = activityOverride;
         }
 
-        public void Tick(HabitatRegistrySystem registry, ref HabitatReservation claim, ref LocalTransform pose, float dt)
+        public void Tick(HabitatRegistrySystem registry, in AnimalGroup group, in GroupMember member,
+            ref HabitatReservation claim, ref LocalTransform pose, float dt)
         {
             pose.Position = _route.Position;
             pose.Rotation = _route.Rotation;
-            if (!_route.Ready || (claim.Site != Entity.Null && !registry.Valid(_search, claim)))
+            var search = group.Search(pose.Position, 1, ActivityOverride);
+            if (!_route.Ready)
+            {
+                Cancel(registry, ref claim);
+                return;
+            }
+            if (_uses != search.Uses)
+            {
+                Cancel(registry, ref claim);
+                _uses = search.Uses;
+                _visit.Wait(0);
+            }
+            if (claim.Site != Entity.Null && !registry.Valid(search, claim))
             {
                 Cancel(registry, ref claim);
                 return;
@@ -56,8 +68,8 @@ namespace SaintAveline.Wildlife
                     return;
                 }
                 _visit.Complete(0);
-                _search.Avoid = claim.Site;
-                _search.PreferredUses = _search.Uses & ~claim.Area.Activities;
+                _previous = claim.Site;
+                _previousUses = claim.Area.Activities;
                 registry.Release(ref claim);
             }
             if (claim.Site == Entity.Null)
@@ -66,8 +78,10 @@ namespace SaintAveline.Wildlife
                 {
                     return;
                 }
-                _search.Origin = pose.Position;
-                if (!registry.Reserve(_search, ref claim, _route))
+                search.PreferAlternative(_previous, _previousUses);
+                // AI: Favor nearby group members while leaving the actual path to the navigation agent.
+                search.Origin += member.Steering.Social + member.Steering.Separation;
+                if (!registry.Reserve(search, ref claim, _route))
                 {
                     _visit.Wait(2);
                     return;
@@ -78,21 +92,23 @@ namespace SaintAveline.Wildlife
             {
                 _route.Stop();
                 claim.Open = true;
-                _visit.Begin(_search.Uses & claim.Area.Activities);
-                _visit.Arrive(_staySeconds);
+                _visit.Begin(search.Uses & claim.Area.Activities);
+                _visit.Arrive(group.StaySeconds > 0 ? group.StaySeconds : _staySeconds);
                 return;
             }
             if (!_route.Advancing(dt))
             {
                 Cancel(registry, ref claim);
+                return;
             }
+            _route.Steer(member.Steering, dt);
         }
 
         private void Cancel(HabitatRegistrySystem registry, ref HabitatReservation claim)
         {
             if (claim.Site != Entity.Null)
             {
-                _search.Avoid = claim.Site;
+                _previous = claim.Site;
                 _route.Stop();
                 registry.Release(ref claim);
             }
@@ -101,6 +117,7 @@ namespace SaintAveline.Wildlife
     }
 
     [UpdateAfter(typeof(HabitatRegistrySystem))]
+    [UpdateBefore(typeof(GroupSteeringSystem))]
     public partial class GroundMovementSystem : SystemBase
     {
         private HabitatRegistrySystem _registry;
@@ -117,10 +134,12 @@ namespace SaintAveline.Wildlife
             {
                 return;
             }
-            foreach (var (traveler, claim, pose) in SystemAPI.Query<GroundTraveler,
+            var groups = SystemAPI.GetComponentLookup<AnimalGroup>(true);
+            foreach (var (traveler, member, claim, pose) in SystemAPI.Query<GroundTraveler, RefRO<GroupMember>,
                 RefRW<HabitatReservation>, RefRW<LocalTransform>>())
             {
-                traveler.Tick(_registry, ref claim.ValueRW, ref pose.ValueRW, dt);
+                var group = groups[member.ValueRO.Sample.Population];
+                traveler.Tick(_registry, group, member.ValueRO, ref claim.ValueRW, ref pose.ValueRW, dt);
             }
         }
     }

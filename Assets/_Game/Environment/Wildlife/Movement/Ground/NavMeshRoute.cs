@@ -9,14 +9,18 @@ namespace SaintAveline.Wildlife
     {
         private readonly NavMeshAgent _agent;
         private readonly float _sampleDistance;
+        private readonly float _speed;
+        private readonly float2 _direction;
         private readonly NavMeshPath _path = new NavMeshPath();
         private Vector3 _target;
         private float _remaining;
         private float _stalled;
 
-        public NavMeshRoute(NavMeshAgent agent, float sampleDistance)
+        public NavMeshRoute(NavMeshAgent agent, float sampleDistance, int slot)
         {
             _agent = agent;
+            _speed = agent.speed;
+            _direction = new float2(math.sin(slot * 2.399963f), math.cos(slot * 2.399963f));
             _sampleDistance = sampleDistance;
         }
 
@@ -31,7 +35,13 @@ namespace SaintAveline.Wildlife
                 agentTypeID = _agent.agentTypeID,
                 areaMask = _agent.areaMask
             };
-            if (!NavMesh.SamplePosition(area.Center, out var hit, _sampleDistance, filter) ||
+            float3 point = area.Center;
+            if (area.Capacity > 1)
+            {
+                point.xz += _direction * math.min(4, area.Radius * 0.6f);
+            }
+            if ((!NavMesh.SamplePosition(point, out var hit, _sampleDistance, filter) &&
+                !NavMesh.SamplePosition(area.Center, out hit, _sampleDistance, filter)) ||
                 !area.Contains(hit.position) || !_agent.CalculatePath(hit.position, _path) ||
                 _path.status != NavMeshPathStatus.PathComplete)
             {
@@ -81,10 +91,31 @@ namespace SaintAveline.Wildlife
             return _stalled < 5;
         }
 
+        public void Steer(in GroupSteering steering, float deltaTime)
+        {
+            // AI: Change pace along the path. Apply only small walkable sideways corrections away from the goal.
+            float2 forward = math.normalizesafe(((float3)_agent.desiredVelocity).xz);
+            float2 force = steering.Social.xz + steering.Separation.xz;
+            float along = math.dot(forward, force);
+            _agent.speed = _speed * math.clamp(1 + 0.18f * along, 0.6f, 1.25f);
+            float2 side = force - forward * along;
+            if (_agent.remainingDistance < 1 || math.lengthsq(side) < 0.001f)
+            {
+                return;
+            }
+            side *= 0.3f * _speed * deltaTime / math.max(1, math.length(side));
+            var step = new Vector3(side.x, 0, side.y);
+            if (!_agent.Raycast(_agent.nextPosition + step, out _))
+            {
+                _agent.Move(step);
+            }
+        }
+
         public void Stop()
         {
             if (Ready)
             {
+                _agent.speed = _speed;
                 _agent.isStopped = true;
                 // AI: ResetPath completes an active link. Return to its entrance first.
                 if (_agent.isOnOffMeshLink && !_agent.Warp(_agent.currentOffMeshLinkData.startPos))

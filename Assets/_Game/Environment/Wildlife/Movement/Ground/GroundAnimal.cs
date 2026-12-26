@@ -10,6 +10,8 @@ namespace SaintAveline.Wildlife
     public sealed class GroundAnimal : MonoBehaviour
     {
         [SerializeField] private GroundSpecies _species;
+        [SerializeField, Tooltip("Use this animal’s Activities instead of the herd selection.")]
+        private bool _overrideActivities;
         [SerializeField] private HabitatUse _activities = HabitatUse.Feed | HabitatUse.Rest;
         [SerializeField, Min(0.1f)] private float _staySeconds = 10;
         [SerializeField, Min(0.1f)] private float _sampleDistance = 2;
@@ -22,8 +24,24 @@ namespace SaintAveline.Wildlife
 
         private void OnEnable()
         {
+            var herd = transform.parent ? transform.parent.GetComponent<HerdAuthoring>() : null;
+            Join(herd, false);
+        }
+
+        internal void Join(HerdAuthoring herd, bool rebind)
+        {
+            if (herd && herd.Owner == Entity.Null)
+            {
+                return;
+            }
+            if (_entity != Entity.Null && !rebind)
+            {
+                return;
+            }
+            Leave();
             _world = World.DefaultGameObjectInjectionWorld;
-            if (!_species || _world == null || !_world.IsCreated)
+            GroundSpecies species = herd ? herd.Species : _species;
+            if (!species || _world == null || !_world.IsCreated)
             {
                 Debug.LogError("Ground Animal requires a ground species and an active ECS world.", this);
                 enabled = false;
@@ -31,18 +49,43 @@ namespace SaintAveline.Wildlife
             }
 
             var agent = GetComponent<NavMeshAgent>();
-            _species.Configure(agent);
-            _route = new NavMeshRoute(agent, _sampleDistance);
+            species.Configure(agent);
             var manager = _world.EntityManager;
-            _entity = manager.CreateEntity(typeof(Animal), typeof(HabitatReservation), typeof(LocalTransform));
-            manager.SetComponentData(_entity, new Animal { Population = _entity });
+            _entity = manager.CreateEntity(typeof(Animal), typeof(HabitatReservation), typeof(LocalTransform), typeof(GroupMember));
+            Entity owner = herd ? herd.Owner : _entity;
+            int slot = herd ? transform.GetSiblingIndex() : 0;
+            _route = new NavMeshRoute(agent, _sampleDistance, slot);
+            if (!herd)
+            {
+                manager.AddComponentData(owner, new AnimalGroup
+                {
+                    Population = new AnimalPopulation { Count = 1, Center = transform.position, Seed = 1 },
+                    Species = species,
+                    Uses = _activities,
+                    Settings = species.GroupSettings
+                });
+            }
+            var group = manager.GetComponentData<AnimalGroup>(owner);
+            var random = Unity.Mathematics.Random.CreateFromIndex(group.Population.Seed + (uint)slot);
+            var member = group.Member(owner, _entity, transform.position, random.NextFloat());
+            member.Sample.Solitary |= !herd;
+            manager.SetComponentData(_entity, member);
+            manager.SetComponentData(_entity, new Animal { Population = owner, Slot = slot });
             manager.SetComponentData(_entity, LocalTransform.FromPositionRotation(transform.position, transform.rotation));
             manager.SetComponentData(_entity, new HabitatReservation { Managed = true });
-            _traveler = new GroundTraveler(_species, _activities, _staySeconds, _route);
+            _traveler = new GroundTraveler(_staySeconds, _route, _overrideActivities ? _activities : null);
             manager.AddComponentData(_entity, _traveler);
         }
 
 #if UNITY_EDITOR
+        private void OnValidate()
+        {
+            if (_traveler != null)
+            {
+                _traveler.ActivityOverride = _overrideActivities ? _activities : null;
+            }
+        }
+
         private void OnDrawGizmosSelected()
         {
             if (_route == null || !_route.Ready)
@@ -66,6 +109,11 @@ namespace SaintAveline.Wildlife
 #endif
 
         private void OnDisable()
+        {
+            Leave();
+        }
+
+        internal void Leave()
         {
             _route?.Stop();
             _route = null;

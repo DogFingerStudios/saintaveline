@@ -8,23 +8,52 @@ Open [Birds](Birds) for the existing spawners, species, scenes and prefabs. [ROA
 | Folder | Responsibility |
 | --- | --- |
 | [Core](Core) | Animal identity, population ownership, entity creation and removal, shared species settings |
-| [Groups](Groups) | Spatial queries, separation, alignment, cohesion and cross-species steering |
+| [Groups](Groups) | Shared group authoring, membership, habitat preferences and social steering |
 | [Activities](Activities) | Pending requests, activity timing and transitions between enabled ECS components |
 | [Habitats](Habitats) | Shared site authoring, species and activity filters, selection and reservations |
 | [Presentation](Presentation) | Visual slots, pooled spatial audio and the base visual class |
-| [Movement/Ground](Movement/Ground) | Individual ground animals, NavMesh routes and timed habitat visits |
+| [Movement/Ground](Movement/Ground) | Herd controls, individual ground animals, NavMesh routes and timed habitat visits |
 | [Movement/Flight](Movement/Flight) | Bird flight physics, group guides and obstacle probes |
 | [Birds](Birds) | Bird decisions, landing sites, ground actions, animation and Unity assets |
 
-## Ground travel
+## Managing flocks and herds
 
-Phase 6.1 moves an individual animal between habitats. The scene model uses a NavMeshAgent. ECS selects destinations, reserves one place and tracks the animal’s pose and visit time. The downtown goats use the imported idle, walk and eat clips. Procedural hoof placement, gait transitions and herd behavior remain planned.
+| Control | Birds | Ground animals |
+| --- | --- | --- |
+| Select the group | Birds SubScene → Pier 2 spawner | Game → Downtown Goats |
+| Component | Bird Spawner Authoring | Herd Authoring |
+| Choose an activity | Visits → Activity | Activities |
+| Change the population | Count | Count |
+| Change social steering | Species → Flocking | Species → Group Settings |
+| Apply local settings | Override Group Settings → Group Settings | Override Group Settings → Group Settings |
+
+Select **Override Group Settings** to use the values stored on that controller. Leave it off to follow the species profile. For birds, Independent mode still skips social steering. Change baked bird settings outside Play Mode. Live baking can recreate a population.
+
+Both groups use the same spatial grid and steering rules. **Cohesion** draws nearby members together. **Alignment** matches their direction. **Separation** protects personal space, including between different groups. **Neighbor Radius** limits the search. **Preferred Group Size** weakens cohesion in dense groups. **Solitary Chance** lets some members ignore alignment and cohesion while retaining separation and activity choices. **Clearance** and **Look Ahead** apply to flight probes only.
+
+Birds use a flight guide and reserve space for the entire flock. Ground animals use the shared steering result to bias site selection, adjust pace and make small lateral corrections on the NavMesh. They reserve one place each. A herd can spread across small feeding patches. Members can take different paths and arrive at different times.
+
+## Ground travel
 
 ### Downtown goats
 
-In **Game**, select **Downtown Goats** and press **F**. Four instances of [GrazingGoat](Goats/GrazingGoat.prefab) start on the shoreline between the piers near (554, −2.9, −971). Each reserves one of six **Downtown Grazing** markers in the **Birds** SubScene. Each marker accepts one goat. Move the markers with the group if you relocate it.
+In **Game**, select **Downtown Goats** and press **F**. The four [GrazingGoat](Goats/GrazingGoat.prefab) instances start near (554, −2.9, −971). Edit **Herd Authoring** once to control them together.
 
-Edit [Goat](Goats/Goat.asset) to change walking speed. Change **Ground Animal → Stay Seconds** on each instance to control feeding time. The four initial values range from 14 to 23 seconds. The feeding animation starts on arrival. The original imported model and clips are unchanged.
+| Setting | Downtown value | Effect |
+| --- | --- | --- |
+| Species | [Goat](Goats/Goat.asset) | Shared walking and social settings. The member prefab supplies the model. |
+| Count | 4 | Reuses direct child animals in hierarchy order. Reducing Count disables excess children. Increasing Count reuses them before creating more at runtime. |
+| Member Prefab | GrazingGoat | Supplies additional animals when Count exceeds the number of children. |
+| Radius | 8 m | Search radius for additional spawn points near the parent. Travel can extend beyond it. |
+| Seed | 3127 | Controls placement attempts and solitary choices. |
+| Activities | Feed | Select Feed or Rest to direct the herd. Multiple checked activities allow members to choose compatible sites. None stops visits. |
+| Stay Seconds | 0 | Zero keeps the four individual feeding times of 14, 19, 23 and 17 seconds. A positive value sets the duration for new visits. |
+
+**Try a group change.** In Play Mode, change **Activities** from Feed to Rest. Uncheck Feed. Current visits stop and each goat seeks a reachable resting site. Switch back to Feed to return to the grazing patches. To keep one goat feeding, select that child, enable **Ground Animal → Override Activities** and select Feed. Disable the override to follow the herd again.
+
+The six **Downtown Grazing** markers in the Birds SubScene each accept one goat. More than six feeding goats need additional reachable places. Check NavMesh coverage if an animal waits. The imported clips cover idle, walking and feeding. Rest uses idle. Procedural hoof placement and gaits remain planned.
+
+For a second herd, duplicate the parent, move it, change Seed and place compatible habitats nearby. A Ground Animal outside a herd retains individual settings. Keep the herd and its direct child models in the main scene.
 
 ### Set up a two-site test
 
@@ -98,7 +127,7 @@ The saved scene has **Pier 2 Bluejays** active with 200 birds. Sparrows and crow
 | East Roost | 45 m | 340 | Perch, Groom, Rest, Sleep | Sparrow, Crow |
 | South Roost | 36 m | 540 | Perch, Groom, Rest, Sleep | Sparrow, Crow, BlueJay |
 | Feeding Ground | 32 m | 540 | Feed, Hop | Sparrow, Crow, BlueJay |
-| Rest Area | 32 m | 540 | Perch, Groom, Rest | All |
+| Rest Area and Rest Area2 | 32 m each | 540 each | Perch, Groom, Rest | All |
 
 **Saved scene.** All three populations use Feed. For Sleep, sparrows and crows prefer East Roost. Blue jays prefer South Roost. Sleep still ends after **Stay Seconds**. Daily schedules come in Phase 7.
 
@@ -200,7 +229,7 @@ Expand **Flocking** on the species asset. **Clearance** and **Look Ahead** contr
 | Separation | 3 | 3.4 | Strength of steering away from predicted close passes. Zero disables this response. |
 | Alignment | 1.5 | 1.25 | How strongly birds follow the shared heading and nearby flockmates. |
 | Cohesion | 1.25 | 1 | How strongly birds return to the moving flock and stay near their neighbors. |
-| Preferred Flock Size | 24 | 9 | Local group size above which cohesion weakens. It does not split one spawner into several flocks. |
+| Preferred Group Size | 24 | 9 | Local group size above which cohesion weakens. It does not split one spawner into several flocks. |
 | Solitary Chance | 0.05 | 0.18 | Probability at spawn of ignoring alignment, cohesion and attraction. Solitary birds still avoid close passes. |
 | Other Species Affinity | −0.55 | −0.15 | Negative steers away, positive attracts and zero disables this preference. Separation still applies. |
 | Clearance | 0.35 m | 0.65 m | Radius of the sphere used for spawn checks and obstacle probes. |
@@ -249,7 +278,9 @@ The `SaintAveline.Wildlife` assembly has no bird dependency. `SaintAveline.Birds
 1. Derive a species profile from `AnimalSpecies` and a visual from `AnimalVisual`. Implement animation speed and override `Silent` if a pose suppresses calls. Reuse `AnimalVisualPool<T>` for each population.
 2. Bake an `Animal` on the entity prefab. Its population entity and slot identify it within the current population. Implement `IPopulationSettings<T>` and include each spawn-affecting setting in `Matches`.
 3. Derive from `PopulationSystem<T>`. Collect spawners with a typed ECS query and call `Track` once per owner. Initialize the locomotion components in `Initialize`. A solitary animal can omit group components entirely.
-4. For social animals, build a grid of `AnimalSample` values and call `GroupNeighborhood.Evaluate`. Apply the resulting steering through the animal's movement system. Ground movement must account for terrain and navigable paths.
+4. For social animals, create a `GroupMember` with `AnimalGroup.Member`. Consume its steering in the movement adapter. Use the existing grid.
 5. Embed `ActivityState<T>` in an ECS component with an unmanaged activity description. Queue a request, call `Begin` after obtaining a destination, call `Arrive` to start the action timer, then `Advance` and `Complete`. Pending requests survive failed reservations. A new request waits for the active visit to finish. Keep movement queries separate from selection.
+
+For new groups, derive the controller from `AnimalGroupAuthoring<TSpecies>`. It builds the shared `AnimalGroup` settings. `GroupSteeringSystem` evaluates `GroupNeighborhood` once per enabled `GroupMember`. The flight and NavMesh adapters consume that result. The scene herd keeps its authored GameObjects and the bird spawner keeps its baked ECS prefab.
 
 For birds, `BirdDecisionSystem` selects a routine and checks space. `BirdVisitSystem` progresses movement and the active routine. `BirdActivity` preserves the public request and serialized Inspector choices. The daytime list in `BirdIntent` explicitly defines which routines Automatic can choose.
