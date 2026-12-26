@@ -1,9 +1,15 @@
+// AI: HabitatSearch ranks sites. HabitatRegistrySystem tracks capacity and lets travelers reject inaccessible sites.
 using System.Collections.Generic;
 using Unity.Entities;
 using Unity.Mathematics;
 
 namespace SaintAveline.Wildlife
 {
+    public interface IHabitatRoute
+    {
+        bool TryStart(in WildlifeHabitat area);
+    }
+
     public struct HabitatSearch
     {
         public UnityObjectRef<AnimalSpecies> Species;
@@ -25,6 +31,7 @@ namespace SaintAveline.Wildlife
     // AI: Rebuild the ledger from live ECS claims so disabled and unloaded owners release their space.
     public partial class HabitatRegistrySystem : SystemBase
     {
+        private readonly HashSet<Entity> _unreachable = new HashSet<Entity>();
         private readonly Dictionary<Entity, WildlifeHabitat> _sites = new Dictionary<Entity, WildlifeHabitat>();
         private readonly Dictionary<Entity, int> _reserved = new Dictionary<Entity, int>();
 
@@ -90,7 +97,7 @@ namespace SaintAveline.Wildlife
             claim = new HabitatReservation { Managed = claim.Managed };
         }
 
-        public Entity Find(in HabitatSearch search, in HabitatReservation claim)
+        public Entity Find(in HabitatSearch search, in HabitatReservation claim, HashSet<Entity> excluded = null)
         {
             Entity best = Entity.Null;
             float cost = float.PositiveInfinity;
@@ -98,7 +105,7 @@ namespace SaintAveline.Wildlife
             foreach (var pair in _sites)
             {
                 Entity id = pair.Key;
-                if (!Accepts(id, pair.Value, search, claim))
+                if ((excluded != null && excluded.Contains(id)) || !Accepts(id, pair.Value, search, claim))
                 {
                     continue;
                 }
@@ -119,9 +126,18 @@ namespace SaintAveline.Wildlife
             return best;
         }
 
-        public bool Reserve(in HabitatSearch search, ref HabitatReservation claim)
+        public bool Reserve(in HabitatSearch search, ref HabitatReservation claim, IHabitatRoute route = null)
         {
             Entity best = Find(search, claim);
+            if (route != null)
+            {
+                _unreachable.Clear();
+                while (best != Entity.Null && !route.TryStart(_sites[best]))
+                {
+                    _unreachable.Add(best);
+                    best = Find(search, claim, _unreachable);
+                }
+            }
             Release(ref claim);
             if (best == Entity.Null)
             {

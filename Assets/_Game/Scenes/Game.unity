@@ -1,5 +1,6 @@
 %YAML 1.1
 %TAG !u! tag:unity3d.com,2011:
+# AI: Main island scene with wildlife, navigation, characters and gameplay objects.
 --- !u!29 &1
 OcclusionCullingSettings:
   m_ObjectHideFlags: 0
@@ -113346,6 +113347,237 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: caffda144e3c7d34d94adc25d7428e3f, type: 3}
+--- !u!1 &7193512267000000000
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 7193512267000000001}
+  m_Layer: 0
+  m_Name: Downtown Goats
+  m_TagString: Untagged
+  m_IsActive: 1
+--- !u!4 &7193512267000000001
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7193512267000000000}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 554, y: -2.9, z: -971}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_Children:
+  - {fileID: 7193512267000000011}
+  - {fileID: 7193512267000000021}
+  - {fileID: 7193512267000000031}
+  - {fileID: 7193512267000000041}
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1001 &7193512267000000010
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 7193512267000000001}
+    m_Modifications:
+    - target: {fileID: 100000, guid: 157f17b166b3400d8d10a6fe51b0ae00, type: 3}
+      propertyPath: m_Name
+      value: Grazing Goat 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 100003, guid: 157f17b166b3400d8d10a6fe51b0ae00, type: 3}
+      propertyPath: _staySeconds
+      value: 14
+      objectReference: {fileID: 0}
+    - target: {fileID: 100002, guid: 157f17b166b3400d8d10a6fe51b0ae00, type: 3}
+      propertyPath: avoidancePriority
+      value: 46
+      objectReference: {fileID: 0}
+    - target: {fileID: 100001, guid: 157f17b166b3400d8d10a6fe51b0ae00, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: -7.3
+      objectReference: {fileID: 0}
+    - target: {fileID: 100001, guid: 157f17b166b3400d8d10a6fe51b0ae00, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0.35
+      objectReference: {fileID: 0}
+    - target: {fileID: 100001, guid: 157f17b166b3400d8d10a6fe51b0ae00, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0.8993947
+      objectReference: {fileID: 0}
+    - target: {fileID: 100001, guid: 157f17b166b3400d8d10a6fe51b0ae00, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 0.4371375
+      objectReference: {fileID: 0}
+    - target: {fileID: 100001, guid: 157f17b166b3400d8d10a6fe51b0ae00, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 128.1572266
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 157f17b166b3400d8d10a6fe51b0ae00, type: 3}
+--- !u!4 &7193512267000000011 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 100001, guid: 157f17b166b3400d8d10a6fe51b0ae00, type: 3}
+  m_PrefabInstance: {fileID: 7193512267000000010}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1001 &7193512267000000020
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 7193512267000000001}
+    m_Modifications:
+    - target: {fileID: 100000, guid: 157f17b166b3400d8d10a6fe51b0ae00, type: 3}
+      propertyPath: m_Name
+      value: Grazing Goat 2
+      objectReference: {fileID: 0}
+    - target: {fileID: 100003, guid: 157f17b166b3400d8d10a6fe51b0ae00, type: 3}
+      propertyPath: _staySeconds
+      value: 19
+      objectReference: {fileID: 0}
+    - target: {fileID: 100002, guid: 157f17b166b3400d8d10a6fe51b0ae00, type: 3}
+      propertyPath: avoidancePriority
+      value: 48
+      objectReference: {fileID: 0}
+    - target: {fileID: 100001, guid: 157f17b166b3400d8d10a6fe51b0ae00, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: -1.4
+      objectReference: {fileID: 0}
+    - target: {fileID: 100001, guid: 157f17b166b3400d8d10a6fe51b0ae00, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 3.6
+      objectReference: {fileID: 0}
+    - target: {fileID: 100001, guid: 157f17b166b3400d8d10a6fe51b0ae00, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: -0.8506508
+      objectReference: {fileID: 0}
+    - target: {fileID: 100001, guid: 157f17b166b3400d8d10a6fe51b0ae00, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 0.5257311
+      objectReference: {fileID: 0}
+    - target: {fileID: 100001, guid: 157f17b166b3400d8d10a6fe51b0ae00, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: -116.5650512
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 157f17b166b3400d8d10a6fe51b0ae00, type: 3}
+--- !u!4 &7193512267000000021 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 100001, guid: 157f17b166b3400d8d10a6fe51b0ae00, type: 3}
+  m_PrefabInstance: {fileID: 7193512267000000020}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1001 &7193512267000000030
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 7193512267000000001}
+    m_Modifications:
+    - target: {fileID: 100000, guid: 157f17b166b3400d8d10a6fe51b0ae00, type: 3}
+      propertyPath: m_Name
+      value: Grazing Goat 3
+      objectReference: {fileID: 0}
+    - target: {fileID: 100003, guid: 157f17b166b3400d8d10a6fe51b0ae00, type: 3}
+      propertyPath: _staySeconds
+      value: 23
+      objectReference: {fileID: 0}
+    - target: {fileID: 100002, guid: 157f17b166b3400d8d10a6fe51b0ae00, type: 3}
+      propertyPath: avoidancePriority
+      value: 50
+      objectReference: {fileID: 0}
+    - target: {fileID: 100001, guid: 157f17b166b3400d8d10a6fe51b0ae00, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 1.1
+      objectReference: {fileID: 0}
+    - target: {fileID: 100001, guid: 157f17b166b3400d8d10a6fe51b0ae00, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: -2.85
+      objectReference: {fileID: 0}
+    - target: {fileID: 100001, guid: 157f17b166b3400d8d10a6fe51b0ae00, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0.4472136
+      objectReference: {fileID: 0}
+    - target: {fileID: 100001, guid: 157f17b166b3400d8d10a6fe51b0ae00, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 0.8944272
+      objectReference: {fileID: 0}
+    - target: {fileID: 100001, guid: 157f17b166b3400d8d10a6fe51b0ae00, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 53.1301024
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 157f17b166b3400d8d10a6fe51b0ae00, type: 3}
+--- !u!4 &7193512267000000031 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 100001, guid: 157f17b166b3400d8d10a6fe51b0ae00, type: 3}
+  m_PrefabInstance: {fileID: 7193512267000000030}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1001 &7193512267000000040
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 7193512267000000001}
+    m_Modifications:
+    - target: {fileID: 100000, guid: 157f17b166b3400d8d10a6fe51b0ae00, type: 3}
+      propertyPath: m_Name
+      value: Grazing Goat 4
+      objectReference: {fileID: 0}
+    - target: {fileID: 100003, guid: 157f17b166b3400d8d10a6fe51b0ae00, type: 3}
+      propertyPath: _staySeconds
+      value: 17
+      objectReference: {fileID: 0}
+    - target: {fileID: 100002, guid: 157f17b166b3400d8d10a6fe51b0ae00, type: 3}
+      propertyPath: avoidancePriority
+      value: 52
+      objectReference: {fileID: 0}
+    - target: {fileID: 100001, guid: 157f17b166b3400d8d10a6fe51b0ae00, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 8.2
+      objectReference: {fileID: 0}
+    - target: {fileID: 100001, guid: 157f17b166b3400d8d10a6fe51b0ae00, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 1.7
+      objectReference: {fileID: 0}
+    - target: {fileID: 100001, guid: 157f17b166b3400d8d10a6fe51b0ae00, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: -0.6257274
+      objectReference: {fileID: 0}
+    - target: {fileID: 100001, guid: 157f17b166b3400d8d10a6fe51b0ae00, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 0.7800418
+      objectReference: {fileID: 0}
+    - target: {fileID: 100001, guid: 157f17b166b3400d8d10a6fe51b0ae00, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: -77.4711923
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 157f17b166b3400d8d10a6fe51b0ae00, type: 3}
+--- !u!4 &7193512267000000041 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 100001, guid: 157f17b166b3400d8d10a6fe51b0ae00, type: 3}
+  m_PrefabInstance: {fileID: 7193512267000000040}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0
@@ -113370,3 +113602,4 @@ SceneRoots:
   - {fileID: 7189124133000000001}
   - {fileID: 7139822126000000001}
   - {fileID: 7193512266000000001}
+  - {fileID: 7193512267000000001}

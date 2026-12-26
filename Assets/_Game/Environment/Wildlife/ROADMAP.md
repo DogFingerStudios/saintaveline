@@ -1,6 +1,7 @@
+<!-- AI: This roadmap tracks wildlife implementation, outstanding work and Play Mode checks. -->
 # Wildlife simulation roadmap
 
-## Implemented through Phase 6
+## Implemented through Phase 6.1
 
 - [x] **Phase 1** — ECS spawning, animated flight and visual pooling
 - [x] **Phase 2** — Species profiles and independent populations
@@ -16,6 +17,7 @@
 - [x] **Phase 5.4** — Introduce reusable activity requests and lifecycle management
 - [x] **Phase 5.5** — Migrate birds to Wildlife and preserve scene, profile and prefab references
 - [x] **Phase 6** — Shared habitat authoring, reservations, destination selection and flight between sites
+- [x] **Phase 6.1** — Shared ground locomotion and navigation between habitats
 
 Both assemblies compiled independently. Standalone checks passed for population changes, 14,400 flight updates, 525 visits, nine landing-site cases, audio behavior, habitat selection and 40 outbound and return flight legs. Unity Play Mode validation remains open.
 
@@ -35,11 +37,22 @@ Both assemblies compiled independently. Standalone checks passed for population 
 - [ ] **Site changes.** Select Automatic and shorten the timers. Verify active visits finish before departure and birds resume local flight after arrival.
 - [ ] **Local flight.** Turn off Use Habitats on one spawner. Check the original radius, visits and calls while other flocks still travel.
 
+## Phase 6.1 — Unity Play Mode test plan
+
+Use the [two-site setup](README.md#set-up-a-two-site-test). Keep the test instance separate from the planned beach population.
+
+- [ ] **Travel and arrival.** Verify the animal walks between Feed and Rest, turns smoothly and stays for the configured time after arrival.
+- [ ] **Detour.** Put a carving obstacle across the direct route. Check the cyan path and the model’s clearance.
+- [ ] **Unreachable site.** Disconnect the closest site. Check that a reachable alternative wins. Remove all routes and restore one to verify recovery.
+- [ ] **Shared capacity.** Use two animals and one slot. Disable the occupant and check that the waiting animal can enter. Check species and activity restrictions.
+- [ ] **Cleanup and coexistence.** Disable and re-enable an animal in transit. Verify one entity, no stale reservation and uninterrupted bird visits.
+
 ## Next up — Beach goats
-- [ ] **Phase 6.1** — Shared ground locomotion and navigation between habitats
+
 - [ ] **Phase 6.2** — Map quadruped skeletons and use procedural IK for foot placement on uneven terrain
 - [ ] **Phase 6.3** — Walking, trotting and running gaits with smooth transitions
-- [ ] **Phase 6.4** — Goat species profile, grazing and loose herding
+- [x] **Downtown prototype** — Goat profile and four individual goats with animated feeding between the piers
+- [ ] **Phase 6.4** — Extend goat grazing with procedural movement and loose herding
 - [ ] **Phase 6.5** — Integrate 8–12 goats at the fishing village beach. Test routes to dunes, rocky slopes, shade and fresh water.
 
 ## Daily routines and later work
@@ -61,7 +74,7 @@ Both assemblies compiled independently. Standalone checks passed for population 
 - [x] Inspect the existing animal rigs and skinned prefabs. See [Animal rigs](ANIMAL_RIGS.md).
 - [ ] Prototype ground locomotion and procedural foot placement with one animal. Use the existing goat rig first, then check reuse with deer.
 - [ ] Validate terrain contact, gait, turning, group movement and cost before adding a population.
-- [ ] Add ground, swimming and species folders when each implementation needs them. No ground animals are active yet.
+- [ ] Add swimming and species folders when needed. Ground movement lives in Movement/Ground. Four individual goats graze downtown. The fishing village herd remains planned.
 
 ## Phase 4 implementation notes
 
@@ -89,6 +102,12 @@ The Phase 5.5 Play Mode plan covers ground behavior and performance.
 ## Phase 6 implementation notes
 
 The shared registry tracks enabled habitats and reserves space for each population, including animals in transit. Birds select sites by species, activity, available space, shelter and distance. A sleep request prefers the assigned home. The flight guide and individual birds follow the same destination. The existing landing checks still select the exact spot. See [habitat setup](README.md#habitats-and-travel).
+
+## Phase 6.1 implementation notes
+
+- [x] Share species profiles, habitat selection, capacity and activity timing with ground animals.
+- [x] Follow complete NavMesh paths, reject inaccessible sites and release blocked routes.
+- [x] Compile both assemblies and check ground travel decisions with a simulated route. Live Unity navigation remains unverified.
 
 ## Planned features
 

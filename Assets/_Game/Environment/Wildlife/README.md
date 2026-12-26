@@ -1,3 +1,4 @@
+<!-- AI: This guide explains how to configure and test wildlife movement, habitats and presentation. -->
 # Saint Aveline wildlife
 
 ## Where to find things
@@ -11,8 +12,46 @@ Open [Birds](Birds) for the existing spawners, species, scenes and prefabs. [ROA
 | [Activities](Activities) | Pending requests, activity timing and transitions between enabled ECS components |
 | [Habitats](Habitats) | Shared site authoring, species and activity filters, selection and reservations |
 | [Presentation](Presentation) | Visual slots, pooled spatial audio and the base visual class |
+| [Movement/Ground](Movement/Ground) | Individual ground animals, NavMesh routes and timed habitat visits |
 | [Movement/Flight](Movement/Flight) | Bird flight physics, group guides and obstacle probes |
 | [Birds](Birds) | Bird decisions, landing sites, ground actions, animation and Unity assets |
+
+## Ground travel
+
+Phase 6.1 moves an individual animal between habitats. The scene model uses a NavMeshAgent. ECS selects destinations, reserves one place and tracks the animal’s pose and visit time. The downtown goats use the imported idle, walk and eat clips. Procedural hoof placement, gait transitions and herd behavior remain planned.
+
+### Downtown goats
+
+In **Game**, select **Downtown Goats** and press **F**. Four instances of [GrazingGoat](Goats/GrazingGoat.prefab) start on the shoreline between the piers near (554, −2.9, −971). Each reserves one of six **Downtown Grazing** markers in the **Birds** SubScene. Each marker accepts one goat. Move the markers with the group if you relocate it.
+
+Edit [Goat](Goats/Goat.asset) to change walking speed. Change **Ground Animal → Stay Seconds** on each instance to control feeding time. The four initial values range from 14 to 23 seconds. The feeding animation starts on arrival. The original imported model and clips are unchanged.
+
+### Set up a two-site test
+
+1. In the Project window, choose **Create → Wildlife → Ground Species**. Name the profile **Ground Test**.
+2. In the main **Game** scene, place an instance of [goat_prefab](../../../Animal%20pack%20deluxe/Prefabs/goat_prefab.prefab) on a walkable section of the existing Humanoid NavMesh. Keep **Apply Root Motion** off. Leave the source prefab unchanged.
+3. Add **Ground Animal** to the instance root and assign **Ground Test**. Unity adds **Nav Mesh Agent**. Select the Humanoid agent type and the Walkable area. Set the agent radius and height to fit the model. Use a stopping distance of 0.2 m.
+4. Open the **Birds** SubScene for editing. Create two empty GameObjects with **Wildlife Habitat Authoring** about 15 m apart on the same connected NavMesh. Place each center at ground level. Give both a radius of 3 m, capacity of 1 and the **Ground Test** species. Set one to **Feed** and the other to **Rest**. Empty species lists also admit ground animals.
+5. Set **Stay Seconds** to 3 on the animal, save and enter Play Mode. Select the animal with Scene gizmos on. A cyan line shows the active path. Expect the model to move, turn and pause. Its feet can slide in this phase.
+
+Keep the model in the main scene so its MonoBehaviour runs. Habitat markers belong in a loaded SubScene for baking. The downtown goats use the existing NavMesh.
+
+| Setting | Default | Purpose |
+| --- | ---: | --- |
+| Ground Species → Walk Speed | 1.4 m/s | Maximum walking speed |
+| Acceleration | 3 m/s² | Speed change |
+| Turn Speed | 180°/s | Angular speed |
+| Ground Animal → Activities | Feed, Rest | At least one activity must match |
+| Stay Seconds | 10 s | Time at a site after arrival |
+| Sample Distance | 2 m | Maximum search distance from the marker center to the NavMesh |
+
+The registry prefers another site with a different activity. A full, incompatible or unreachable site consumes no slot. The animal reserves space during travel and releases it on departure or cancellation. After five seconds without progress it gives up the path. Failed searches retry after two seconds. Disabling the animal removes its entity and frees the slot on the next registry update.
+
+If the animal stands still, check NavMesh coverage under the animal and both marker centers. Check the agent type, allowed areas and habitat capacity. The destination must lie inside the radius. Use baked obstacles or carving NavMesh obstacles to test detours. Routes require continuous walkable ground. Mark water and unsafe slopes as unwalkable when baking.
+
+### Extend ground movement
+
+Derive profiles from `GroundSpecies` and override `Configure` for different movement settings. `GroundTraveler` uses `IGroundRoute` for movement and the shared `ActivityState` for timing. `NavMeshRoute` implements the walking contract. The registry accepts an optional `IHabitatRoute` so birds can continue selecting sites without a ground path.
 
 ## Managing birds
 
@@ -28,9 +67,9 @@ Each spawner controls one population. A shared [species asset](Birds/Species) de
 | Spawner | Profile | Scene count | Radius | Height above center | Horizontal speed |
 | --- | --- | ---: | ---: | ---: | ---: |
 | Pier 2 Sparrows | [Sparrow](Birds/Species/Sparrow.asset) | 300 | 50 m | 3–55 m | 3–6 m/s |
-| Pier 2 Crows | [Crow](Birds/Species/Crow.asset) | 20 | 32 m | 10–22 m | 5–9 m/s |
+| Pier 2 Crows | [Crow](Birds/Species/Crow.asset) | 1,000 | 32 m | 10–22 m | 5–9 m/s |
 
-The scene also contains a second **Pier 2 Crows** object with 200 birds. Its profile is **BlueJay**. Check **Species** before editing.
+The saved scene has **Pier 2 Bluejays** active with 200 birds. Sparrows and crows are disabled. Reduce the crow count before testing habitats. The current 1,000 exceeds every site’s capacity.
 
 ## Spawner settings
 
@@ -61,9 +100,9 @@ The scene also contains a second **Pier 2 Crows** object with 200 birds. Its pro
 | Feeding Ground | 32 m | 540 | Feed, Hop | Sparrow, Crow, BlueJay |
 | Rest Area | 32 m | 540 | Perch, Groom, Rest | All |
 
-**Default scene.** All three populations use Sleep. The crows fly east to share the sparrows’ home. Blue jays use South Roost. Sleep still ends after **Stay Seconds**. Daily schedules come in Phase 7.
+**Saved scene.** All three populations use Feed. For Sleep, sparrows and crows prefer East Roost. Blue jays prefer South Roost. Sleep still ends after **Stay Seconds**. Daily schedules come in Phase 7.
 
-**To see travel**, set the 20 crows to Automatic, **Habitat Seconds** to 10 and **Flight Seconds** to (2, 4). They can feed or hop at Feeding Ground, then move to a site with other activities. Active visits finish before departure. Fixed activities keep a successful site. If no bird can land during the visit window, the flock tries another compatible site.
+**To see travel**, enable the crow spawner, set Count to 20, Activity to Automatic, **Habitat Seconds** to 10 and **Flight Seconds** to (2, 4). They can feed or hop at Feeding Ground, then move to a site with other activities. Active visits finish before departure. Fixed activities keep a successful site. If no bird can land during the visit window, the flock tries another compatible site.
 
 Capacity counts the entire population, including birds in flight. A flock of 300 needs 300 free places at one site. If no site qualifies, the flock flies near its spawner and retries twice per second. Check species, capacity, activities and the component checkbox first. If birds reach a site but stay airborne, check **Surfaces**, **Minimum Height** and clearance for approach and departure.
 
@@ -73,7 +112,7 @@ Select **Pier 2 Sparrows** or **Pier 2 Crows** in the Birds SubScene. Expand **B
 
 | Setting | Pier 2 sparrows | Pier 2 crows | Effect |
 | --- | --- | --- | --- |
-| Activity | Sleep | Sleep | Select a different activity to repeat it on every visit. Flight Only disables automatic visits. |
+| Activity | Feed | Feed | Select a different activity to repeat it on every visit. Flight Only disables automatic visits. |
 | Flight Seconds | 30–75 | 40–90 | Time between takeoff and the next landing attempt. First attempts start at different times from 0.5 seconds up to the maximum. |
 | Stay Seconds | 8–20 | 12–30 | Time from touchdown to takeoff. A bird finishes its current hop before leaving. |
 | Surfaces | Default, NavFloor | Default, NavFloor | Layers that can support a landing. Nothing disables landing. |
