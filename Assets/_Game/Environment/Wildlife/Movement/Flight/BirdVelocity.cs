@@ -8,6 +8,9 @@ namespace SaintAveline.Birds
         private Random _random;
         private float3 _destination;
         private float2 _route;
+        private float2 _rangeCenter;
+        private float _rangeRadius;
+        private float2 _rangeAltitude;
         private float _heading;
         private float _speed;
         private float _targetSpeed;
@@ -51,11 +54,15 @@ namespace SaintAveline.Birds
             float turnRadius = area.Speed.y / math.radians(area.Flight.TurnRate);
             float reach = math.clamp(area.Radius - turnRadius, 0.55f * area.Radius, 0.78f * area.Radius);
             float2 point = _random.NextFloat2Direction() * (reach * math.sqrt(_random.NextFloat()));
+            point += area.RangeOffset.xz;
             return new float3(point.x, _random.NextFloat(area.Altitude.x, area.Altitude.y), point.y);
         }
 
         private void ChooseDestination(in BirdSpawner area)
         {
+            _rangeCenter = area.RangeOffset.xz;
+            _rangeRadius = area.Radius;
+            _rangeAltitude = area.Altitude;
             // AI: Prefer a meaningful leg over repeated tight turns around nearby points.
             for (int attempt = 0; attempt < 5; attempt++)
             {
@@ -98,6 +105,12 @@ namespace SaintAveline.Birds
 
         internal void Advance(in BirdSpawner area, float deltaTime, BirdSteering steering)
         {
+            if (!_rangeCenter.Equals(area.RangeOffset.xz) || _rangeRadius != area.Radius || !_rangeAltitude.Equals(area.Altitude))
+            {
+                ChooseDestination(area);
+                Gliding = false;
+                _glideTimer = NextGlide(area.Flight);
+            }
             // AI: Limit the distance covered per steering decision during frame spikes.
             float frequency = math.max(30f, 12f * area.Speed.y / area.Radius);
             int steps = math.clamp((int)math.ceil(deltaTime * frequency), 1, 32);
@@ -135,14 +148,17 @@ namespace SaintAveline.Birds
 
             // AI: Reserve turning room near the edge. Tight enclosures take priority over the normal turn limit.
             float2 course = _destination.xz - Offset.xz;
-            float distance = math.length(Offset.xz);
+            float2 radial = Offset.xz - area.RangeOffset.xz;
+            float distance = math.length(radial);
             float margin = math.min(area.Radius * 0.45f, _speed / turnRate + _speed * 0.1f);
             float inward = math.smoothstep(area.Radius - margin, area.Radius, distance);
             // AI: Keep some individual variation while the shared path carries the flock through turns.
             _route = math.lerp(_route, steering.Route, 1 - math.exp(-steering.Response * dt));
             course = math.normalizesafe(course) * (1 - 0.73f * steering.Influence) +
                 _route + steering.Social.xz + steering.Separation.xz;
-            course = math.lerp(course, -math.normalizesafe(Offset.xz), inward);
+            float travel = math.smoothstep(area.Radius, area.Radius + margin, distance);
+            float2 group = math.normalizesafe(_route) * (0.45f * steering.Influence) + steering.Separation.xz;
+            course = math.lerp(course, -math.normalizesafe(radial) + travel * group, inward);
             if (math.lengthsq(steering.Avoidance.xz) > 0.001f)
             {
                 course = math.lerp(course, steering.Avoidance.xz, math.saturate(steering.Urgency * 3f));
@@ -186,12 +202,15 @@ namespace SaintAveline.Birds
 
             float3 step = steering.LimitStep(Velocity * dt);
             float2 next = Offset.xz + step.xz;
-            float length = math.length(next);
-            if (length > area.Radius)
+            // AI: A new habitat can be far outside the old flight volume. Enter it at normal flight speed.
+            float2 radial = next - area.RangeOffset.xz;
+            float length = math.length(radial);
+            if (length > area.Radius && math.distance(Offset.xz, area.RangeOffset.xz) <= area.Radius)
             {
-                next *= area.Radius / length;
+                next = area.RangeOffset.xz + radial * (area.Radius / length);
             }
-            float height = math.clamp(Offset.y + step.y, area.Altitude.x, area.Altitude.y);
+            float height = math.clamp(Offset.y + step.y, math.min(Offset.y, area.Altitude.x),
+                math.max(Offset.y, area.Altitude.y));
             Offset = new float3(next.x, height, next.y);
         }
 

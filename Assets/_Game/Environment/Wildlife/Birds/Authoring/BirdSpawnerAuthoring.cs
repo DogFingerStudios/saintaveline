@@ -16,6 +16,11 @@ namespace SaintAveline.Birds
 
         [SerializeField] private BirdVisitSettings _visits = BirdVisitSettings.Default;
 
+        [SerializeField] private bool _useHabitats;
+        [SerializeField] private WildlifeHabitatAuthoring _homeRoost;
+        [SerializeField, Min(1), Tooltip("Minimum time at a site before an automatic population searches again.")]
+        private float _habitatSeconds = 90;
+
         // AI: Exclude Water, UI, MinimapLayer and ZoneBoxLayer using the project layer indices.
         [SerializeField, Tooltip("Solid layers checked by flight probes. Triggers are ignored.")]
         private LayerMask _obstacles = Physics.DefaultRaycastLayers & ~((1 << 4) | (1 << 5) | (1 << 9) | (1 << 10));
@@ -38,6 +43,16 @@ namespace SaintAveline.Birds
                 visits.StaySeconds.x = math.max(2, visits.StaySeconds.x);
                 visits.StaySeconds.y = math.max(visits.StaySeconds.x, visits.StaySeconds.y);
                 Entity owner = GetEntity(TransformUsageFlags.None);
+                AddComponent(owner, new HabitatReservation { Managed = authoring._useHabitats });
+                if (authoring._useHabitats)
+                {
+                    AddComponent(owner, new BirdHabitatPlan
+                    {
+                        Home = authoring._homeRoost
+                            ? GetEntity(authoring._homeRoost.gameObject, TransformUsageFlags.None) : Entity.Null,
+                        StaySeconds = math.max(1, authoring._habitatSeconds)
+                    });
+                }
                 bool flocking = species.MovementMode == BirdMovementMode.Flocking;
                 if (flocking)
                 {

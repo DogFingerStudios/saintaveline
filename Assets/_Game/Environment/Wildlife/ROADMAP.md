@@ -1,6 +1,6 @@
 # Wildlife simulation roadmap
 
-## Implemented through Phase 5.5
+## Implemented through Phase 6
 
 - [x] **Phase 1** — ECS spawning, animated flight and visual pooling
 - [x] **Phase 2** — Species profiles and independent populations
@@ -15,26 +15,43 @@
 - [x] **Phase 5.3** — Separate activity selection, movement and presentation
 - [x] **Phase 5.4** — Introduce reusable activity requests and lifecycle management
 - [x] **Phase 5.5** — Migrate birds to Wildlife and preserve scene, profile and prefab references
+- [x] **Phase 6** — Shared habitat authoring, reservations, destination selection and flight between sites
 
-Both assemblies compiled independently. Standalone checks passed for population changes, 14,400 flight updates, 525 visits, nine landing-site cases and audio behavior. Unity Play Mode validation remains open.
+Both assemblies compiled independently. Standalone checks passed for population changes, 14,400 flight updates, 525 visits, nine landing-site cases, audio behavior, habitat selection and 40 outbound and return flight legs. Unity Play Mode validation remains open.
 
 ## Phase 5.5 — Unity Play Mode test plan
 
-- [ ] **Baking and references.** Open Game and the Birds SubScene. Confirm both Pier 2 spawners retain their profiles and prefabs. Enter Play Mode without missing references, ECS or Burst errors.
+- [ ] **Baking and references.** Open Game and the Birds SubScene. Confirm all three Pier 2 spawners retain their profiles and prefabs. Enter Play Mode without missing references, ECS or Burst errors.
 - [ ] **Population isolation.** Change sparrows from 500 to 10 to zero, then restore them. Disable and re-enable the spawner. Confirm all 20 crows continue uninterrupted and no duplicate visuals appear.
 - [ ] **Movement.** Test Flocking and Independent with obstacle avoidance on and off near a solid cube. Verify coordinated turns only in Flocking and obstacle responses only with avoidance enabled.
 - [ ] **Activities.** Check landing contact, hopping, feeding, preening, rest and silent sleep. Confirm takeoff and rejoining without snapping. Queue a second activity during a visit and verify it waits.
 - [ ] **Audio and performance.** Run 500 sparrows and 20 crows at Pier 2. Check spatial calls and source reuse. Compare frame time, GC allocations and active voices against Phase 5 using the same camera, seeds and machine.
 
-## Next up — Phase 6 and beyond
+## Phase 6 — Unity Play Mode test plan
 
-- [ ] **Phase 6** — Shared habitat registry, destination selection and travel between sites
+- [ ] **Home roosts.** Verify the three profiles, four habitat markers and smooth crow travel to East Roost.
+- [ ] **Activity filters.** Set crows to Feed. Verify landing at Feeding Ground and no feeding outside its radius.
+- [ ] **Capacity and species.** Reduce East Roost to 299 places. Verify the 300 sparrows switch to South Roost. Exclude Sparrow there and verify continued flight.
+- [ ] **Site changes.** Select Automatic and shorten the timers. Verify active visits finish before departure and birds resume local flight after arrival.
+- [ ] **Local flight.** Turn off Use Habitats on one spawner. Check the original radius, visits and calls while other flocks still travel.
+
+## Next up — Beach goats
+- [ ] **Phase 6.1** — Shared ground locomotion and navigation between habitats
+- [ ] **Phase 6.2** — Map quadruped skeletons and use procedural IK for foot placement on uneven terrain
+- [ ] **Phase 6.3** — Walking, trotting and running gaits with smooth transitions
+- [ ] **Phase 6.4** — Goat species profile, grazing and loose herding
+- [ ] **Phase 6.5** — Integrate 8–12 goats at the fishing village beach. Test routes to dunes, rocky slopes, shade and fresh water.
+
+## Daily routines and later work
+
 - [ ] **Phase 7.1** — Shared species schedules and integration with the island clock
 - [ ] **Phase 7.2** — Population decisions, needs and individual activity timing
 - [ ] **Phase 7.3** — Daytime dispersal and evening regrouping
 - [ ] **Phase 7.4** — Sparrow and crow routines at Saint Aveline habitats
 - [ ] **Phase 7.5** — Schedule continuity, debugging and full-day tests
 - [ ] **Phase 8** — Shared threat detection, activity interruption, escape and safe return to scheduled activities
+- [ ] **Phase 8.1** — Let the player shoot individual birds in flight, on a perch or on the ground
+- [ ] **Phase 8.2** — Handle lethal hits, falling, landing, cleanup and surviving flock counts
 - [ ] **Phase 9** — Weather, food availability and population ecology
 - [ ] **Phase 10** — Simulation LODs, scheduled updates for distant birds and rendering optimization
 - [ ] **Phase 11** — Large-scale performance testing and tuning
@@ -42,7 +59,7 @@ Both assemblies compiled independently. Standalone checks passed for population 
 ## Future animal support
 
 - [x] Inspect the existing animal rigs and skinned prefabs. See [Animal rigs](ANIMAL_RIGS.md).
-- [ ] Prototype ground locomotion and procedural foot placement with one animal. Deer is the suggested first rig.
+- [ ] Prototype ground locomotion and procedural foot placement with one animal. Use the existing goat rig first, then check reuse with deer.
 - [ ] Validate terrain contact, gait, turning, group movement and cost before adding a population.
 - [ ] Add ground, swimming and species folders when each implementation needs them. No ground animals are active yet.
 
@@ -69,13 +86,13 @@ See the [management guide](README.md) for tuning and tests.
 - [x] Add per-spawner visit settings and individual activity requests.
 The Phase 5.5 Play Mode plan covers ground behavior and performance.
 
+## Phase 6 implementation notes
+
+The shared registry tracks enabled habitats and reserves space for each population, including animals in transit. Birds select sites by species, activity, available space, shelter and distance. A sleep request prefers the assigned home. The flight guide and individual birds follow the same destination. The existing landing checks still select the exact spot. See [habitat setup](README.md#habitats-and-travel).
+
 ## Planned features
 
 Phase 5 silences sleeping birds. Phase 7 will schedule sleep, reduce calls during rest and increase crow calls during evening gatherings. Phase 8 will add alarm calls during disturbances.
-
-### Prerequisites for daily routines
-
-Phase 5 makes individual actions available on demand. Phase 6 adds places to perform them. Use shared habitat authoring to register roosts, feeding grounds, resting sites and gathering areas. Record supported species, capacity, shelter and available activities. Give each population a home roost and select alternatives when a site fills up. Extend `FlockGuide` so a flock can leave its spawner radius, travel to another habitat and fly locally after arrival.
 
 ### Phase 7 — Daily routines
 
@@ -101,9 +118,19 @@ Phase 5 makes individual actions available on demand. Phase 6 adds places to per
 
 **7.5 — Continuity and validation.** Show each flock's current activity, destination, decision reason and next transition in the Editor. Test starting at noon, crossing midnight, pausing, advancing time, changing daylight hours and reloading a save. Resolve the current activity after a time jump without replaying missed transitions. Verify morning dispersal, midday rest, evening feeding and overnight roost occupancy over several days.
 
+### Phase 8 — Gunfire and wildlife
+
+**8 — Threat response.** Reuse the pistol's gunshot stimulus. Nearby birds interrupt visits, scatter and regroup after danger passes, even when the shot misses.
+
+**8.1 — Individual hits.** Bind a simple body hitbox on each pooled visual within weapon range to its current ECS entity. Clear the binding on reuse. Include the wildlife layer in aiming and shot queries. Exclude it from bird obstacle and landing checks. Preserve muzzle obstruction and first-hit rules. Route damage through a shared damage receiver so the weapon needs no species checks.
+
+**8.2 — Death and population tracking.** On a lethal hit, stop the bird's calls, movement and visits. Release its landing spot and reduce habitat occupancy by one. Carry its velocity into a gravity-driven fall, settle on contact and return the visual to the pool after cleanup. Track survivors separately from the configured spawn count. Keep the remaining birds alive without rebuilding the flock.
+
+**Acceptance checks.** Shoot a feeding bird and a flying bird. Verify cover blocks shots, a miss startles nearby birds without damaging them, and one lethal hit reduces a flock of 20 to 19. Check that reused visuals cannot damage an earlier occupant.
+
 ### Later schedule integration
 
-- **Phase 8.** Interrupt activities for gunfire, explosions and nearby threats. Regroup once safe and reassess the current time window.
+- **Phase 8.** After gunfire, explosions or nearby threats, regroup once safe and reassess the current time window.
 - **Phase 9.** Let rain, strong winds and depleted food sources change habitat selection, feeding times and roosting decisions.
 - **Phase 10.** Schedule distant flocks by their next decision or arrival time. Preserve their routine when switching simulation detail.
 - **Phase 11.** Profile simultaneous morning departures and evening reunions as well as quiet overnight periods.

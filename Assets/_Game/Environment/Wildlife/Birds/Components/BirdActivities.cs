@@ -24,12 +24,14 @@ namespace SaintAveline.Birds
 
     internal readonly struct BirdRoutine
     {
+        public readonly HabitatUse Use;
         public readonly BirdPose Pose;
         public readonly bool Hops;
         private readonly float _activeSeconds;
 
-        private BirdRoutine(BirdPose pose, float activeSeconds = 4, bool hops = false)
+        private BirdRoutine(HabitatUse use, BirdPose pose, float activeSeconds = 4, bool hops = false)
         {
+            Use = use;
             Pose = pose;
             Hops = hops;
             _activeSeconds = activeSeconds;
@@ -44,12 +46,12 @@ namespace SaintAveline.Birds
         {
             return activity switch
             {
-                BirdActivity.Perch => new BirdRoutine(BirdPose.Idle),
-                BirdActivity.Hop => new BirdRoutine(BirdPose.Idle, hops: true),
-                BirdActivity.Feed => new BirdRoutine(BirdPose.Peck, 1.4f),
-                BirdActivity.Preen => new BirdRoutine(BirdPose.Preen, 2.5f),
-                BirdActivity.Rest => new BirdRoutine(BirdPose.Rest),
-                BirdActivity.Sleep => new BirdRoutine(BirdPose.Sleep),
+                BirdActivity.Perch => new BirdRoutine(HabitatUse.Perch, BirdPose.Idle),
+                BirdActivity.Hop => new BirdRoutine(HabitatUse.Hop, BirdPose.Idle, hops: true),
+                BirdActivity.Feed => new BirdRoutine(HabitatUse.Feed, BirdPose.Peck, 1.4f),
+                BirdActivity.Preen => new BirdRoutine(HabitatUse.Groom, BirdPose.Preen, 2.5f),
+                BirdActivity.Rest => new BirdRoutine(HabitatUse.Rest, BirdPose.Rest),
+                BirdActivity.Sleep => new BirdRoutine(HabitatUse.Sleep, BirdPose.Sleep),
                 _ => throw new ArgumentOutOfRangeException(nameof(activity))
             };
         }
@@ -75,7 +77,25 @@ namespace SaintAveline.Birds
             return intent;
         }
 
-        public bool TryChoose(in BirdVisitSettings settings, out BirdRoutine routine)
+        public static HabitatUse SupportedUses(BirdActivity activity)
+        {
+            if (activity == BirdActivity.FlightOnly)
+            {
+                return HabitatUse.None;
+            }
+            if (activity != BirdActivity.Automatic)
+            {
+                return BirdRoutine.For(activity).Use;
+            }
+            HabitatUse uses = HabitatUse.None;
+            foreach (var choice in _daytime)
+            {
+                uses |= BirdRoutine.For(choice).Use;
+            }
+            return uses;
+        }
+
+        public bool TryChoose(in BirdVisitSettings settings, out BirdRoutine routine, HabitatUse allowed = (HabitatUse)(-1))
         {
             routine = State.Pending;
             if (settings.Surfaces.value == 0 || (!State.HasRequest && settings.Activity == BirdActivity.FlightOnly))
@@ -85,13 +105,27 @@ namespace SaintAveline.Birds
             }
 
             State.Wait(_random.NextFloat(2, 5));
-            if (!State.HasRequest)
+            if (State.HasRequest)
             {
-                BirdActivity choice = settings.Activity == BirdActivity.Automatic
-                    ? _daytime[_random.NextInt(_daytime.Length)] : settings.Activity;
-                routine = BirdRoutine.For(choice);
+                return (allowed & routine.Use) != 0;
             }
-            return true;
+            if (settings.Activity != BirdActivity.Automatic)
+            {
+                routine = BirdRoutine.For(settings.Activity);
+                return (allowed & routine.Use) != 0;
+            }
+
+            // AI: Choose uniformly among supported daytime actions without allocating a temporary list.
+            int choices = 0;
+            foreach (var choice in _daytime)
+            {
+                BirdRoutine candidate = BirdRoutine.For(choice);
+                if ((candidate.Use & allowed) != 0 && _random.NextInt(++choices) == 0)
+                {
+                    routine = candidate;
+                }
+            }
+            return choices > 0;
         }
 
         public void Arrive(in BirdVisitSettings settings)

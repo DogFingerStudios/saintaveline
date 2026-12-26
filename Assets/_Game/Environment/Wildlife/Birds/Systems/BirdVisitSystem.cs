@@ -15,13 +15,14 @@ namespace SaintAveline.Birds
                 return;
             }
 
+            var destinations = SystemAPI.GetComponentLookup<HabitatReservation>(true);
             var areas = SystemAPI.GetComponentLookup<BirdSpawner>(true);
             foreach (var (bird, visit, pose, flight, intent, entity) in SystemAPI.Query<RefRO<Animal>, RefRW<BirdVisit>,
                 RefRW<LocalTransform>, RefRW<BirdVelocity>, RefRW<BirdIntent>>().WithAll<BirdDeparture>().WithEntityAccess())
             {
                 if (visit.ValueRW.Depart(dt, ref pose.ValueRW))
                 {
-                    BirdSpawner area = areas[bird.ValueRO.Population];
+                    BirdSpawner area = areas[bird.ValueRO.Population].At(destinations[bird.ValueRO.Population]);
                     visit.ValueRW.Pose = BirdPose.Fly;
                     flight.ValueRW.Resume(area, pose.ValueRO.Position, pose.ValueRO.Rotation);
                     intent.ValueRW.Complete(area.Visits);

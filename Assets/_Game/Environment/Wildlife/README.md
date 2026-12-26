@@ -9,6 +9,7 @@ Open [Birds](Birds) for the existing spawners, species, scenes and prefabs. [ROA
 | [Core](Core) | Animal identity, population ownership, entity creation and removal, shared species settings |
 | [Groups](Groups) | Spatial queries, separation, alignment, cohesion and cross-species steering |
 | [Activities](Activities) | Pending requests, activity timing and transitions between enabled ECS components |
+| [Habitats](Habitats) | Shared site authoring, species and activity filters, selection and reservations |
 | [Presentation](Presentation) | Visual slots, pooled spatial audio and the base visual class |
 | [Movement/Flight](Movement/Flight) | Bird flight physics, group guides and obstacle probes |
 | [Birds](Birds) | Bird decisions, landing sites, ground actions, animation and Unity assets |
@@ -24,10 +25,12 @@ Each spawner controls one population. A shared [species asset](Birds/Species) de
 3. To change speed, select the asset in **Species** and edit **Speed** in its Inspector. This changes every flock using that asset. Duplicate the asset and assign the copy if only one flock should change.
 4. Save the [SubScene](Birds/Scenes/Birds.unity) and project assets. Enter Play Mode.
 
-| Spawner | Profile | Suggested test count | Radius | Height above center | Horizontal speed |
+| Spawner | Profile | Scene count | Radius | Height above center | Horizontal speed |
 | --- | --- | ---: | ---: | ---: | ---: |
-| Pier 2 Sparrows | [Sparrow](Birds/Species/Sparrow.asset) | 100 | 50 m | 3–55 m | 3–6 m/s |
-| Pier 2 Crows | [Crow](Birds/Species/Crow.asset) | 100 | 32 m | 10–22 m | 5–9 m/s |
+| Pier 2 Sparrows | [Sparrow](Birds/Species/Sparrow.asset) | 300 | 50 m | 3–55 m | 3–6 m/s |
+| Pier 2 Crows | [Crow](Birds/Species/Crow.asset) | 20 | 32 m | 10–22 m | 5–9 m/s |
+
+The scene also contains a second **Pier 2 Crows** object with 200 birds. Its profile is **BlueJay**. Check **Species** before editing.
 
 ## Spawner settings
 
@@ -37,9 +40,32 @@ Each spawner controls one population. A shared [species asset](Birds/Species) de
 | Entity Prefab | Keep [BirdEntity](Birds/Prefabs/BirdEntity.prefab) for all current species. It supplies the ECS components. |
 | Species | Shared appearance, movement and audio settings. Each spawner entity identifies its own flock, including when two flocks share a species. |
 | Count | Number of birds. Zero removes the flock's birds and silences calls. Inactive visuals remain pooled for reuse. |
-| Radius | Horizontal limit in metres, minimum 1. Birds choose destinations inside this circle and steer inward near the boundary. Increase Radius for longer flights and wider turns. |
+| Radius | Initial horizontal limit in metres, minimum 1. A reserved habitat supplies its own radius. Birds choose destinations inside this circle and steer inward near the boundary. Increase Radius for longer flights and wider turns. |
 | Seed | Positive integer for repeatable random choices. Neighbors and physics can change the resulting path. Use a different seed for each new flock to avoid synchronized movement. |
+| Use Habitats | On for the three Pier 2 populations. Off by default for new spawners. Turn it off for local flight and visits around the spawner. |
+| Home Roost | Optional habitat to try first for Sleep. The usual species, activity and capacity limits apply. |
+| Habitat Seconds | Site selection interval, default 90 simulation seconds. The system adds estimated travel time and uses at least the maximum Flight Seconds for the visit window. |
 | Obstacles | Layer mask for spawn checks and flight probes. Defaults to normal raycast layers except Water, UI, MinimapLayer and ZoneBoxLayer. Triggers are ignored. |
+
+## Habitats and travel
+
+1. In the **Birds** SubScene, create an empty GameObject. Add **Wildlife Habitat Authoring**. Place it near ground level above suitable terrain. The marker needs no collider. Landing surfaces need colliders.
+2. Enable Scene gizmos to see the horizontal radius. Green indicates an enabled marker with positive capacity. Gray indicates a disabled component or zero capacity.
+3. Set **Activities** and **Capacity**. Leave **Species** empty to admit all species, or drag in the allowed profile assets. **Groom** permits Preen. **Shelter** ranges from 0 to 1. Higher values favor a site, especially for rest and sleep.
+4. Enable **Use Habitats** on the spawner. Assign **Home Roost** from the same SubScene and select **Visits → Activity**. Save before entering Play Mode.
+
+| Pier 2 site | Radius | Capacity | Activities | Species |
+| --- | ---: | ---: | --- | --- |
+| East Roost | 45 m | 340 | Perch, Groom, Rest, Sleep | Sparrow, Crow |
+| South Roost | 36 m | 540 | Perch, Groom, Rest, Sleep | Sparrow, Crow, BlueJay |
+| Feeding Ground | 32 m | 540 | Feed, Hop | Sparrow, Crow, BlueJay |
+| Rest Area | 32 m | 540 | Perch, Groom, Rest | All |
+
+**Default scene.** All three populations use Sleep. The crows fly east to share the sparrows’ home. Blue jays use South Roost. Sleep still ends after **Stay Seconds**. Daily schedules come in Phase 7.
+
+**To see travel**, set the 20 crows to Automatic, **Habitat Seconds** to 10 and **Flight Seconds** to (2, 4). They can feed or hop at Feeding Ground, then move to a site with other activities. Active visits finish before departure. Fixed activities keep a successful site. If no bird can land during the visit window, the flock tries another compatible site.
+
+Capacity counts the entire population, including birds in flight. A flock of 300 needs 300 free places at one site. If no site qualifies, the flock flies near its spawner and retries twice per second. Check species, capacity, activities and the component checkbox first. If birds reach a site but stay airborne, check **Surfaces**, **Minimum Height** and clearance for approach and departure.
 
 ## Landing and ground activities
 
@@ -47,17 +73,17 @@ Select **Pier 2 Sparrows** or **Pier 2 Crows** in the Birds SubScene. Expand **B
 
 | Setting | Pier 2 sparrows | Pier 2 crows | Effect |
 | --- | --- | --- | --- |
-| Activity | Automatic | Automatic | Select a different activity to repeat it on every visit. Flight Only disables automatic visits. |
+| Activity | Sleep | Sleep | Select a different activity to repeat it on every visit. Flight Only disables automatic visits. |
 | Flight Seconds | 30–75 | 40–90 | Time between takeoff and the next landing attempt. First attempts start at different times from 0.5 seconds up to the maximum. |
 | Stay Seconds | 8–20 | 12–30 | Time from touchdown to takeoff. A bird finishes its current hop before leaving. |
 | Surfaces | Default, NavFloor | Default, NavFloor | Layers that can support a landing. Nothing disables landing. |
 | Minimum Height | −4.9 m | −4.9 m | Lowest permitted world Y. Set this above the local water line. New spawners default to 0 m. |
 
-**To see a landing quickly**, test 10 birds over a broad, flat collider. Set **Activity** to Feed, **Flight Seconds** to (2, 4) and **Stay Seconds** to (8, 10). Use a temporary species copy with **Altitude** (4, 7) above a spawner at ground level. The descent takes additional time. Follow a bird with **F** in Scene view.
+**To see a landing quickly**, test 10 birds over a broad, flat collider. Set **Activity** to Feed, **Flight Seconds** to (2, 4) and **Stay Seconds** to (8, 10). When using a temporary profile, add it to the site’s Species list or disable Use Habitats. Use a temporary species copy with **Altitude** (4, 7) above a spawner at ground level. The descent takes additional time. Follow a bird with **F** in Scene view.
 
 | Activity | What to look for |
 | --- | --- |
-| Automatic | Each bird selects Perch, Hop, Feed, Preen or Rest when searching for a landing. |
+| Automatic | Each bird selects an allowed daytime activity from Perch, Hop, Feed, Preen and Rest. |
 | Perch | Watch the surroundings from a fixed spot. |
 | Hop | Turn and hop between two checked footholds. A narrow perch may be unsuitable. |
 | Feed | Peck, pause and look up. This animation does not consume food resources. |
@@ -69,7 +95,7 @@ The system checks up to eight landing candidates per frame across all flocks. It
 
 During a visit, ECS disables flight steering for that bird. It keeps its entity, population, visual and flock membership. After takeoff it resumes the original movement mode within the flight volume. The altitude limits apply to normal flight. Birds can descend below them when landing.
 
-For one bird, call `BirdActivities.Request(entityManager, birdEntity, BirdActivity.Feed)` on the main thread with a live bird entity. Use Perch, Hop, Feed, Preen, Rest or Sleep. The latest pending request takes priority over the spawner default, including Flight Only. It waits for an active visit to finish and requires a suitable surface. Requests do not change the population or the species asset.
+For one bird, call `BirdActivities.Request(entityManager, birdEntity, BirdActivity.Feed)` on the main thread with a live bird entity. Use Perch, Hop, Feed, Preen, Rest or Sleep. The latest pending request takes priority over the spawner default, including Flight Only. It waits for an active visit to finish and requires a suitable surface. With habitats enabled, a request can redirect the whole flock. Only the requesting bird receives the action. An unavailable request stays pending while the other birds continue their routine.
 
 ## Species settings
 
@@ -78,7 +104,7 @@ For ranges, **X** is the minimum and **Y** is the maximum.
 | Setting | Effect |
 | --- | --- |
 | Visual Prefab | Animated model with BirdVisual and a child Animator. Use the shared bird controller for flight, landing and ground animations. Takeoff uses the flight clip. |
-| Altitude | Metres above the spawner, independent of ground height. Equal values give level flight. Each destination sets a new target height. |
+| Altitude | Metres above the active habitat or spawner center, independent of ground height. Equal values give level flight. Each destination sets a new target height. |
 | Speed | Horizontal m/s. Each flight leg has a new target speed. Birds slow toward the minimum during sharp turns. Minimum 0.1. Try (2, 4) for slower sparrows. |
 | Movement Mode | **Flocking** (default) uses a shared route and neighbor steering. **Independent** gives every bird its own destinations and disables all bird-to-bird steering. |
 | Obstacle Avoidance | Enabled by default in either mode. Disable it to skip spawn clearance checks and flight probes. Birds can pass through terrain and buildings. |

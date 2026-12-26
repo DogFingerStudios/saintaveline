@@ -26,6 +26,7 @@ namespace SaintAveline.Birds
             state.Dependency = new FlightJob
             {
                 Spawners = SystemAPI.GetComponentLookup<BirdSpawner>(true),
+                Destinations = SystemAPI.GetComponentLookup<HabitatReservation>(true),
                 DeltaTime = dt
             }.ScheduleParallel(state.Dependency);
         }
@@ -36,9 +37,11 @@ namespace SaintAveline.Birds
             public float DeltaTime;
             [ReadOnly] public ComponentLookup<BirdSpawner> Spawners;
 
+            [ReadOnly] public ComponentLookup<HabitatReservation> Destinations;
+
             private void Execute(in Animal bird, ref LocalTransform transform, ref BirdVelocity flight, ref BirdSteering steering)
             {
-                BirdSpawner area = Spawners[bird.Population];
+                BirdSpawner area = Spawners[bird.Population].At(Destinations[bird.Population]);
                 flight.Advance(area, DeltaTime, steering);
                 steering = default;
                 transform = LocalTransform.FromPositionRotation(area.Center + flight.Offset, flight.Rotation);

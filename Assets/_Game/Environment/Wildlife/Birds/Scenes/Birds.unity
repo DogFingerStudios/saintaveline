@@ -135,7 +135,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &100001
 Transform:
   m_ObjectHideFlags: 0
@@ -169,13 +169,16 @@ MonoBehaviour:
   _radius: 50
   _seed: 7319
   _visits:
-    Activity: 7
+    Activity: 4
     FlightSeconds: {x: 30, y: 75}
     StaySeconds: {x: 8, y: 20}
     Surfaces:
       serializedVersion: 2
       m_Bits: 9
     MinimumHeight: -4.9
+  _useHabitats: 1
+  _homeRoost: {fileID: 600002}
+  _habitatSeconds: 90
   _obstacles:
     serializedVersion: 2
     m_Bits: 459
@@ -195,7 +198,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &200001
 Transform:
   m_ObjectHideFlags: 0
@@ -225,20 +228,227 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   _entityPrefab: {fileID: 100002, guid: 2a80eba889aa4496a1f3a31a4be478c6, type: 3}
   _species: {fileID: 11400000, guid: 9de83a1db2f64aa686b4a5667a0ec0af, type: 2}
-  _count: 20
+  _count: 1000
   _radius: 32
   _seed: 8237
   _visits:
-    Activity: 7
+    Activity: 4
     FlightSeconds: {x: 40, y: 90}
     StaySeconds: {x: 12, y: 30}
     Surfaces:
       serializedVersion: 2
       m_Bits: 9
     MinimumHeight: -4.9
+  _useHabitats: 1
+  _homeRoost: {fileID: 600002}
+  _habitatSeconds: 90
   _obstacles:
     serializedVersion: 2
     m_Bits: 459
+--- !u!1 &600000
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 600001}
+  - component: {fileID: 600002}
+  m_Layer: 0
+  m_Name: Pier 2 - East Roost
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &600001
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 600000}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 692, y: -0.86, z: -994.4}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &600002
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 600000}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1affa27e60cb47d096fcf97dc75ef871, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  _radius: 45
+  _capacity: 340
+  _shelter: 0.9
+  _activities: 57
+  _species:
+  - {fileID: 11400000, guid: b859b9b8d35f4946a8e0a9ada8f49bf7, type: 2}
+  - {fileID: 11400000, guid: 9de83a1db2f64aa686b4a5667a0ec0af, type: 2}
+--- !u!1 &610000
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 610001}
+  - component: {fileID: 610002}
+  m_Layer: 0
+  m_Name: Pier 2 - South Roost
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &610001
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 610000}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 626.13, y: -0.63, z: -1125.2}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &610002
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 610000}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1affa27e60cb47d096fcf97dc75ef871, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  _radius: 36
+  _capacity: 540
+  _shelter: 0.75
+  _activities: 57
+  _species:
+  - {fileID: 11400000, guid: b859b9b8d35f4946a8e0a9ada8f49bf7, type: 2}
+  - {fileID: 11400000, guid: 9de83a1db2f64aa686b4a5667a0ec0af, type: 2}
+  - {fileID: 11400000, guid: cc9cc7b4cc194a339a5d730e65a2875e, type: 2}
+--- !u!1 &620000
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 620001}
+  - component: {fileID: 620002}
+  m_Layer: 0
+  m_Name: Pier 2 - Feeding Ground
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &620001
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 620000}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 490.4, y: 0.1, z: -973.8}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &620002
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 620000}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1affa27e60cb47d096fcf97dc75ef871, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  _radius: 32
+  _capacity: 540
+  _shelter: 0.25
+  _activities: 6
+  _species:
+  - {fileID: 11400000, guid: b859b9b8d35f4946a8e0a9ada8f49bf7, type: 2}
+  - {fileID: 11400000, guid: 9de83a1db2f64aa686b4a5667a0ec0af, type: 2}
+  - {fileID: 11400000, guid: cc9cc7b4cc194a339a5d730e65a2875e, type: 2}
+--- !u!1 &630000
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 630001}
+  - component: {fileID: 630002}
+  m_Layer: 0
+  m_Name: Pier 2 - Rest Area
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &630001
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 630000}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 665, y: -0.7, z: -1064}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &630002
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 630000}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1affa27e60cb47d096fcf97dc75ef871, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  _radius: 32
+  _capacity: 540
+  _shelter: 0.6
+  _activities: 25
+  _species: []
 --- !u!1 &1683477619
 GameObject:
   m_ObjectHideFlags: 0
@@ -250,7 +460,7 @@ GameObject:
   - component: {fileID: 1683477621}
   - component: {fileID: 1683477620}
   m_Layer: 0
-  m_Name: Pier 2 Crows
+  m_Name: Pier 2 Bluejays
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -274,13 +484,16 @@ MonoBehaviour:
   _radius: 32
   _seed: 8237
   _visits:
-    Activity: 7
+    Activity: 4
     FlightSeconds: {x: 40, y: 90}
     StaySeconds: {x: 12, y: 30}
     Surfaces:
       serializedVersion: 2
       m_Bits: 9
     MinimumHeight: -4.9
+  _useHabitats: 1
+  _homeRoost: {fileID: 610002}
+  _habitatSeconds: 90
   _obstacles:
     serializedVersion: 2
     m_Bits: 459
@@ -306,3 +519,7 @@ SceneRoots:
   - {fileID: 100001}
   - {fileID: 200001}
   - {fileID: 1683477621}
+  - {fileID: 600001}
+  - {fileID: 610001}
+  - {fileID: 620001}
+  - {fileID: 630001}

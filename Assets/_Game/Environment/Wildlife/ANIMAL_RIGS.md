@@ -4,7 +4,9 @@ The project contains 25 animal rig FBXs and 36 skinned prefab variants in `Asset
 
 ## Recommended first rig
 
-Use [Deer_prefab](../../../Animal%20pack%20deluxe/Prefabs/Deer_prefab.prefab) or [Deer_male_prefab](../../../Animal%20pack%20deluxe/Prefabs/Deer_male_prefab.prefab). Both have a 48-bone body binding. The [deer FBX](../../../Animal%20pack%20deluxe/Models/Deer_Rig.fbx) has 46 weighted joints. All four legs have weighted hip, knee 1, knee 2, ankle, ball and toe joints. For example, the left foreleg starts at `Deer_l_FrontLeg_HipSHJnt`.
+Start with [goat_prefab](../../../Animal%20pack%20deluxe/Prefabs/goat_prefab.prefab) for the beach herd. Each leg has six named joints with weights through the toes.
+
+Check reuse with [Deer_prefab](../../../Animal%20pack%20deluxe/Prefabs/Deer_prefab.prefab) or [Deer_male_prefab](../../../Animal%20pack%20deluxe/Prefabs/Deer_male_prefab.prefab). Both have a 48-bone body binding. The [deer FBX](../../../Animal%20pack%20deluxe/Models/Deer_Rig.fbx) has 46 weighted joints. All four legs have weighted hip, knee 1, knee 2, ankle, ball and toe joints. For example, the left foreleg starts at `Deer_l_FrontLeg_HipSHJnt`.
 
 Test a multi-joint leg chain with a hoof target and a preferred bend direction. Start with level ground, then slopes and steps. Keep planted hooves fixed while the body moves. IK still needs a gait to decide when each hoof should lift, swing and plant.
 

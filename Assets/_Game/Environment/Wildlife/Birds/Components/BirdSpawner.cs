@@ -20,6 +20,22 @@ namespace SaintAveline.Birds
         public int Obstacles;
         public uint Seed => Population.Seed;
 
+        // AI: Flight offsets remain relative to the original spawner for the life of the population.
+        public float3 RangeOffset { get; private set; }
+
+        public BirdSpawner At(in HabitatReservation claim)
+        {
+            var area = this;
+            if (claim.Site != Entity.Null)
+            {
+                float3 shift = claim.Area.Center - Center;
+                area.RangeOffset = shift;
+                area.Radius = claim.Area.Radius;
+                area.Altitude += shift.y;
+            }
+            return area;
+        }
+
         public bool Matches(in BirdSpawner other)
         {
             return Population.Matches(other.Population) && Species.Equals(other.Species) &&

@@ -50,9 +50,9 @@ namespace SaintAveline.Birds
         {
             public float DeltaTime;
 
-            private void Execute(ref FlockGuide guide, in BirdSpawner area)
+            private void Execute(ref FlockGuide guide, in BirdSpawner area, in HabitatReservation destination)
             {
-                guide.Advance(area, DeltaTime);
+                guide.Advance(area.At(destination), DeltaTime);
             }
         }
 

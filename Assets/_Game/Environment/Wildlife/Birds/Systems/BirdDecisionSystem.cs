@@ -21,6 +21,7 @@ namespace SaintAveline.Birds
                 return;
             }
 
+            var destinations = SystemAPI.GetComponentLookup<HabitatReservation>(true);
             var areas = SystemAPI.GetComponentLookup<BirdSpawner>(true);
             _reserved.Clear();
             foreach (var visit in SystemAPI.Query<RefRO<BirdVisit>>().WithDisabled<BirdSteering>())
@@ -38,8 +39,15 @@ namespace SaintAveline.Birds
                     continue;
                 }
 
-                BirdSpawner area = areas[bird.ValueRO.Population];
-                if (!intent.ValueRW.TryChoose(area.Visits, out var routine))
+                Entity owner = bird.ValueRO.Population;
+                HabitatReservation destination = destinations[owner];
+                if (destination.Managed && (!destination.Open || !destination.Contains(pose.ValueRO.Position)))
+                {
+                    continue;
+                }
+                BirdSpawner area = areas[owner].At(destination);
+                HabitatUse allowed = destination.Managed ? destination.Area.Activities : (HabitatUse)(-1);
+                if (!intent.ValueRW.TryChoose(area.Visits, out var routine, allowed))
                 {
                     continue;
                 }
@@ -67,12 +75,13 @@ namespace SaintAveline.Birds
         {
             float radius = math.clamp(area.Flocking.Clearance * 0.45f, 0.08f, 0.4f);
             float reach = math.min(area.Radius * 0.35f, area.Speed.y * 1.5f);
-            float height = visit.Origin.y - area.Center.y;
+            float height = visit.Origin.y - area.Center.y - area.RangeOffset.y;
             float approach = math.clamp(height * 1.25f, reach, area.Radius * 0.7f);
             float3 above = visit.Origin + forward * approach;
             float depth = above.y - area.Visits.MinimumHeight;
             int mask = area.Visits.Surfaces.value | area.Obstacles | (1 << 4);
-            if (depth < 0.5f || !Surface(above, depth, mask, area.Visits, out visit.Spot))
+            if (math.distance(above.xz, area.Center.xz + area.RangeOffset.xz) > area.Radius ||
+                depth < 0.5f || !Surface(above, depth, mask, area.Visits, out visit.Spot))
             {
                 return false;
             }
@@ -80,7 +89,7 @@ namespace SaintAveline.Birds
             visit.Exit = visit.Spot + forward * reach;
             visit.Exit.y = math.max(area.Center.y + area.Altitude.x, visit.Spot.y + 3 * area.Flocking.Clearance);
             if (visit.Exit.y > area.Center.y + area.Altitude.y ||
-                math.distance(visit.Exit.xz, area.Center.xz) > area.Radius ||
+                math.distance(visit.Exit.xz, area.Center.xz + area.RangeOffset.xz) > area.Radius ||
                 visit.Origin.y - visit.Spot.y < 0.5f ||
                 !Clear(visit.Origin, visit.Spot, radius, mask) ||
                 !Clear(visit.Spot, visit.Exit, radius, mask))
@@ -92,7 +101,8 @@ namespace SaintAveline.Birds
             if (needsFoothold)
             {
                 float3 target = visit.Spot + forward * (radius * 2) + math.up() * 0.2f;
-                if (!Surface(target, 0.4f, mask, area.Visits, out visit.HopEnd) ||
+                if (math.distance(target.xz, area.Center.xz + area.RangeOffset.xz) > area.Radius ||
+                    !Surface(target, 0.4f, mask, area.Visits, out visit.HopEnd) ||
                     !Clear(visit.Spot, visit.HopEnd, radius, mask) ||
                     !Clear(visit.HopEnd, visit.Exit, radius, mask))
                 {
