@@ -44,6 +44,12 @@ namespace SaintAveline.Wildlife
             return live;
         }
 
+        protected static string Progress(EntityManager manager, Entity id, string normal)
+        {
+            var threat = manager.GetComponentData<AnimalThreat>(id);
+            return threat.Active ? threat.Status : normal;
+        }
+
         protected void Report(int slot, string activity, string destination, string individual, in AnimalNeeds needs)
         {
             _reasons.TryGetValue(needs.Reason, out int decisions);
@@ -179,7 +185,7 @@ namespace SaintAveline.Wildlife
                 traveler.CurrentActivity != HabitatUse.None ? traveler.CurrentActivity.ToString() :
                 traveler.Traveling ? "Traveling" :
                 claim.Open && claim.Site != Entity.Null ? "Standing up" : "Waiting — " + (traveler.WaitingReason ?? "Looking for a site");
-            Report(manager.GetComponentData<Animal>(id).Slot, progress, Site(manager, claim.Site),
+            Report(manager.GetComponentData<Animal>(id).Slot, Progress(manager, id, progress), Site(manager, claim.Site),
                 traveler.ActivityOverride?.ToString() ?? "None", manager.GetComponentData<AnimalNeeds>(id));
         }
     }

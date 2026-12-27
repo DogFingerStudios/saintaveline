@@ -199,7 +199,7 @@ namespace SaintAveline.Birds
                 {
                     progress = area.Visits.Surfaces.value == 0 ? "Waiting — no landing layers" : "Flying near site";
                 }
-                Report(bird.Slot, progress, site, individual, manager.GetComponentData<AnimalNeeds>(id));
+                Report(bird.Slot, Progress(manager, id, progress), site, individual, manager.GetComponentData<AnimalNeeds>(id));
             }
         }
     }

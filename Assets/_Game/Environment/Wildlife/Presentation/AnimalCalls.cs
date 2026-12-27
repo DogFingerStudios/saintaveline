@@ -1,3 +1,4 @@
+// AI: Pool spatial voices for animal calls and alarms.
 using System.Collections.Generic;
 using UnityEngine;
 using Random = Unity.Mathematics.Random;
@@ -6,7 +7,7 @@ namespace SaintAveline.Wildlife
 {
     internal sealed class AnimalCalls
     {
-        private sealed class Voice
+        internal sealed class Voice
         {
             public readonly AudioSource Source;
             public int Slot;

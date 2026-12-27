@@ -1,3 +1,5 @@
+// AI: Dispatch sound events to NPCs and forward direct threats to wildlife.
+using SaintAveline.Wildlife;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -8,7 +10,8 @@ public enum StimulusKind
 {
     Gunshot,
     Explosion,
-    Shout
+    Shout,
+    WildlifeAlarm
 }
 
 
@@ -17,6 +20,15 @@ public struct SoundStimulus
     public Vector3 Position;
     public StimulusKind Kind;
     public float HearingRange;
+    public bool PromptsInvestigation => Kind == StimulusKind.Gunshot || Kind == StimulusKind.WildlifeAlarm;
+
+    public void NotifyWildlife()
+    {
+        if (Kind == StimulusKind.Gunshot || Kind == StimulusKind.Explosion)
+        {
+            WildlifeSignals.Report(Position, HearingRange);
+        }
+    }
 
     // // AI: Base loudness in arbitrary units; map your weapons to this
     // public float BaseLoudness;
@@ -59,13 +71,24 @@ public static class StimulusBus
         }
     }
 
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
+    private static void ListenForAlarms()
+    {
+        WildlifeSignals.OnAlarm = (position, range) => Emit2(new SoundStimulus
+        {
+            Position = position, HearingRange = range, Kind = StimulusKind.WildlifeAlarm
+        });
+    }
+
     public static void Emit(SoundStimulus stim)
     {
-        OnSoundEmitted?.Invoke(stim); 
+        stim.NotifyWildlife();
+        OnSoundEmitted?.Invoke(stim);
     }
 
     public static void Emit2(SoundStimulus stim)
     {
+        stim.NotifyWildlife();
         var position = stim.Position;
         var nearbySensors = _sensors.Where(sensor =>
             {

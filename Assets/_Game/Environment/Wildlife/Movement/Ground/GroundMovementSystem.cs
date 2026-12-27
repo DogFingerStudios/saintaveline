@@ -10,11 +10,12 @@ namespace SaintAveline.Wildlife
         float3 Position { get; }
         quaternion Rotation { get; }
         bool Ready { get; }
+        bool TryEscape(float3 target, float speed);
         bool TryStep(in WildlifeHabitat patch, float3 target, float speed);
         bool Arrived(in WildlifeHabitat area);
         bool Advancing(float deltaTime);
         void Steer(in GroupSteering steering, float deltaTime);
-        void ReportWait(HabitatRegistrySystem registry, HabitatUse uses, in HabitatReservation claim, string reason);
+        void ReportWait(HabitatRegistrySystem registry, HabitatUse uses, in HabitatReservation claim, string reason, bool escape = false);
         void Stop();
     }
 
@@ -53,8 +54,9 @@ namespace SaintAveline.Wildlife
         }
 
         public GroundTraveler(float staySeconds, IGroundRoute route, HabitatUse? activityOverride = null,
-            GroundPosture posture = null, GrazingCycle grazing = default, int slot = 0)
+            GroundPosture posture = null, GrazingCycle grazing = default, int slot = 0, float runSpeed = 5)
         {
+            _runSpeed = runSpeed;
             _slot = slot;
             _grazing = grazing;
             _route = route;
@@ -220,11 +222,15 @@ namespace SaintAveline.Wildlife
                 return;
             }
             var groups = SystemAPI.GetComponentLookup<AnimalGroup>(true);
-            foreach (var (traveler, member, claim, pose, needs) in SystemAPI.Query<GroundTraveler, RefRO<GroupMember>,
-                RefRW<HabitatReservation>, RefRW<LocalTransform>, RefRW<AnimalNeeds>>())
+            foreach (var (traveler, member, claim, pose, needs, threat) in SystemAPI.Query<GroundTraveler, RefRO<GroupMember>,
+                RefRW<HabitatReservation>, RefRW<LocalTransform>, RefRW<AnimalNeeds>, RefRO<AnimalThreat>>())
             {
                 var group = groups[member.ValueRO.Sample.Population];
                 traveler.EvaluateNeeds(ref needs.ValueRW, group, member.ValueRO, dt);
+                if (traveler.React(_registry, threat.ValueRO, ref claim.ValueRW, ref pose.ValueRW, dt))
+                {
+                    continue;
+                }
                 traveler.Tick(_registry, group, member.ValueRO, ref claim.ValueRW, ref pose.ValueRW, dt);
             }
         }

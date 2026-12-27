@@ -1,3 +1,4 @@
+// AI: EnemyPatrolState handles nearby gunshots and wildlife alarms during enemy behavior.
 #nullable enable
 
 using UnityEngine;
@@ -106,7 +107,7 @@ public class EnemyPatrolState : NPCState
     {
         base.HandleSound(stim);
 
-        if (stim.Kind == StimulusKind.Gunshot)
+        if (stim.PromptsInvestigation)
         {
             this.NPC!.PushState(this);
             _nextState = new EnemyInvestigateState(_enemyNPC, stim.Position);

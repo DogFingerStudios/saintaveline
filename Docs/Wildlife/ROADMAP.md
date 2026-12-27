@@ -1,4 +1,4 @@
-<!-- AI: Track wildlife phases, routine continuity, species routines, flock dispersal, individual needs, schedules and pending gameplay checks. -->
+<!-- AI: Track wildlife threats, alarms, routine continuity, species routines, flock dispersal, individual needs, schedules and pending gameplay checks. -->
 # Wildlife simulation roadmap
 
 ## Phase overview
@@ -41,8 +41,10 @@
 | ☑ | 7.3 | Daytime dispersal and evening regrouping |
 | ☑ | 7.4 | Sparrow and crow routines at Saint Aveline habitats |
 | ☑ | 7.5 | Schedule continuity, wildlife checkpoints, Inspector diagnostics and full-day tests |
-| ☐ | 8 | **Next** — Shared threat detection, activity interruption, escape and safe return to scheduled activities |
-| ☐ | 8.1 | Let the player shoot individual birds in flight, on a perch or on the ground |
+| ☑ | 8 | Interrupt activities for nearby threats, escape and resume the current plan |
+| ☑ | 8.0.1 | Configure detection, escape and recovery per species |
+| ☑ | 8.0.2 | Relay local group alarms, play spatial calls and alert nearby enemy patrols |
+| ☐ | 8.1 | **Next** — Let the player shoot individual birds in flight, on a perch or on the ground |
 | ☐ | 8.2 | Handle lethal hits, falling, landing, cleanup and surviving flock counts |
 | ☐ | 9 | Weather, food availability and population ecology |
 | ☐ | 10 | Simulation LODs, scheduled updates for distant birds and rendering optimization |
@@ -258,7 +260,7 @@ The shared registry tracks enabled habitats and reserves space for each populati
 
 ## Planned features
 
-Phase 5 silences sleeping birds. Phase 7.4 schedules sleep, reduces calls during rest and increases crow calls during evening gatherings. Phase 8 will add alarm calls during disturbances.
+Phase 5 silences sleeping birds. Phase 7.4 schedules sleep, reduces calls during rest and increases crow calls during evening gatherings. Phase 8.0.2 adds local alarm calls during disturbances.
 
 ### Phase 7 — Daily routines
 
@@ -319,7 +321,15 @@ Phase 5 silences sleeping birds. Phase 7.4 schedules sleep, reduces calls during
 
 ### Phase 8 — Gunfire and wildlife
 
-**8 — Threat response.** Reuse the pistol's gunshot stimulus. Nearby birds interrupt visits, scatter and regroup after danger passes, even when the shot misses.
+**8 — Threat response.** Gunshots, explosion stimuli and player proximity interrupt visits and travel. Birds use checked departure routes and flight steering. Ground animals stand and run on the NavMesh. Renewed threats interrupt recovery. Animals resume the current schedule or manual command.
+
+**8.0.1 — Species settings.** [Threat settings and tuning](README.md#tune-a-species) control hearing, proximity, startle, escape direction, distance, duration and recovery. Sparrows scatter widely, crows take longer to settle and goats startle before running.
+
+**8.0.2 — Social alarms.** A direct witness warns nearby members of its current group. A cooldown limits calls. Approaching wildlife can draw nearby enemies to the caller. Reuse species calls when dedicated clips are absent.
+
+- [x] Compile editor and player assemblies and Edit Mode tests. Run standalone checks for flight, hearing, blocked ground targets, retry, renewed threats and recovery.
+- [ ] Run the Edit Mode suite and check sleeping animals, shoreline escape, alarm range, NPC investigation and schedule changes in Play Mode.
+- [ ] Review the synthesized goat alarm in the scene and replace it when a suitable recording is available.
 
 **8.1 — Individual hits.** Bind a simple body hitbox on each pooled visual within weapon range to its current ECS entity. Clear the binding on reuse. Include the wildlife layer in aiming and shot queries. Exclude it from bird obstacle and landing checks. Preserve muzzle obstruction and first-hit rules. Route damage through a shared damage receiver so the weapon needs no species checks.
 
@@ -329,7 +339,6 @@ Phase 5 silences sleeping birds. Phase 7.4 schedules sleep, reduces calls during
 
 ### Later schedule integration
 
-- **Phase 8.** After gunfire, explosions or nearby threats, regroup once safe and reassess the current time window.
 - **Phase 9.** Let rain, strong winds and depleted food sources change habitat selection, feeding times and roosting decisions.
 - **Phase 10.** Schedule distant flocks by their next decision or arrival time. Preserve their routine when switching simulation detail.
 - **Phase 11.** Profile simultaneous morning departures and evening reunions as well as quiet overnight periods.

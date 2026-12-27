@@ -1,4 +1,4 @@
-<!-- AI: Configure and restore species routines, flock dispersal, wildlife needs, schedules, territories, activities, movement and animation. -->
+<!-- AI: Configure wildlife threats and alarms, restore species routines, flock dispersal, wildlife needs, schedules, territories, activities, movement and animation. -->
 # Saint Aveline wildlife
 
 ## Where to find things
@@ -174,6 +174,35 @@ This is a wildlife checkpoint. It does not save the player, transforms, animatio
 ### Repeatable checks
 
 In **Window → General → Test Runner → EditMode**, run **WildlifeRoutineTests**. The tests cover three days starting at noon, fractional clock restoration, permissions, daylight edits, checkpoint loading with new entity IDs and rejection of changed slots. In Play Mode, also confirm flight and landing behavior across the morning split, midday rest, evening reunion and overnight sleep.
+
+## Phases 8, 8.0.1 and 8.0.2 — Threats and alarms
+
+**Try it at Pier 2.** Enable a flock in the Birds SubScene before entering Play Mode. Set the flock or Downtown Goats to **Feed**. Approach slowly, or fire the pistol away from the group. Select **Inspect member** to see **Startled**, **Fleeing** or **Regrouping**. Leave the area to let the animals settle. A gunshot can interrupt sleep even when it misses. Individual hits and deaths are pending.
+
+### Tune a species
+
+Select the species asset in **Wildlife → Birds → Species** or **Wildlife → Goats**. Expand **Threats**. Re-enter Play Mode after edits because each animal copies its settings at spawn. Distances are in metres. Timers use simulation seconds, independent of the island clock.
+
+| Setting | Sparrow | Crow | Goat | Effect |
+| --- | ---: | ---: | ---: | --- |
+| Player Radius | 8 | 11 | 6 | Direct 3D distance to the player. Zero disables proximity detection. |
+| Hearing Multiplier | 1 | 1.25 | 1 | Multiplies the gunshot or explosion range. Zero disables direct sound detection. |
+| Startle Seconds | 0 | 0 | 0.35 | Initial pause before a ground animal runs. Birds begin takeoff immediately. |
+| Escape Distance | 19 | 30 | 17 | Preferred distance to an escape target. |
+| Spread Degrees | 75 | 18 | 12 | Maximum deviation to either side of the direction away from danger. |
+| Escape Seconds | 4 | 6 | 5 | Time to flee. Bird takeoff has its own time allowance. |
+| Recovery Seconds | 3 | 10 | 7 | Delay before normal activities can restart. |
+| Alarm Radius | 20 | 42 | 32 | Range for warning members of the current group. Zero disables alarms. |
+
+Animals keep their schedule and manual commands. Birds finish a hop, reverse an approach or leave their perch before flying away. They retain obstacle avoidance and separation, then follow the current group route. Ground animals release their habitat, stand and use the species **Run** speed. If the direct route fails, they try shorter and angled routes. If all fail, they wait, warn in the Console and retry. The configured travel gait remains unchanged.
+
+A new shot renews escape without another startle pause. A player still within range can trigger another escape during recovery. Once safe, animals use the current command, needs and schedule window. They do not replay missed schedule entries.
+
+### Alarm calls and stealth
+
+One witness per group can call every three seconds. Only nearby members of that group respond. They cannot pass the alarm along. Up to eight alarm voices can play at once. Assign **Alarm Calls** on the species asset to use dedicated clips. An empty list uses existing **Calls** at a slightly higher pitch. The goat uses a synthesized placeholder, **GoatAlarm.wav**. Replace it through **Alarm Calls**. **Volume** controls playback. Muting clips leaves the group response enabled.
+
+When the player approaches, a nearby idle or patrolling enemy can investigate the caller's position. Hearing range is capped by both **Alarm Radius** and **Audible Range**. Gunfire and explosions use their original sound events for NPCs. Detection uses distance and does not test walls or line of sight.
 
 ## Ground travel
 

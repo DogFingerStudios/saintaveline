@@ -5,6 +5,19 @@ namespace SaintAveline.Wildlife
 {
     public abstract class AnimalSpecies : ScriptableObject
     {
+        [SerializeField] private ThreatSettings _threats = ThreatSettings.Default;
+        [SerializeField] private AudioClip[] _alarmCalls;
+        public ThreatSettings Threats => _threats;
+
+        public AudioClip PickAlarm(ref Unity.Mathematics.Random random)
+        {
+            if (_alarmCalls != null && _alarmCalls.Length > 0)
+            {
+                return _alarmCalls[random.NextInt(_alarmCalls.Length)];
+            }
+            return HasCalls ? PickCall(ref random) : null;
+        }
+
         [SerializeField] private NeedSettings _needs = NeedSettings.Default;
         public NeedSettings Needs => _needs;
 

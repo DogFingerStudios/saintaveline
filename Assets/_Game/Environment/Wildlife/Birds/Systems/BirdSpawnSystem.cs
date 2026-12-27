@@ -7,6 +7,7 @@ using Unity.Transforms;
 
 namespace SaintAveline.Birds
 {
+    [UpdateBefore(typeof(WildlifeThreatSystem))]
     [UpdateBefore(typeof(BirdVisitSystem))]
     public partial class BirdSpawnSystem : PopulationSystem<BirdSpawner>
     {
@@ -25,6 +26,9 @@ namespace SaintAveline.Birds
             {
                 manager.AddComponent<BirdProbe>(birds);
             }
+            manager.AddComponent<AnimalThreat>(birds);
+            var species = settings.Species.Value;
+            var reaction = new AnimalThreat { Settings = species ? species.Threats : ThreatSettings.Default };
             var random = new Random(settings.Seed);
             int obstructed = 0;
             for (int i = 0; i < birds.Length; i++)
@@ -42,6 +46,7 @@ namespace SaintAveline.Birds
                     }
                     flight = BirdVelocity.Create(settings, random.NextUInt(1, uint.MaxValue));
                 }
+                manager.SetComponentData(birds[i], reaction);
                 manager.SetComponentData(birds[i], flight);
                 manager.SetComponentData(birds[i], LocalTransform.FromPositionRotation(settings.Center + flight.Offset, flight.Rotation));
                 manager.SetComponentData(birds[i], AnimalNeeds.Create(settings.Seed, i));

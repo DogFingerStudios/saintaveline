@@ -1,3 +1,4 @@
+// AI: Manage common NPC movement, hearing and composure. Wildlife calls give location cues only.
 #nullable enable
 
 using System;
@@ -213,6 +214,10 @@ public class BaseNPC : CharacterEntity, IHearingSensor
     public Vector3 Position => transform.position;
     public virtual void HandleSound(SoundStimulus stim)
     {
+        if (stim.Kind == StimulusKind.WildlifeAlarm)
+        {
+            return;
+        }
         this.Profile.MentalState.Composure = Mathf.Min(0f, this.Profile.MentalState.Composure - 0.2f);
     }
 

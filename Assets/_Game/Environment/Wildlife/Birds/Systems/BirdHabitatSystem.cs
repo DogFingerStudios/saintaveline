@@ -59,6 +59,7 @@ namespace SaintAveline.Birds
             UpdateMembership();
             var groups = SystemAPI.GetComponentLookup<AnimalGroup>(true);
             var spawners = SystemAPI.GetComponentLookup<BirdSpawner>(true);
+            var threats = SystemAPI.GetComponentLookup<AnimalThreat>(true);
             var perched = SystemAPI.GetComponentLookup<BirdPerched>(true);
             foreach (var (animal, intent, needs, flight, entity) in SystemAPI.Query<RefRO<Animal>, RefRW<BirdIntent>,
                 RefRW<AnimalNeeds>, RefRO<BirdVelocity>>().WithEntityAccess())
@@ -66,12 +67,16 @@ namespace SaintAveline.Birds
                 Entity owner = animal.ValueRO.Group;
                 ref readonly var state = ref intent.ValueRO.State;
                 var group = groups[animal.ValueRO.Population];
-                bool landed = perched.IsComponentEnabled(entity);
+                bool landed = !threats[entity].Active && perched.IsComponentEnabled(entity);
                 float effort = landed ? 0 : flight.ValueRO.Gliding ? 0.4f : 1;
                 needs.ValueRW.Advance(group.Needs, landed ? state.Current.Use : HabitatUse.None, effort, dt);
                 needs.ValueRW.Decide(group, state.HasRequest || intent.ValueRO.IndividualVisit);
                 var need = needs.ValueRO.Request;
                 intent.ValueRW.Need = need;
+                if (threats[entity].Active)
+                {
+                    continue;
+                }
                 if (need != HabitatUse.None)
                 {
                     _votes.TryGetValue(owner, out var counts);

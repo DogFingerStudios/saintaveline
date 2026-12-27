@@ -44,8 +44,20 @@ namespace SaintAveline.Wildlife
 
         public bool TryStep(in WildlifeHabitat patch, float3 target, float speed)
         {
-            // AI: Require a direct walkable segment. Reject detours and links for a single grazing step.
-            if (!NavMesh.SamplePosition(target, out var hit, 0.2f, Filter) ||
+            return TryDirect(patch, target, speed, 0.2f);
+        }
+
+        public bool TryEscape(float3 target, float speed)
+        {
+            _center = target;
+            float radius = math.min(_sampleDistance, math.distance(Position.xz, target.xz) * 0.25f);
+            return TryDirect(new WildlifeHabitat { Center = target, Radius = radius }, target, speed, radius);
+        }
+
+        private bool TryDirect(in WildlifeHabitat patch, float3 target, float speed, float radius)
+        {
+            // AI: Keep short steps and escape runs on direct walkable ground.
+            if (!NavMesh.SamplePosition(target, out var hit, radius, Filter) ||
                 !patch.Contains(hit.position) ||
                 math.distance(Position.xz, ((float3)hit.position).xz) < _agent.stoppingDistance + 0.25f ||
                 _agent.Raycast(hit.position, out _) || !_agent.CalculatePath(hit.position, _path) ||
@@ -164,7 +176,7 @@ namespace SaintAveline.Wildlife
         }
 
         // AI: Report only after all eligible sites fail. Ignore identical retries until travel resumes.
-        public void ReportWait(HabitatRegistrySystem registry, HabitatUse uses, in HabitatReservation claim, string reason)
+        public void ReportWait(HabitatRegistrySystem registry, HabitatUse uses, in HabitatReservation claim, string reason, bool escape = false)
         {
             Entity site = claim.Site != Entity.Null ? claim.Site : _failedSite;
             float3 center = claim.Site != Entity.Null ? claim.Area.Center : _center;
@@ -178,7 +190,11 @@ namespace SaintAveline.Wildlife
             _lastWarning = warning;
             var manager = registry.EntityManager;
             string destination = "no destination selected";
-            if (site != Entity.Null)
+            if (escape)
+            {
+                destination = $"escape target {(Vector3)_center}";
+            }
+            else if (site != Entity.Null)
             {
                 string label = manager.Exists(site) && manager.HasComponent<HabitatLabel>(site)
                     ? manager.GetComponentData<HabitatLabel>(site).Name.ToString() : site.ToString();
@@ -187,7 +203,8 @@ namespace SaintAveline.Wildlife
             var parent = _agent.transform.parent;
             string animal = parent ? $"{parent.name}/{_agent.name}" : _agent.name;
             string detail = warning.Failure == null ? "" : $" — {warning.Failure}";
-            Debug.LogWarning($"[Wildlife] {animal} at {_agent.transform.position} trying {uses} → {destination}. " +
+            string action = escape ? "Flee" : uses.ToString();
+            Debug.LogWarning($"[Wildlife] {animal} at {_agent.transform.position} trying {action} → {destination}. " +
                 $"{reason}{detail}. Agent type {_agent.agentTypeID}, area mask {_agent.areaMask}.", _agent.gameObject);
         }
 

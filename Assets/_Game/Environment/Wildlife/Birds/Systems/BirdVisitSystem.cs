@@ -16,18 +16,29 @@ namespace SaintAveline.Birds
                 return;
             }
 
+            var threats = SystemAPI.GetComponentLookup<AnimalThreat>();
             var groups = SystemAPI.GetComponentLookup<AnimalGroup>(true);
             var destinations = SystemAPI.GetComponentLookup<HabitatReservation>(true);
             var areas = SystemAPI.GetComponentLookup<BirdSpawner>(true);
             foreach (var (bird, visit, pose, flight, intent, entity) in SystemAPI.Query<RefRO<Animal>, RefRW<BirdVisit>,
                 RefRW<LocalTransform>, RefRW<BirdVelocity>, RefRW<BirdIntent>>().WithAll<BirdDeparture>().WithEntityAccess())
             {
+                ref var threat = ref threats.GetRefRW(entity).ValueRW;
+                threat.HoldForTakeoff();
                 if (visit.ValueRW.Depart(dt, ref pose.ValueRW))
                 {
                     BirdSpawner area = areas[bird.ValueRO.Population].At(destinations[bird.ValueRO.Group]);
                     visit.ValueRW.Pose = BirdPose.Fly;
                     flight.ValueRW.Resume(area, pose.ValueRO.Position, pose.ValueRO.Rotation);
+                    if (threat.Active && intent.ValueRO.IndividualVisit && !intent.ValueRO.State.HasRequest)
+                    {
+                        intent.ValueRW.State.Request(intent.ValueRO.State.Current);
+                    }
                     intent.ValueRW.Complete(area.Visits);
+                    if (threat.Active)
+                    {
+                        intent.ValueRW.State.Wait(0);
+                    }
                     Transition<BirdDeparture, BirdSteering>(entity);
                     if (area.SpawnFlockMembers)
                     {
@@ -42,7 +53,7 @@ namespace SaintAveline.Birds
             foreach (var (bird, visit, pose, intent, entity) in SystemAPI.Query<RefRO<Animal>, RefRW<BirdVisit>,
                 RefRW<LocalTransform>, RefRW<BirdIntent>>().WithAll<BirdHopping>().WithEntityAccess())
             {
-                bool finished = intent.ValueRW.State.Advance(dt) ||
+                bool finished = intent.ValueRW.State.Advance(dt) || threats[entity].Active ||
                     intent.ValueRO.ShouldLeave(intent.ValueRO.Effective(groups[bird.ValueRO.Population]));
                 visit.ValueRW.Hop(intent.ValueRO.State.Elapsed, ref pose.ValueRW);
                 if (finished && visit.ValueRO.Pose != BirdPose.Hop)
@@ -58,7 +69,7 @@ namespace SaintAveline.Birds
                 bool expired = intent.ValueRW.State.Advance(dt);
                 var group = groups[bird.ValueRO.Population];
                 bool hold = intent.ValueRO.HoldSleep(group, destinations[bird.ValueRO.Group]);
-                bool finished = (expired && !hold && intent.ValueRO.Need != intent.ValueRO.State.Current.Use) ||
+                bool finished = threats[entity].Active || (expired && !hold && intent.ValueRO.Need != intent.ValueRO.State.Current.Use) ||
                     intent.ValueRO.ShouldLeave(intent.ValueRO.Effective(group));
                 visit.ValueRW.Pose = intent.ValueRO.State.Current.PoseAt(intent.ValueRO.State.Elapsed);
                 if (finished)
@@ -71,6 +82,16 @@ namespace SaintAveline.Birds
             foreach (var (bird, visit, pose, intent, entity) in SystemAPI.Query<RefRO<Animal>, RefRW<BirdVisit>,
                 RefRW<LocalTransform>, RefRW<BirdIntent>>().WithAll<BirdApproach>().WithEntityAccess())
             {
+                if (threats[entity].Active)
+                {
+                    // AI: Retrace the clear approach segment instead of crossing untested space.
+                    visit.ValueRW.Exit = visit.ValueRO.Origin;
+                    visit.ValueRW.Heading = Unity.Mathematics.math.mul(visit.ValueRO.Heading,
+                        Unity.Mathematics.quaternion.RotateY(Unity.Mathematics.math.PI));
+                    visit.ValueRW.Launch(areas[bird.ValueRO.Population], pose.ValueRO);
+                    Transition<BirdApproach, BirdDeparture>(entity);
+                    continue;
+                }
                 if (visit.ValueRW.Approach(dt, ref pose.ValueRW))
                 {
                     Entity owner = bird.ValueRO.Population;

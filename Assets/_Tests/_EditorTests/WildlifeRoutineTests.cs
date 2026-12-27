@@ -1,9 +1,11 @@
-// AI: WildlifeRoutineTests exercises saved routines, silent clock changes and checkpoint recovery in an isolated ECS world.
+// AI: WildlifeRoutineTests exercises threats, saved routines, silent clock changes and checkpoint recovery in an isolated ECS world.
 using System.IO;
 using NUnit.Framework;
 using SaintAveline;
 using SaintAveline.Wildlife;
 using Unity.Entities;
+using Unity.Mathematics;
+using Unity.Transforms;
 using UnityEditor;
 using UnityEngine;
 
@@ -36,6 +38,79 @@ public sealed class WildlifeRoutineTests
         AnimalScheduleSystem.Clock = _previousClock;
         World.DefaultGameObjectInjectionWorld = _previousWorld;
         _world.Dispose();
+    }
+
+    [Test]
+    public void OnlyDirectWitnessesWarnNearbyMembersOfTheirGroup()
+    {
+        var threats = _world.CreateSystemManaged<WildlifeThreatSystem>();
+        var owner = _manager.CreateEntity(typeof(AnimalGroup));
+        var other = _manager.CreateEntity(typeof(AnimalGroup));
+        var caller = AddAnimal(owner, 1);
+        var listener = AddAnimal(owner, 20);
+        var distant = AddAnimal(owner, 39);
+        var outsider = AddAnimal(other, 20);
+
+        _world.SetTime(new Unity.Core.TimeData(1, 0.1f));
+        WildlifeSignals.Report(Vector3.zero, 2);
+        threats.Update();
+        Assert.IsTrue(_manager.GetComponentData<AnimalThreat>(caller).Active);
+        Assert.IsTrue(_manager.GetComponentData<AnimalThreat>(listener).Active);
+        Assert.IsFalse(_manager.GetComponentData<AnimalThreat>(distant).Active);
+        Assert.IsFalse(_manager.GetComponentData<AnimalThreat>(outsider).Active);
+
+        _world.SetTime(new Unity.Core.TimeData(1.1, 0.1f));
+        WildlifeSignals.Report(Vector3.zero, 2);
+        threats.Update();
+        Assert.AreEqual(2u, _manager.GetComponentData<AnimalThreat>(caller).Sequence);
+        Assert.AreEqual(1u, _manager.GetComponentData<AnimalThreat>(listener).Sequence);
+    }
+
+    private Entity AddAnimal(Entity owner, float x)
+    {
+        var id = _manager.CreateEntity(typeof(Animal), typeof(LocalTransform), typeof(AnimalThreat));
+        _manager.SetComponentData(id, new Animal { Population = owner });
+        _manager.SetComponentData(id, LocalTransform.FromPosition(new float3(x, 0, 0)));
+        _manager.SetComponentData(id, new AnimalThreat { Settings = ThreatSettings.Default });
+        return id;
+    }
+
+    [Test]
+    public void RepeatedThreatsRenewEscapeWithoutAnotherStartle()
+    {
+        var goat = AssetDatabase.LoadAssetAtPath<AnimalSpecies>(_root + "Goats/Goat.asset");
+        var threat = new AnimalThreat { Settings = goat.Threats };
+        threat.Interrupt(default, math.right(), 1);
+        Assert.IsTrue(threat.Startled);
+        Assert.Less(threat.Refuge.x, 0);
+        threat.Advance(goat.Threats.StartleSeconds + 0.1f);
+        Assert.IsFalse(threat.Startled);
+        threat.Interrupt(default, -math.right(), 1);
+        Assert.IsFalse(threat.Startled);
+        Assert.Greater(threat.Refuge.x, 0);
+        threat.Advance(goat.Threats.EscapeSeconds);
+        Assert.IsTrue(threat.Active);
+        Assert.IsFalse(threat.Escaping);
+        threat.Advance(goat.Threats.RecoverySeconds);
+        Assert.IsFalse(threat.Active);
+    }
+
+    [Test]
+    public void AlarmRangeAndTakeoffRespectSpeciesSettings()
+    {
+        var crow = AssetDatabase.LoadAssetAtPath<AnimalSpecies>(_root + "Birds/Species/Crow.asset");
+        var threat = new AnimalThreat { Settings = crow.Threats };
+        float distance = crow.Threats.HearingMultiplier * 50;
+        Assert.IsTrue(threat.Hears(distance * distance, 50));
+        Assert.IsFalse(threat.Hears(distance * distance + 1, 50));
+        Assert.IsTrue(threat.RespondsToAlarm(default, math.right(), 2));
+        Assert.IsFalse(threat.RespondsToAlarm(default, math.right(), 0.5f));
+        threat.Interrupt(default, math.right(), 0);
+        Assert.IsFalse(threat.RespondsToAlarm(default, math.right(), 2));
+        threat.Advance(crow.Threats.EscapeSeconds - 0.1f);
+        threat.HoldForTakeoff();
+        threat.Advance(1);
+        Assert.IsTrue(threat.Escaping);
     }
 
     private Entity CreateGroup(string species)

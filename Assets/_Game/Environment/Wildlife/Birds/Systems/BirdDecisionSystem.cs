@@ -25,6 +25,7 @@ namespace SaintAveline.Birds
             var groups = SystemAPI.GetComponentLookup<AnimalGroup>(true);
             var destinations = SystemAPI.GetComponentLookup<HabitatReservation>(true);
             var areas = SystemAPI.GetComponentLookup<BirdSpawner>(true);
+            var threats = SystemAPI.GetComponentLookup<AnimalThreat>(true);
             _reserved.Clear();
             foreach (var visit in SystemAPI.Query<RefRO<BirdVisit>>().WithDisabled<BirdSteering>())
             {
@@ -39,7 +40,7 @@ namespace SaintAveline.Birds
                 Entity owner = bird.ValueRO.Population;
                 var policy = intent.ValueRO.Effective(groups[owner]);
                 bool stagger = groups[owner].Plan.Enabled || policy.Automatic || intent.ValueRO.Need != HabitatUse.None;
-                if (!intent.ValueRW.Ready(policy, dt, stagger) || budget == 0)
+                if (threats[entity].Active || !intent.ValueRW.Ready(policy, dt, stagger) || budget == 0)
                 {
                     continue;
                 }

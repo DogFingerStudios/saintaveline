@@ -96,13 +96,14 @@ namespace SaintAveline.Wildlife
             var random = Unity.Mathematics.Random.CreateFromIndex(group.Population.Seed + (uint)slot);
             var member = group.Member(owner, _entity, transform.position, random.NextFloat());
             member.Sample.Solitary |= !herd;
+            manager.AddComponentData(_entity, new AnimalThreat { Settings = species.Threats });
             manager.AddComponentData(_entity, AnimalNeeds.Create(group.Population.Seed, slot));
             manager.SetComponentData(_entity, member);
             manager.SetComponentData(_entity, new Animal { Population = owner, Slot = slot });
             manager.SetComponentData(_entity, LocalTransform.FromPositionRotation(transform.position, transform.rotation));
             manager.SetComponentData(_entity, new HabitatReservation { Managed = true });
             _traveler = new GroundTraveler(_staySeconds, _route, Override,
-                GetComponent<GroundPosture>(), new GrazingCycle(species.Grazing, random), slot);
+                GetComponent<GroundPosture>(), new GrazingCycle(species.Grazing, random), slot, species.Speed(GroundGait.Run));
             manager.AddComponentData(_entity, _traveler);
         }
 
