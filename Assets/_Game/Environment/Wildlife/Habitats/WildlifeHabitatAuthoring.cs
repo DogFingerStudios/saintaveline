@@ -1,4 +1,4 @@
-// AI: Bake the site permissions and a readable destination name for the wildlife Inspector.
+// AI: Bake the territory, site permissions and a readable destination name for the wildlife Inspector.
 using Unity.Collections;
 using Unity.Entities;
 using Unity.Mathematics;
@@ -14,6 +14,8 @@ namespace SaintAveline.Wildlife
     [DisallowMultipleComponent]
     public sealed class WildlifeHabitatAuthoring : MonoBehaviour
     {
+        [SerializeField, Min(0), Tooltip("Only herds and habitats with matching territory numbers can use each other. Zero is the default.")]
+        private int _territory;
         [SerializeField, Min(1)] private float _radius = 35;
         [SerializeField, Min(0)] private int _capacity = 100;
         [SerializeField, Range(0, 1)] private float _shelter = 0.5f;
@@ -54,6 +56,7 @@ namespace SaintAveline.Wildlife
                 bool all = authoring._species == null || authoring._species.Length == 0;
                 AddComponent(entity, new WildlifeHabitat
                 {
+                    Territory = authoring._territory,
                     Center = GetComponent<Transform>().position,
                     Radius = math.max(1, authoring._radius),
                     Capacity = math.max(0, authoring._capacity),

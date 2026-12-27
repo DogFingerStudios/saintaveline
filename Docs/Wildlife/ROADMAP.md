@@ -1,4 +1,4 @@
-<!-- AI: Track wildlife phases, ground animal behavior, grazing and pending gameplay checks. -->
+<!-- AI: Track wildlife phases, herd territories, village habitats and pending gameplay checks. -->
 # Wildlife simulation roadmap
 
 ## Phase overview
@@ -34,8 +34,8 @@
 | ☑ | 6.3.2 | Separate stationary and traveling states from activity decisions |
 | ☑ | 6.3.3 | Separate gait and posture blending from Unity clip playback |
 | ☑ | 6.4 | Procedural grazing steps and loose herding within reserved feeding patches |
-| ☐ | 6.5 | **Next** — Integrate 8–12 goats at the fishing village beach. Test routes to dunes, rocky slopes, shade and fresh water. |
-| ☐ | 7 | Daily routines for wildlife |
+| ☑ | 6.5 | Eight fishing village goats, independent habitat selection, shade, sleeping ground and freshwater access |
+| ☐ | 7 | **Next** — Daily routines for wildlife |
 | ☐ | 7.1 | Shared species schedules and integration with the island clock |
 | ☐ | 7.2 | Population decisions, needs and individual activity timing |
 | ☐ | 7.3 | Daytime dispersal and evening regrouping |
@@ -201,12 +201,20 @@ The [shared goat prefab](../../Assets/_Game/Environment/Wildlife/Goats/GrazingGo
 - [x] Reject blocked targets and resume feeding. Verify interruption, reservation handling and separation in simulated tests.
 - [ ] Check the [downtown grazing settings](README.md#phase-64--grazing-and-loose-herding) in Play Mode. Verify spacing, step length, hoof contact and departure for Pier 2.
 
+### Phase 6.5 — Fishing village goats
+
+- [x] Place eight [village goats](README.md#phase-65--fishing-village-goats) on the beach. Reuse the goat prefab, species, gait controls and grazing behavior.
+- [x] Separate destinations by territory. Add feeding patches near the dunes and boulders, shaded rest spots, sleeping ground and well access.
+- [x] Reuse the head-down pose for Drink. Check capacity and territory isolation with simulated travelers.
+- [x] Check spawn points, habitat centers and sleeping offsets against the baked Medium Quadruped mesh in cell 0,0.
+- [ ] In Play Mode, check travel past rocks, canopy posts and the well after obstacle carving. Verify both herds can follow different commands simultaneously.
+
 ## Future animal support
 
 - [x] Inspect the existing animal rigs and skinned prefabs. See [Animal rigs](ANIMAL_RIGS.md).
 - [ ] Check the Phase 6.2 hoof placement system on a deer rig after the goat prototype passes.
 - [ ] Validate terrain contact, gait, turning, group movement and cost before adding a population.
-- [ ] Add swimming and species folders when needed. Ground movement lives in Movement/Ground. One four-goat group grazes downtown. The fishing village herd remains planned.
+- [ ] Add swimming and species folders when needed. Ground movement lives in Movement/Ground. Four goats graze downtown and eight at the fishing village.
 
 ## Phase 4 implementation notes
 

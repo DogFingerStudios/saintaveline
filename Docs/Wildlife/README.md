@@ -1,4 +1,4 @@
-<!-- AI: Configure wildlife, grazing, ground movement and animation states. -->
+<!-- AI: Configure wildlife territories, activities, ground movement and animation. -->
 # Saint Aveline wildlife
 
 ## Where to find things
@@ -41,11 +41,30 @@ Birds use a flight guide and reserve space for the entire flock. Ground animals 
 2. Check **Allowed Activities**. This sets permissions. **Activities** on a habitat still defines what the site supports.
 3. Select one **Activity**. An explicit command remains in effect until changed. Automatic selects one permitted action at a compatible site. Birds reserve Sleep for explicit requests. Daily schedules are planned for Phase 7.
 4. In Play Mode, check **Current Activity** and **Destinations**. Counts update about twice a second while the Inspector is open. Use **Inspect member** to see the member’s progress, destination and override. A visit counts only after arrival.
-5. Check a waiting reason before moving a site. Check permissions, species, capacity and reachability. A bird may need clear landing space or a valid surface layer. Animals retry unavailable sites.
+5. Check a waiting reason before moving a site. Check territory, permissions, species, capacity and reachability. A bird may need clear landing space or a valid surface layer. Animals retry unavailable sites.
 
 An individual request has priority within the group’s permissions. Clearing all permissions stops visits. A disallowed command displays a warning and starts no visit. Live commands reset when Play Mode ends. To save defaults, change them outside Play Mode. Give overlapping bird spawners different seeds so the live Inspector can distinguish them.
 
 ## Ground travel
+
+### Phase 6.5 — Fishing village goats
+
+In **Game**, select **Fishing Village Goats** and press **F**. The eight goats start on the west side of **Beach village** near (−72, −2.91, −1297). They share the downtown Goat species and GrazingGoat prefab. Select **Herd Authoring → Activity** in Play Mode to direct them.
+
+| Activity | Village destination | Places |
+| --- | --- | ---: |
+| Feed (default) | Eight beach patches and two patches near the rocks on the dune slope | 10 |
+| Rest | Four places under each wooden canopy | 8 |
+| Sleep | Shared sleeping ground south of the feeding patches | 8 |
+| Drink | Eight access points around the village well | 8 |
+
+**Drink** uses the existing head-down feeding clip without grazing steps. The well represents fresh water. Thirst, water consumption and daily schedules are outside this phase. **Automatic** selects from permitted activities. It does not follow a timetable.
+
+**Territory** must match on **Herd Authoring** and **Wildlife Habitat Authoring**. Downtown and existing sites use 0. Fishing Village uses 1. A full village site makes the goat wait or find another matching site. Territory limits destination selection, not movement along a path.
+
+Edit markers under **Birds SubScene → Fishing Village Goat Habitats**. Keep the Goat species assigned. Add capacity for all four activities before increasing the herd size. For another independent herd, assign a new territory number to the herd and its sites.
+
+The well, canopies, boulders and navigation obstacles are under **Fishing Village Goat Grounds** in Game. Move the matching markers and obstacle objects with each prop. The herd uses **Medium Quadruped** in cell **0,0**. See [navigation instructions](../AI_NAVMESH.md) for rebaking.
 
 ### Downtown goats
 
@@ -149,7 +168,7 @@ Keep using **Herd Authoring → Activity** to select a destination and **Travel 
 
 | Layer | Responsibility |
 | --- | --- |
-| [AnimalActivityState](../../Assets/_Game/Environment/Wildlife/Activities/AnimalActivityState.cs) | Idle, feeding, resting and sleeping share the visit timer contract. Sleeping inherits the resting rules and adds head lowering. |
+| [AnimalActivityState](../../Assets/_Game/Environment/Wildlife/Activities/AnimalActivityState.cs) | Idle, feeding, drinking, resting and sleeping share the visit timer contract. Sleeping inherits the resting rules and adds head lowering. |
 | [GroundMovementState](../../Assets/_Game/Environment/Wildlife/Movement/Ground/GroundMovementState.cs) | Stationary waits for the animal to stand and for a site to become available. Traveling steers, detects blocked routes and stops on arrival. |
 | [GroundAnimationBlend](../../Assets/_Game/Environment/Wildlife/Presentation/GroundAnimationBlend.cs) | Combines measured speed, feeding weight and posture into a stride phase and clip weights. Ground Feeding Visual applies them to the existing clips. |
 

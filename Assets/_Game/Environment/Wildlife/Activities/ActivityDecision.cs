@@ -1,12 +1,13 @@
-// AI: ActivityDecision resolves group commands, individual requests and site permissions for wildlife.
+// AI: ActivityDecision resolves ground and bird commands, individual requests and site permissions for wildlife.
 using Unity.Mathematics;
 
 namespace SaintAveline.Wildlife
 {
     public readonly struct ActivityDecision
     {
-        public const HabitatUse Ground = HabitatUse.Feed | HabitatUse.Rest | HabitatUse.Sleep;
-        public const HabitatUse Birds = Ground | HabitatUse.Groom | HabitatUse.Perch | HabitatUse.Hop;
+        private const HabitatUse _shared = HabitatUse.Feed | HabitatUse.Rest | HabitatUse.Sleep;
+        public const HabitatUse Ground = _shared | HabitatUse.Drink;
+        public const HabitatUse Birds = _shared | HabitatUse.Groom | HabitatUse.Perch | HabitatUse.Hop;
         public readonly HabitatUse Allowed;
         public readonly HabitatUse Choices;
         public readonly bool Automatic;
@@ -14,7 +15,7 @@ namespace SaintAveline.Wildlife
         public readonly bool FlightOnly;
 
         public ActivityDecision(HabitatUse allowed, HabitatUse command, bool flightOnly = false,
-            HabitatUse automatic = Birds)
+            HabitatUse automatic = Birds | Ground)
         {
             Command = command;
             Allowed = allowed;
@@ -30,7 +31,7 @@ namespace SaintAveline.Wildlife
 
         public static HabitatUse Choose(HabitatUse choices, uint index)
         {
-            uint bits = (uint)(choices & Birds);
+            uint bits = (uint)(choices & (Birds | Ground));
             if (bits == 0)
             {
                 return HabitatUse.None;
@@ -50,6 +51,7 @@ namespace SaintAveline.Wildlife
         Automatic = 0,
         Feed = HabitatUse.Feed,
         Rest = HabitatUse.Rest,
-        Sleep = HabitatUse.Sleep
+        Sleep = HabitatUse.Sleep,
+        Drink = HabitatUse.Drink
     }
 }

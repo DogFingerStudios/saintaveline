@@ -1,3 +1,4 @@
+// AI: Define habitat activities, territory membership, species permissions and reservation data.
 using System;
 using Unity.Entities;
 using Unity.Mathematics;
@@ -13,11 +14,13 @@ namespace SaintAveline.Wildlife
         Feed = 4,
         Groom = 8,
         Rest = 16,
-        Sleep = 32
+        Sleep = 32,
+        Drink = 64
     }
 
     public struct WildlifeHabitat : IComponentData
     {
+        public int Territory;
         public float3 Center;
         public float Radius;
         public int Capacity;

@@ -1,4 +1,4 @@
-// AI: HerdAuthoring sets the group gait, owns one group entity and reuses scene animals before creating additional members.
+// AI: HerdAuthoring sets the territory and gait, owns one group entity and reuses scene animals before creating additional members.
 using System.Collections.Generic;
 using Unity.Entities;
 using Unity.Mathematics;
@@ -11,8 +11,10 @@ namespace SaintAveline.Wildlife
     [DefaultExecutionOrder(-40), DisallowMultipleComponent]
     public sealed class HerdAuthoring : AnimalGroupAuthoring<GroundSpecies>
     {
+        [SerializeField, Min(0), Tooltip("Only herds and habitats with matching territory numbers can use each other. Zero is the default.")]
+        private int _territory;
         [SerializeField] private GroundAnimal _memberPrefab;
-        [SerializeField, InspectorName("Allowed Activities")] private HabitatUse _activities = ActivityDecision.Ground;
+        [SerializeField, InspectorName("Allowed Activities")] private HabitatUse _activities = ActivityDecision.Ground & ~HabitatUse.Drink;
         [SerializeField] private GroundActivity _activity;
         [SerializeField] private GroundGait _travelGait;
         public GroundGait TravelGait
@@ -85,6 +87,7 @@ namespace SaintAveline.Wildlife
             _dirty = false;
             int previousCount = _group.Population.Count;
             var next = BuildGroup(transform.position);
+            next.Territory = _territory;
             bool rebind = _group.Population.Seed != 0 && (!_group.Species.Equals(next.Species) ||
                 _group.Population.Seed != next.Population.Seed ||
                 _group.Settings.SolitaryChance != next.Settings.SolitaryChance);

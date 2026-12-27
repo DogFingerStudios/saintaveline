@@ -1,4 +1,4 @@
-// AI: ActivityInspector shows grazing steps, live group counts, destinations and individual progress in the Unity Editor.
+// AI: ActivityInspector shows drinking permissions, grazing steps, live group counts, destinations and individual progress in the Unity Editor.
 #if UNITY_EDITOR
 using System.Collections.Generic;
 using Unity.Entities;
@@ -98,7 +98,8 @@ namespace SaintAveline.Wildlife
             None = 0,
             Feed = HabitatUse.Feed,
             Rest = HabitatUse.Rest,
-            Sleep = HabitatUse.Sleep
+            Sleep = HabitatUse.Sleep,
+            Drink = HabitatUse.Drink
         }
 
         protected void DrawControls()

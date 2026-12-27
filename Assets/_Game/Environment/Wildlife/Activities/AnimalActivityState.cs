@@ -1,16 +1,18 @@
-// AI: Shared activity states control visit timing, grazing, posture and reuse of a resting site. Each animal keeps its own timer.
+// AI: Shared activity states control visit timing, drinking, grazing, posture and reuse of a resting site. Each animal keeps its own timer.
 namespace SaintAveline.Wildlife
 {
     internal abstract class AnimalActivityState
     {
         private static readonly AnimalActivityState _idle = new IdleState();
         private static readonly AnimalActivityState _feed = new FeedingState();
+        private static readonly AnimalActivityState _drink = new DrinkingState();
         private static readonly AnimalActivityState _rest = new RestingState();
         private static readonly AnimalActivityState _sleep = new SleepingState();
 
         public static AnimalActivityState For(HabitatUse activity) => activity switch
         {
             HabitatUse.Feed => _feed,
+            HabitatUse.Drink => _drink,
             HabitatUse.Rest => _rest,
             HabitatUse.Sleep => _sleep,
             _ => _idle
@@ -46,10 +48,20 @@ namespace SaintAveline.Wildlife
             protected override HabitatUse Use => HabitatUse.None;
         }
 
-        private sealed class FeedingState : AnimalActivityState
+        private abstract class HeadDownState : AnimalActivityState
+        {
+            public override float FeedWeight => 1;
+        }
+
+        private sealed class DrinkingState : HeadDownState
+        {
+            protected override HabitatUse Use => HabitatUse.Drink;
+            public override bool CanStay(HabitatUse choices) => choices == Use;
+        }
+
+        private sealed class FeedingState : HeadDownState
         {
             protected override HabitatUse Use => HabitatUse.Feed;
-            public override float FeedWeight => 1;
 
             public override void DuringVisit(GroundTraveler animal, in WildlifeHabitat area, in GroupSteering steering, float dt)
             {
