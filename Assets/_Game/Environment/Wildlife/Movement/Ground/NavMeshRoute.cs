@@ -1,4 +1,4 @@
-// AI: NavMeshRoute validates ground paths and tracks movement when Unity cannot report the remaining distance.
+// AI: NavMeshRoute sets travel pace, validates ground paths and tracks movement when Unity cannot report the remaining distance.
 using Unity.Entities;
 using Unity.Mathematics;
 using UnityEngine;
@@ -12,7 +12,7 @@ namespace SaintAveline.Wildlife
         private const float _stallSeconds = 5f;
         private readonly NavMeshAgent _agent;
         private readonly float _sampleDistance;
-        private readonly float _speed;
+        internal float Speed { get; set; }
         private readonly float2 _direction;
         private readonly NavMeshPath _path = new NavMeshPath();
         private Vector3 _target;
@@ -27,7 +27,7 @@ namespace SaintAveline.Wildlife
         public NavMeshRoute(NavMeshAgent agent, float sampleDistance, int slot)
         {
             _agent = agent;
-            _speed = agent.speed;
+            Speed = agent.speed;
             _direction = new float2(math.sin(slot * 2.399963f), math.cos(slot * 2.399963f));
             _sampleDistance = sampleDistance;
         }
@@ -179,13 +179,13 @@ namespace SaintAveline.Wildlife
             float2 forward = math.normalizesafe(((float3)_agent.desiredVelocity).xz);
             float2 force = steering.Social.xz + steering.Separation.xz;
             float along = math.dot(forward, force);
-            _agent.speed = _speed * math.clamp(1 + 0.18f * along, 0.6f, 1.25f);
+            _agent.speed = Speed * math.clamp(1 + 0.18f * along, 0.6f, 1.25f);
             float2 side = force - forward * along;
             if (_agent.remainingDistance < 1 || math.lengthsq(side) < 0.001f)
             {
                 return;
             }
-            side *= 0.3f * _speed * deltaTime / math.max(1, math.length(side));
+            side *= 0.3f * Speed * deltaTime / math.max(1, math.length(side));
             var step = new Vector3(side.x, 0, side.y);
             if (!_agent.Raycast(_agent.nextPosition + step, out _))
             {
@@ -198,7 +198,7 @@ namespace SaintAveline.Wildlife
             if (Ready)
             {
                 _agent.autoTraverseOffMeshLink = false;
-                _agent.speed = _speed;
+                _agent.speed = Speed;
                 _agent.isStopped = true;
                 // AI: ResetPath completes an active link. Return to its entrance first.
                 if (_agent.isOnOffMeshLink && !GroundNavigationSurface.IsCrossing(_agent) && !_agent.Warp(_agent.currentOffMeshLinkData.startPos))

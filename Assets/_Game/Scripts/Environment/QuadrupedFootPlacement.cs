@@ -1,4 +1,4 @@
-// AI: QuadrupedFootPlacement fits standing, kneeling and sleeping poses to terrain without moving its navigation root.
+// AI: QuadrupedFootPlacement fits traveling, standing, kneeling and sleeping poses to terrain without moving its navigation root.
 using System;
 using SaintAveline.Wildlife;
 using UnityEngine;
@@ -17,6 +17,8 @@ public sealed class QuadrupedFootPlacement : GroundPosture
     [SerializeField, Min(0.01f)] private float _blendSeconds = 0.08f;
     [SerializeField, Range(0, 1)] private float _weight = 1;
 
+    [SerializeField, Min(0.01f)] private float _trotLift = 0.12f;
+    private GroundFeedingVisual _motion;
     private PhysicsScene _physics;
     private Transform _body;
     private Transform _neck;
@@ -30,6 +32,7 @@ public sealed class QuadrupedFootPlacement : GroundPosture
 
     private void OnEnable()
     {
+        _motion = GetComponent<GroundFeedingVisual>();
         _physics = gameObject.scene.GetPhysicsScene();
         var bones = GetComponentsInChildren<Transform>(true);
         Transform Find(string suffix) => Array.Find(bones, bone => bone.name.EndsWith(suffix, StringComparison.Ordinal));
@@ -37,10 +40,10 @@ public sealed class QuadrupedFootPlacement : GroundPosture
         _neck = Find("_Neck_01SHJnt");
         _legs = new Leg[]
         {
-            new Foreleg(Find("_l_FrontLeg_ToeSHJnt")),
-            new Foreleg(Find("_r_FrontLeg_ToeSHJnt")),
-            new HindLeg(Find("_l_HindLeg_ToeSHJnt")),
-            new HindLeg(Find("_r_HindLeg_ToeSHJnt"))
+            new Foreleg(0, Find("_l_FrontLeg_ToeSHJnt")),
+            new Foreleg(0.5f, Find("_r_FrontLeg_ToeSHJnt")),
+            new HindLeg(0.5f, Find("_l_HindLeg_ToeSHJnt")),
+            new HindLeg(0, Find("_r_HindLeg_ToeSHJnt"))
         };
         if (!_body || _body == transform || !Array.TrueForAll(_legs, leg => leg.Valid(_body)))
         {
@@ -166,7 +169,7 @@ public sealed class QuadrupedFootPlacement : GroundPosture
 
     private sealed class Foreleg : Leg
     {
-        public Foreleg(Transform toe) : base(toe, 1)
+        public Foreleg(float phase, Transform toe) : base(toe, 1, phase)
         {
         }
 
@@ -181,7 +184,7 @@ public sealed class QuadrupedFootPlacement : GroundPosture
 
     private sealed class HindLeg : Leg
     {
-        public HindLeg(Transform toe) : base(toe, -1)
+        public HindLeg(float phase, Transform toe) : base(toe, -1, phase)
         {
         }
 
@@ -202,6 +205,7 @@ public sealed class QuadrupedFootPlacement : GroundPosture
         private readonly Transform _ball;
         private readonly Transform _toe;
         private readonly float _bend;
+        private readonly float _phaseOffset;
         private Quaternion _hipPose;
         private Quaternion _kneePose;
         private Quaternion _anklePose;
@@ -217,7 +221,7 @@ public sealed class QuadrupedFootPlacement : GroundPosture
 
         public float Support => _contact * _stance;
 
-        protected Leg(Transform toe, float bend)
+        protected Leg(Transform toe, float bend, float phase)
         {
             _toe = toe;
             _ball = toe?.parent;
@@ -226,6 +230,7 @@ public sealed class QuadrupedFootPlacement : GroundPosture
             _knee = _lower?.parent;
             _hip = _knee?.parent;
             _bend = bend;
+            _phaseOffset = phase;
         }
 
         public bool Valid(Transform body)
@@ -244,6 +249,25 @@ public sealed class QuadrupedFootPlacement : GroundPosture
             _ankle.localRotation = _anklePose;
         }
 
+        private Vector3 TravelPoint(QuadrupedFootPlacement rig, Vector3 sole)
+        {
+            var motion = rig._motion;
+            if (!motion || motion.TrotWeight <= 0)
+            {
+                return sole;
+            }
+
+            // AI: Opposite diagonal pairs share a beat. Move back at ground speed during contact.
+            const float contact = 0.4f;
+            float phase = Mathf.Repeat(motion.Phase + _phaseOffset, 1);
+            float swing = Mathf.InverseLerp(contact, 1, phase);
+            float reach = (contact * 0.5f - phase + Mathf.SmoothStep(0, 1, swing)) * motion.TrotStride;
+            Vector3 forward = rig.transform.forward;
+            Vector3 point = sole + forward * (reach - Vector3.Dot(sole - _hip.position, forward));
+            point.y = rig.transform.position.y + rig._trotLift * Mathf.Sin(Mathf.PI * swing);
+            return Vector3.Lerp(sole, point, motion.TrotWeight);
+        }
+
         public void Sample(QuadrupedFootPlacement rig, float blend)
         {
             _hipPose = _hip.localRotation;
@@ -251,8 +275,9 @@ public sealed class QuadrupedFootPlacement : GroundPosture
             _anklePose = _ankle.localRotation;
             Vector3 sole = (_ball.position + _toe.position) * 0.5f;
             float ground = rig.transform.position.y;
-            float lift = Mathf.Clamp01((sole.y - ground) / rig._liftHeight);
-            Vector3 point = sole;
+            Vector3 point = TravelPoint(rig, sole);
+            float height = point.y - ground;
+            float lift = Mathf.Clamp01(height / rig._liftHeight);
             point.y = ground;
             _stance = Mathf.SmoothStep(1, 0, Mathf.InverseLerp(0.25f, 1, lift));
             if (!_planted || lift >= 1)
@@ -275,8 +300,8 @@ public sealed class QuadrupedFootPlacement : GroundPosture
             var up = Vector3.ProjectOnPlane(Vector3.up, _toe.position - _ball.position).normalized;
             var tilt = Quaternion.Slerp(Quaternion.identity, Quaternion.FromToRotation(up, hit.normal), _stance);
             _alignment = Quaternion.Slerp(_alignment, tilt, blend);
-            // AI: Follow rising ground during swing while keeping the lift from the source clip.
-            float clearance = Mathf.Max(0, sole.y - ground) * (1 - _stance);
+            // AI: Follow rising ground during swing while preserving the gait lift.
+            float clearance = Mathf.Max(0, height) * (1 - _stance);
             _target = hit.point + Vector3.up * clearance + _alignment * (_ankle.position - sole);
             _correction = _target - _ankle.position;
             _contact = Mathf.Lerp(_contact, 1, blend);

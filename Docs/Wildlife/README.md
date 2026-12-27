@@ -1,4 +1,4 @@
-<!-- AI: Configure wildlife movement, habitats, hoof placement and reversible rest poses. -->
+<!-- AI: Configure wildlife gaits, habitats, hoof placement and reversible rest poses. -->
 # Saint Aveline wildlife
 
 ## Where to find things
@@ -53,20 +53,21 @@ In **Game**, select **Downtown Goats** and press **F**. The four [GrazingGoat](.
 
 | Setting | Downtown value | Effect |
 | --- | --- | --- |
-| Species | [Goat](../../Assets/_Game/Environment/Wildlife/Goats/Goat.asset) | Shared walking and social settings. The member prefab supplies the model. |
+| Species | [Goat](../../Assets/_Game/Environment/Wildlife/Goats/Goat.asset) | Shared speed and social settings. The member prefab supplies the model. |
 | Count | 4 | Reuses direct child animals in hierarchy order. Reducing Count disables excess children. Increasing Count reuses them before creating more at runtime. |
 | Member Prefab | GrazingGoat | Supplies additional animals when Count exceeds the number of children. |
 | Radius | 8 m | Search radius for additional spawn points near the parent. Travel can extend beyond it. |
 | Seed | 3127 | Controls placement attempts and solitary choices. |
 | Allowed Activities | Feed, Rest, Sleep | Permissions for the herd and its members. Sleep requires a compatible sleeping site. |
 | Activity | Feed | Choose Automatic, Feed, Rest or Sleep. |
+| Travel Gait | Walk | Select Walk, Trot or Run for the whole herd. |
 | Stay Seconds | 0 | Zero keeps the four individual feeding times of 14, 19, 23 and 17 seconds. A positive value sets the duration for new visits. |
 
 **Try a group change.** In Play Mode, change **Activity** from Feed to Rest. Leave Feed and Rest checked under **Allowed Activities**. Each goat releases its patch and seeks a reachable resting site. Switch back to Feed to return to the grazing patches.
 
 **Keep one goat feeding.** Select the child, enable **Ground Animal → Override Activity**, allow Feed and select Feed. With the herd set to Rest, that goat continues feeding. Clear the override to follow the herd again. The downtown grazing sites only support Feed.
 
-The six **Downtown Grazing** markers in the Birds SubScene each accept one goat. More than six feeding goats need additional reachable places. Check NavMesh coverage if an animal waits. The imported clips cover idle, walking and feeding.
+The six **Downtown Grazing** markers in the Birds SubScene each accept one goat. More than six feeding goats need additional reachable places. Check NavMesh coverage if an animal waits. The imported clips cover idle, walking, running and feeding.
 
 Set **Activity** to **Sleep** for the walk to **Pier 2 - Rest Area2**, about 200 m away. Allow about three minutes at normal speed. Select **Feed** to return.
 
@@ -74,7 +75,7 @@ Set **Activity** to **Sleep** for the walk to **Pier 2 - Rest Area2**, about 200
 
 Select **Downtown Goats → Grazing Goat 1 → Quadruped Foot Placement** in Play Mode. Compare **Weight** at 0 and 1 on the same slope. Edit [GrazingGoat.prefab](../../Assets/_Game/Environment/Wildlife/Goats/GrazingGoat.prefab) to tune the defaults for existing and spawned goats. No NavMesh rebake is required.
 
-The NavMesh agent moves the animal. Ground Feeding Visual blends the imported clips. After animation, [QuadrupedFootPlacement](../../Assets/_Game/Scripts/Environment/QuadrupedFootPlacement.cs) samples the ground under each hoof, adjusts skeleton height within leg reach and uses the existing two-bone solver. A planted hoof holds its position within the plant radius. During swing, the clip supplies the lift. A missing ground hit fades that leg back to animation. Disabling the component restores the original pose.
+The NavMesh agent moves the animal. Ground Feeding Visual blends the imported clips. After animation, [QuadrupedFootPlacement](../../Assets/_Game/Scripts/Environment/QuadrupedFootPlacement.cs) samples the ground under each hoof, adjusts skeleton height within leg reach and uses the existing two-bone solver. A planted hoof holds its position within the plant radius. The walk and run clips supply hoof lift. During a trot, the solver lifts diagonal pairs. A missing ground hit fades that leg back to animation. Disabling the component restores the original pose.
 
 | Inspector setting | Default | Effect |
 | --- | --- | --- |
@@ -111,6 +112,20 @@ Tune **Quadruped Foot Placement** on the shared goat prefab. **Weight** controls
 | Sleep Angle | 64° | Additional downward neck rotation during sleep. |
 
 [GroundPosture](../../Assets/_Game/Environment/Wildlife/Movement/Ground/GroundPosture.cs) controls transition timing. Its quadruped implementation reuses the idle clip, leg solver and ground layers. The folded pose follows the ground normal under the body. Use an even resting patch away from ledges. Other rigs need compatible leg chains and a neck bone ending in `_Neck_01SHJnt` for the head movement. No new animation clips or NavMesh bake are required.
+
+### Phase 6.3 — Walk, trot and run
+
+In Play Mode, select **Downtown Goats → Herd Authoring**. Set **Activity** to **Sleep** to start the trip to Pier 2. Change **Travel Gait** while the herd moves. The goats keep their destinations. A gait change alone leaves resting or feeding animals in place. For a standalone animal, set **Ground Animal → Travel Gait**. Herd members follow the herd pace even with an activity override.
+
+| Travel Gait | Goat species speed | Stride on GrazingGoat | Motion |
+| --- | ---: | ---: | --- |
+| Walk | 1.2 m/s | 1.12 m | Imported walk cycle |
+| Trot | 2.6 m/s | 1.35 m | Walk cycle with alternating diagonal hoof pairs |
+| Run | 5.2 m/s | 2.25 m | Imported run cycle |
+
+Set **Walk Speed**, **Trot Speed** and **Run Speed** in increasing order on the **Goat** species asset. These are target speeds. Herd spacing, acceleration, turns and braking affect actual speed. The animation follows measured speed through each transition.
+
+On **GrazingGoat → Ground Feeding Visual**, stride is the distance traveled per full cycle. Increase it for fewer steps per meter. Set **Quadruped Foot Placement → Trot Lift** to adjust swing height (default 0.12 m). The diagonal trot needs active hoof placement and ground contact. A missing Run clip falls back to Walk. Keep root motion off. No NavMesh rebake is required.
 
 ### Phase 6.1.4 — Shared navigation
 
@@ -149,7 +164,9 @@ Keep the model in the main scene so its MonoBehaviour runs. Habitat markers belo
 
 | Setting | Default | Purpose |
 | --- | ---: | --- |
-| Ground Species → Walk Speed | 1.4 m/s | Maximum walking speed |
+| Ground Species → Walk Speed | 1.4 m/s | Target walking speed |
+| Trot Speed | 2.6 m/s | Target trotting speed |
+| Run Speed | 5.2 m/s | Target running speed |
 | Acceleration | 3 m/s² | Speed change |
 | Turn Speed | 180°/s | Angular speed |
 | Ground Animal → Allowed Activities | Feed, Rest | Applies to standalone animals and individual overrides |

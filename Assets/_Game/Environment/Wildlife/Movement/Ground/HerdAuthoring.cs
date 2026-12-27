@@ -1,4 +1,4 @@
-// AI: HerdAuthoring owns one group entity and reuses scene animals before creating additional members.
+// AI: HerdAuthoring sets the group gait, owns one group entity and reuses scene animals before creating additional members.
 using System.Collections.Generic;
 using Unity.Entities;
 using Unity.Mathematics;
@@ -14,6 +14,17 @@ namespace SaintAveline.Wildlife
         [SerializeField] private GroundAnimal _memberPrefab;
         [SerializeField, InspectorName("Allowed Activities")] private HabitatUse _activities = ActivityDecision.Ground;
         [SerializeField] private GroundActivity _activity;
+        [SerializeField] private GroundGait _travelGait;
+        public GroundGait TravelGait
+        {
+            get => _travelGait;
+            set
+            {
+                _travelGait = value;
+                _dirty = true;
+            }
+        }
+
         [SerializeField, Min(0), Tooltip("Zero keeps each member's own visit duration.")]
         private float _staySeconds;
         private readonly List<GroundAnimal> _members = new List<GroundAnimal>();

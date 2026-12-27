@@ -1,4 +1,4 @@
-// AI: GroundAnimal connects a model, posture and NavMeshAgent to one wildlife entity.
+// AI: GroundAnimal connects a model, travel gait, posture and NavMeshAgent to one wildlife entity.
 using Unity.Entities;
 using Unity.Transforms;
 using UnityEngine;
@@ -14,6 +14,11 @@ namespace SaintAveline.Wildlife
         private bool _overrideActivities;
         [SerializeField] private HabitatUse _activities = HabitatUse.Feed | HabitatUse.Rest;
         [SerializeField] private GroundActivity _activity;
+        [SerializeField, Tooltip("Standalone animals only. Herd members use the herd travel gait.")]
+        private GroundGait _travelGait;
+        private HerdAuthoring _herd;
+        internal GroundSpecies Species { get; private set; }
+        private GroundGait TravelGait => _herd ? _herd.TravelGait : _travelGait;
         private ActivityDecision Decision => new ActivityDecision(_activities & ActivityDecision.Ground, (HabitatUse)_activity);
         internal Entity MemberEntity => _entity;
         [SerializeField, Min(0.1f)] private float _staySeconds = 10;
@@ -40,6 +45,7 @@ namespace SaintAveline.Wildlife
             }
             if (_entity != Entity.Null && !rebind)
             {
+                _route.Speed = Species.Speed(TravelGait);
                 return;
             }
             Leave();
@@ -53,13 +59,18 @@ namespace SaintAveline.Wildlife
             }
 
             var agent = GetComponent<NavMeshAgent>();
+            _herd = herd;
+            Species = species;
             species.Configure(agent);
             var manager = _world.EntityManager;
             _entity = manager.CreateEntity(typeof(Animal), typeof(HabitatReservation), typeof(LocalTransform), typeof(GroupMember));
             _standalone = !herd;
             Entity owner = herd ? herd.Owner : _entity;
             int slot = herd ? transform.GetSiblingIndex() : 0;
-            _route = new NavMeshRoute(agent, _sampleDistance, slot);
+            _route = new NavMeshRoute(agent, _sampleDistance, slot)
+            {
+                Speed = species.Speed(TravelGait)
+            };
             if (!herd)
             {
                 manager.AddComponentData(owner, new AnimalGroup
@@ -100,6 +111,7 @@ namespace SaintAveline.Wildlife
             if (_refresh && _traveler != null && _standalone)
             {
                 _refresh = false;
+                _route.Speed = Species.Speed(TravelGait);
                 var manager = _world.EntityManager;
                 var group = manager.GetComponentData<AnimalGroup>(_entity);
                 group.Decision = Decision;

@@ -1,9 +1,14 @@
-// AI: GroundSpecies configures walking and turning for animals that use a NavMesh.
+// AI: GroundSpecies configures travel speeds and turning for animals that use a NavMesh.
 using UnityEngine;
 using UnityEngine.AI;
 
 namespace SaintAveline.Wildlife
 {
+    public enum GroundGait
+    {
+        Walk, Trot, Run
+    }
+
     [CreateAssetMenu(menuName = "Wildlife/Ground Species")]
     public class GroundSpecies : AnimalSpecies
     {
@@ -36,12 +41,25 @@ namespace SaintAveline.Wildlife
         }
 
         [SerializeField, Min(0.1f)] private float _walkSpeed = 1.4f;
+        [SerializeField, Min(0.1f)] private float _trotSpeed = 2.6f;
+        [SerializeField, Min(0.1f)] private float _runSpeed = 5.2f;
         [SerializeField, Min(0.1f)] private float _acceleration = 3;
         [SerializeField, Min(1)] private float _turnSpeed = 180;
 
         [SerializeField] private GroupSettings _groupSettings = GroupSettings.Default;
 
         public GroupSettings GroupSettings => _groupSettings;
+
+        internal float WalkSpeed => Mathf.Max(0.1f, _walkSpeed);
+        internal float TrotSpeed => Mathf.Max(WalkSpeed + 0.1f, _trotSpeed);
+        internal float RunSpeed => Mathf.Max(TrotSpeed + 0.1f, _runSpeed);
+
+        public float Speed(GroundGait gait) => gait switch
+        {
+            GroundGait.Run => RunSpeed,
+            GroundGait.Trot => TrotSpeed,
+            _ => WalkSpeed
+        };
 
         public virtual void Configure(NavMeshAgent agent)
         {
@@ -58,7 +76,7 @@ namespace SaintAveline.Wildlife
             {
                 agent.SetAreaCost((int)preference.Area, Mathf.Max(1, preference.Cost));
             }
-            agent.speed = _walkSpeed;
+            agent.speed = WalkSpeed;
             agent.acceleration = _acceleration;
             agent.angularSpeed = _turnSpeed;
             agent.autoBraking = true;

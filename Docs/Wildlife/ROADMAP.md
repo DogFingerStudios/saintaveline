@@ -1,4 +1,4 @@
-<!-- AI: Track wildlife phases, quadruped posture transitions and pending gameplay checks. -->
+<!-- AI: Track wildlife phases, quadruped gaits and posture transitions and pending gameplay checks. -->
 # Wildlife simulation roadmap
 
 ## Phase overview
@@ -29,8 +29,8 @@
 | ☑ | 6.2 | Map quadruped skeletons and use procedural IK for foot placement on uneven terrain |
 | ☑ | 6.2.1 | Blend between standing, kneeling and lying down across quadruped species |
 | ☑ | 6.2.2 | Fold the legs for rest and sleep, lower the head for sleep and stand up on waking |
-| ☐ | 6.3 | **Next** — Walking, trotting and running gaits with smooth transitions |
-| ☐ | 6.4 | Extend goat grazing with procedural movement and loose herding |
+| ☑ | 6.3 | Walking, trotting and running gaits with smooth transitions |
+| ☐ | 6.4 | **Next** — Extend goat grazing with procedural movement and loose herding |
 | ☐ | 6.5 | Integrate 8–12 goats at the fishing village beach. Test routes to dunes, rocky slopes, shade and fresh water. |
 | ☐ | 7 | Daily routines for wildlife |
 | ☐ | 7.1 | Shared species schedules and integration with the island clock |
@@ -176,7 +176,12 @@ The [shared goat prefab](../../Assets/_Game/Environment/Wildlife/Goats/GrazingGo
 - [x] On waking, raise the head and stand before the agent starts walking. Verify interruption and route timing in the simulated traveler test.
 - [ ] In Play Mode, verify Sleep → Rest → Sleep at Pier 2 and wake the herd with Feed. See [posture controls](README.md#phases-621-and-622--rest-sleep-and-wake).
 
-Phase 6.3 will control when each hoof lifts and lands during walking, trotting and running.
+### Phase 6.3 — Walk, trot and run
+
+- [x] Set travel gait for a herd or standalone animal. Keep the current route and habitat reservation during changes.
+- [x] Blend the existing walk and run clips by measured speed. Advance the stride cycle by distance traveled.
+- [x] Use the terrain solver for alternating diagonal hoof pairs during a trot. See [gait settings](README.md#phase-63--walk-trot-and-run).
+- [ ] In Play Mode, change pace on the Pier 2 route. Check corners, slopes, tile crossings, arrival and wake-up.
 
 ## Future animal support
 
