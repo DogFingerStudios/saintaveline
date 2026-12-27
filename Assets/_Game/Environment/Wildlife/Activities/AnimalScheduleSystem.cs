@@ -1,4 +1,4 @@
-// AI: AnimalScheduleSystem publishes current group commands before habitat selection and caches each minute's result.
+// AI: AnimalScheduleSystem provides travel timing and publishes group commands before habitat selection and caches each minute's result.
 using Unity.Entities;
 
 namespace SaintAveline.Wildlife
@@ -80,6 +80,7 @@ namespace SaintAveline.Wildlife
     public partial class AnimalScheduleSystem : SystemBase
     {
         public static IAnimalClock Clock { get; set; }
+        public static System.Func<int, float> SecondsUntil { get; set; }
 
         protected override void OnUpdate()
         {

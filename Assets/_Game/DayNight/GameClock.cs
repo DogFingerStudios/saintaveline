@@ -1,4 +1,4 @@
-// AI: GameClock exposes the island calendar and daylight times to wildlife and gameplay systems.
+// AI: GameClock calculates travel time and exposes the island calendar and daylight times to wildlife and gameplay systems.
 using System;
 
 namespace SaintAveline
@@ -55,6 +55,19 @@ namespace SaintAveline
             }
 
             MinuteOfDay = minute;
+        }
+
+        // AI: Split a schedule window at sunrise, sunset and midnight without advancing the clock.
+        public double Duration(double start, double end, double daySeconds, double nightSeconds)
+        {
+            int daylight = Sunset - Sunrise;
+            double DayMinutes(double minute)
+            {
+                return Math.Floor(minute / MinutesPerDay) * daylight +
+                    Math.Min(daylight, Math.Max(0, minute % MinutesPerDay - Sunrise));
+            }
+            double light = DayMinutes(end) - DayMinutes(start);
+            return light * daySeconds / daylight + (end - start - light) * nightSeconds / (MinutesPerDay - daylight);
         }
 
         // AI: Recalculate the rate at each crossed minute, including sunrise and sunset.

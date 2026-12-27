@@ -1,3 +1,4 @@
+// AI: AnimalVisualPool reuses population visuals and groups them under the scene wildlife root when present.
 using System.Collections.Generic;
 using Unity.Transforms;
 using UnityEngine;
@@ -31,6 +32,12 @@ namespace SaintAveline.Wildlife
                 _species = species;
                 _prefab = prefab;
                 _root = new GameObject($"{species.name} {groupName}");
+                var wildlife = GameObject.Find("/== WILDLIFE ==");
+                if (wildlife)
+                {
+                    _root.transform.SetParent(wildlife.transform, false);
+                }
+
                 _calls.Reset(settings.Seed);
             }
 

@@ -1,4 +1,4 @@
-// AI: BirdActivities queues requests. BirdIntent maps schedule and manual decisions to one bird routine per visit.
+// AI: BirdActivities queues requests. BirdIntent maps needs, schedules and manual decisions to one bird routine per visit.
 using System;
 using SaintAveline.Wildlife;
 using Unity.Entities;
@@ -10,7 +10,7 @@ namespace SaintAveline.Birds
     // AI: Keep serialized Inspector values stable. Only the authoring boundary knows the policy options.
     public enum BirdActivity
     {
-        Automatic = 0, FlightOnly = 1, Perch = 2, Hop = 3, Feed = 4, Preen = 5, Rest = 6, Sleep = 7, Scheduled = 8
+        Automatic = 0, FlightOnly = 1, Perch = 2, Hop = 3, Feed = 4, Preen = 5, Rest = 6, Sleep = 7, Scheduled = 8, Drink = 9, Bathe = 10
     }
 
     public static class BirdActivities
@@ -56,6 +56,8 @@ namespace SaintAveline.Birds
             {
                 BirdActivity.Perch => new BirdRoutine(HabitatUse.Perch, BirdPose.Idle),
                 BirdActivity.Hop => new BirdRoutine(HabitatUse.Hop, BirdPose.Idle, hops: true),
+                BirdActivity.Drink => new BirdRoutine(HabitatUse.Drink, BirdPose.Peck, 2),
+                BirdActivity.Bathe => new BirdRoutine(HabitatUse.Bathe, BirdPose.Preen, 3),
                 BirdActivity.Feed => new BirdRoutine(HabitatUse.Feed, BirdPose.Peck, 1.4f),
                 BirdActivity.Preen => new BirdRoutine(HabitatUse.Groom, BirdPose.Preen, 2.5f),
                 BirdActivity.Rest => new BirdRoutine(HabitatUse.Rest, BirdPose.Rest),
@@ -69,7 +71,20 @@ namespace SaintAveline.Birds
     {
         private HabitatUse _lastChoices;
         private bool _initialized;
+        public HabitatUse Need;
         public bool IndividualVisit;
+
+        public ActivityDecision Effective(in AnimalGroup group)
+        {
+            var policy = group.Decision;
+            if (State.HasRequest || IndividualVisit || (!policy.Automatic && !group.Plan.Enabled) ||
+                (Need & policy.Allowed) == 0)
+            {
+                return policy;
+            }
+            return new ActivityDecision(policy.Allowed, Need);
+        }
+
         public bool LandingBlocked;
         public ActivityState<BirdRoutine> State;
         private Random _random;
@@ -90,6 +105,8 @@ namespace SaintAveline.Birds
             {
                 HabitatUse.Perch => BirdActivity.Perch,
                 HabitatUse.Hop => BirdActivity.Hop,
+                HabitatUse.Drink => BirdActivity.Drink,
+                HabitatUse.Bathe => BirdActivity.Bathe,
                 HabitatUse.Feed => BirdActivity.Feed,
                 HabitatUse.Groom => BirdActivity.Preen,
                 HabitatUse.Rest => BirdActivity.Rest,
@@ -102,11 +119,11 @@ namespace SaintAveline.Birds
         {
             HabitatUse use = command is BirdActivity.Automatic or BirdActivity.FlightOnly or BirdActivity.Scheduled
                 ? HabitatUse.None : BirdRoutine.For(command).Use;
-            return new ActivityDecision(allowed & ActivityDecision.Birds, use, command == BirdActivity.FlightOnly,
-                ActivityDecision.Birds & ~HabitatUse.Sleep);
+            return new ActivityDecision(allowed & ActivityDecision.BirdOptions, use, command == BirdActivity.FlightOnly,
+                ActivityDecision.BirdOptions & ~HabitatUse.Sleep);
         }
 
-        public bool Ready(in ActivityDecision policy, float dt)
+        public bool Ready(in ActivityDecision policy, float dt, bool stagger = false)
         {
             if (State.HasRequest && (policy.Allowed & State.Pending.Use) == 0)
             {
@@ -114,7 +131,7 @@ namespace SaintAveline.Birds
             }
             if (_initialized && _lastChoices != policy.Choices)
             {
-                State.Wait(0);
+                State.Wait(!stagger || State.HasRequest ? 0 : _random.NextFloat(0, 3));
                 LandingBlocked = false;
             }
             _lastChoices = policy.Choices;

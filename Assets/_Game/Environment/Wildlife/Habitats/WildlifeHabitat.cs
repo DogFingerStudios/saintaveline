@@ -1,4 +1,4 @@
-// AI: Define habitat activities, territory membership, species permissions and reservation data.
+// AI: Define habitat activities including dry bathing, territory membership, species permissions and reservation data.
 using System;
 using Unity.Entities;
 using Unity.Mathematics;
@@ -15,7 +15,8 @@ namespace SaintAveline.Wildlife
         Groom = 8,
         Rest = 16,
         Sleep = 32,
-        Drink = 64
+        Drink = 64,
+        Bathe = 128
     }
 
     public struct WildlifeHabitat : IComponentData

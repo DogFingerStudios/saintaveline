@@ -1,4 +1,4 @@
-// AI: BirdGuideSystem combines shared social steering with the flight guide.
+// AI: BirdGuideSystem combines shared social steering with each active flock route.
 using SaintAveline.Wildlife;
 using Unity.Burst;
 using Unity.Collections;
@@ -26,7 +26,11 @@ namespace SaintAveline.Birds
                 return;
             }
 
-            var routes = new GuideJob { DeltaTime = dt }.Schedule(state.Dependency);
+            var routes = new GuideJob
+            {
+                DeltaTime = dt,
+                Spawners = SystemAPI.GetComponentLookup<BirdSpawner>(true)
+            }.Schedule(state.Dependency);
             state.Dependency = new ApplyGuideJob
             {
                 Spawners = SystemAPI.GetComponentLookup<BirdSpawner>(true),
@@ -39,9 +43,14 @@ namespace SaintAveline.Birds
         {
             public float DeltaTime;
 
-            private void Execute(ref FlockGuide guide, in BirdSpawner area, in HabitatReservation destination)
+            [ReadOnly] public ComponentLookup<BirdSpawner> Spawners;
+
+            private void Execute(ref FlockGuide guide, in FlockRoute route, in HabitatReservation destination)
             {
-                guide.Advance(area.At(destination), DeltaTime);
+                if (route.Count > 0)
+                {
+                    guide.Advance(route.Area(Spawners[route.Owner]).At(destination), DeltaTime);
+                }
             }
         }
 
@@ -58,7 +67,7 @@ namespace SaintAveline.Birds
                 GroupSteering group = member.Steering;
                 steering.Social = group.Social;
                 steering.Separation = group.Separation;
-                Guides[sample.Population].Guide(member, flight.Offset, settings, ref steering);
+                Guides[sample.Group].Guide(member, flight.Offset, settings, ref steering);
             }
         }
     }

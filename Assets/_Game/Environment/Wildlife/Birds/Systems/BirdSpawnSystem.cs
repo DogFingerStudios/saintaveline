@@ -1,4 +1,4 @@
-// AI: BirdSpawnSystem creates flight components and registers social birds with their group.
+// AI: BirdSpawnSystem initializes individual needs and flight components and registers social birds with their group.
 using SaintAveline.Wildlife;
 using Unity.Collections;
 using Unity.Entities;
@@ -44,6 +44,7 @@ namespace SaintAveline.Birds
                 }
                 manager.SetComponentData(birds[i], flight);
                 manager.SetComponentData(birds[i], LocalTransform.FromPositionRotation(settings.Center + flight.Offset, flight.Rotation));
+                manager.SetComponentData(birds[i], AnimalNeeds.Create(settings.Seed, i));
                 manager.SetComponentData(birds[i], BirdIntent.Create(settings, i));
                 manager.SetComponentData(birds[i], new BirdVisit { Spacing = settings.Flocking.PersonalSpace });
             }

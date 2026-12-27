@@ -1,4 +1,4 @@
-// AI: ActivityInspector shows schedule timing, permissions, grazing steps, live group counts, destinations and individual progress in the Unity Editor.
+// AI: ActivityInspector shows needs, decisions, grazing steps, live group counts, destinations and individual progress in the Unity Editor.
 #if UNITY_EDITOR
 using System.Collections.Generic;
 using Unity.Entities;
@@ -43,13 +43,14 @@ namespace SaintAveline.Wildlife
             return live;
         }
 
-        protected void Report(int slot, string activity, string destination, string individual)
+        protected void Report(int slot, string activity, string destination, string individual, in AnimalNeeds needs)
         {
             _counts.TryGetValue(activity, out int count);
             _counts[activity] = count + 1;
             _destinations.TryGetValue(destination, out int visitors);
             _destinations[destination] = visitors + 1;
-            _members.Add((slot, $"Member {slot + 1} — {activity}\nDestination — {destination}\nOverride — {individual}"));
+            _members.Add((slot, $"Member {slot + 1} — {activity}\nDestination — {destination}\nOverride — {individual}\nDecision — {needs.Reason}" +
+                $"\nHunger {needs.Hunger:P0}   Thirst {needs.Thirst:P0}   Fatigue {needs.Fatigue:P0}"));
         }
 
         protected abstract void ReadMembers(EntityManager manager, Entity owner);
@@ -160,7 +161,7 @@ namespace SaintAveline.Wildlife
                 traveler.Traveling ? "Traveling" :
                 claim.Open && claim.Site != Entity.Null ? "Standing up" : "Waiting — " + (traveler.WaitingReason ?? "Looking for a site");
             Report(manager.GetComponentData<Animal>(id).Slot, progress, Site(manager, claim.Site),
-                traveler.ActivityOverride?.ToString() ?? "None");
+                traveler.ActivityOverride?.ToString() ?? "None", manager.GetComponentData<AnimalNeeds>(id));
         }
     }
 

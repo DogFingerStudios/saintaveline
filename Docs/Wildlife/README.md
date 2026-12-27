@@ -1,4 +1,4 @@
-<!-- AI: Configure wildlife schedules, territories, activities, movement and animation. -->
+<!-- AI: Configure flock dispersal, wildlife needs, schedules, territories, activities, movement and animation. -->
 # Saint Aveline wildlife
 
 ## Where to find things
@@ -33,13 +33,13 @@ Select **Override Group Settings** to use the values stored on that controller. 
 
 Both groups use the same spatial grid and steering rules. **Cohesion** draws nearby members together. **Alignment** matches their direction. **Separation** protects personal space, including between different groups. **Neighbor Radius** limits the search. **Preferred Group Size** weakens cohesion in dense groups. **Solitary Chance** lets some members ignore alignment and cohesion while retaining separation and activity choices. **Clearance** and **Look Ahead** apply to flight probes only.
 
-Birds use a flight guide and reserve space for the entire flock. Ground animals use the shared steering result to bias site selection, adjust pace and make small lateral corrections on the NavMesh. They reserve one place each. A herd can spread across small feeding patches. Members can take different paths and arrive at different times.
+Each active flock uses its own flight guide and reserves space for its members. Ground animals use the shared steering result to bias site selection, adjust pace and make small lateral corrections on the NavMesh. They reserve one place each. A herd can spread across small feeding patches. Members can take different paths and arrive at different times.
 
 ### Activity commands and live status
 
 1. Select **Downtown Goats → Herd Authoring** or an active **Bird Spawner Authoring** in the open Birds SubScene.
 2. Check **Allowed Activities**. This sets permissions. **Activities** on a habitat still defines what the site supports.
-3. Select one **Activity**. An explicit command remains in effect until changed. Automatic selects one permitted action at a compatible site. Birds reserve Sleep for explicit requests. Scheduled follows the island clock.
+3. Select one **Activity**. An explicit command remains in effect until changed. Automatic selects one permitted action at a compatible site. Scheduled follows the island clock. Critical needs can interrupt Automatic and Scheduled.
 4. In Play Mode, check **Current Activity** and **Destinations**. Counts update about twice a second while the Inspector is open. Use **Inspect member** to see the member’s progress, destination and override. A visit counts only after arrival.
 5. Check a waiting reason before moving a site. Check territory, permissions, species, capacity and reachability. A bird may need clear landing space or a valid surface layer. Animals retry unavailable sites.
 
@@ -69,9 +69,59 @@ An individual request has priority within the group’s permissions. Clearing al
 3. Set **Group Variation** to shift the entire routine by a repeatable number of minutes based on the group seed. **Individual Variation** adds a stable offset per ground animal. The goat defaults are ±15 and ±5 minutes respectively. Set both to zero for exact tests. Birds currently share one flock clock.
 4. Set **Shelter Preference** from −1 to +1 to favor exposed or sheltered sites. Zero preserves normal site ranking. **Minimum Stay Seconds** raises the visit duration floor in simulation seconds. A command or schedule change can interrupt a visit. Habitat selection still enforces territory, species, capacity and activity permissions.
 5. Assign **Default Schedule** on a species or enable **Override Schedule** and assign **Schedule** on a herd or bird spawner. Configure assets before Play Mode. For birds, open the Birds SubScene and edit the spawner. Dedicated sparrow and crow routines are planned for Phase 7.4.
-6. Choose **Scheduled** on the group. Choose an explicit activity to take manual control, then select Scheduled to resume. **Automatic** keeps the existing unscheduled behavior. Individual ground activity overrides take priority within herd permissions. Clear the override to rejoin the herd routine.
+6. Choose **Scheduled** on the group. Choose an explicit activity to take manual control, then select Scheduled to resume. **Automatic** lets animals choose without a timetable. Individual ground activity overrides take priority within herd permissions. Clear the override to rejoin the herd routine.
 
 Entries repeat daily. The most recent permitted entry stays active until the next permitted entry, including across midnight. For identical times the last matching row wins. A missing clock, missing asset or empty permitted schedule leaves the group waiting. If the activity is permitted but no suitable site exists, check the destination status and habitat settings.
+
+## Phase 7.2 — Individual needs
+
+**Try it with Fishing Village Goats.** Before Play Mode, open the Goat species asset and expand **Needs**. For a quick test, set **Thirst Per Minute** to 1. Enter Play Mode, choose **Scheduled** and select **Inspect member**. During a feeding window, watch for **Decision — Thirst**. The goat should travel to the well, drink and resume the current routine. Restore the original rate after testing. Both goat herds share this asset.
+
+| Species setting | Default | Effect |
+| --- | ---: | --- |
+| Hunger / Thirst / Fatigue Per Minute | 0.09 / 0.12 / 0.07 | Fraction added per minute of simulation at rest. A value of 0.12 adds 12 percentage points. |
+| Exertion | 1 | At full effort, double the gain. Gliding costs less than flapping. |
+| Critical | 0.80 | Start addressing the highest permitted need when it reaches 80%. |
+| Satisfied | 0.25 | Continue until the selected need drops to 25%. Keep this below Critical. |
+| Recovery Seconds | 15 | Time to remove a full deficit while feeding, drinking or resting. Sleep removes fatigue twice as fast. |
+
+Each animal starts with repeatable values between 10% and 45% and a rate variation of up to 15%. Needs use elapsed gameplay time. Jumping or pausing the island clock changes schedule timing without advancing or freezing metabolism. Travel provides no recovery.
+
+**Decision order** runs from an individual command to a group command, then a critical need, then the current schedule or Automatic. Permissions always apply. A disabled action cannot redirect an animal. Fatigue favors Rest unless the routine calls for Sleep or only Sleep is permitted. A missing schedule or clock leaves Scheduled waiting. The Inspector shows the decision separately from the actual activity.
+
+**Ground animals** reserve their own destinations. **Birds in the same active group** share one destination when **Use Habitats** is enabled. The largest number of urgent requests with a suitable site sets the next priority. The flock keeps serving that need while requests remain. Each bird chooses its own permitted activity at the site. Birds with no compatible spot wait and retry. Manual requests take precedence.
+
+**Scheduled flight** uses the distance between habitat centers, minimum flight speed, visit duration and island clock rate to estimate departure. Birds finish visits before changing sites. At a site reserved only for the next activity they wait in flight until the window opens. A policy change staggers landing attempts by up to three seconds. Obstacles and landing space can delay arrival.
+
+**Optional bird activities** require Drink or Bathe in **Allowed Activities** and, for managed flocks, on a suitable habitat with room for the flock. Use a solid bank or dry patch. Water remains excluded from landing checks. Existing Pier 2 permissions and sites are unchanged.
+
+## Phase 7.3 — Split and regroup
+
+**Try it with blue jays.** Open **Game → == WILDLIFE == → Birds** and open the SubScene for editing. Select **Pier 2 Bluejays → Bird Spawner Authoring**. Enter Play Mode, set **Activity** to **Automatic** and use the Game Time Controller to select noon. **Flock groups** should show five groups. **Destinations** lists counts by group and site. **Inspect member** shows the selected bird's group, destination and needs.
+
+| Spawner | Birds | Group Size | Daytime groups | Enabled in the scene |
+| --- | ---: | ---: | ---: | --- |
+| Pier 2 Bluejays | 200 | 40 | 5 | Yes |
+| Pier 2 Sparrows | 300 | 50 | 6 | No |
+| Pier 2 Crows | 1,000 | 100 | 10 | No |
+
+All three start on **Feed**. A fixed group command keeps the population together. **Automatic** and **Scheduled** allow dispersal. Scheduled requires a valid routine. Scheduled Sleep brings the groups together immediately after active visits finish. An individual request affects only its current group.
+
+### Configure Dispersal
+
+Edit **Dispersal** on the spawner before Play Mode. Use **Flocking** on the species and enable **Use Habitats**. Independent birds, local flight and ground herds retain their existing behavior.
+
+| Setting | Pier 2 value | Effect |
+| --- | ---: | --- |
+| Group Size | See above | Maximum birds per group. Zero or a value at least as large as Count disables splitting. Groups differ by at most one bird. |
+| Minutes After Sunrise | 60 | Begin splitting at 07:00 when sunrise is 06:00. |
+| Minutes Before Sunset | 90 | Begin gathering at 16:30 when sunset is 18:00. |
+
+The island clock controls transitions. If the offsets leave no daytime window, birds stay together. A time jump selects the current phase. During a change of membership, new landings pause until existing visits and takeoffs finish. The Inspector shows **finishing visits** during this delay.
+
+**Daytime.** Each group has its own guide, habitat reservation and need votes. Groups prefer vacant compatible sites. Multiple groups can share a destination when there are fewer suitable sites than groups. The schedule, home roost and visual pool belong to the population. Each bird keeps its entity, slot, position and needs.
+
+**Evening.** Birds return to one guide and fly toward a shared Perch or Rest site, preferring a site other than home. They circle above the site until sunset. Individual commands and critical needs can interrupt gathering. If no staging site can fit the population, the normal habitat search continues. At sunset the current routine resumes. To send birds to the home roost, schedule **Sleep** or issue it manually. Automatic does not schedule bedtime.
 
 ## Ground travel
 
@@ -86,7 +136,7 @@ In **Game**, select **Fishing Village Goats** and press **F**. The eight goats s
 | Sleep | Shared sleeping ground south of the feeding patches | 8 |
 | Drink | Eight access points around the village well | 8 |
 
-**Drink** uses the existing head-down feeding clip without grazing steps. The well represents fresh water. Thirst and water consumption remain future work. **Automatic** selects from permitted activities. It does not follow a timetable.
+**Drink** uses the existing head-down feeding clip without grazing steps. The well represents fresh water. Drinking reduces thirst. The well has no depletion model. **Automatic** selects from permitted activities. It does not follow a timetable.
 
 **Territory** must match on **Herd Authoring** and **Wildlife Habitat Authoring**. Downtown and existing sites use 0. Fishing Village uses 1. A full village site makes the goat wait or find another matching site. Territory limits destination selection, not movement along a path.
 
@@ -274,7 +324,7 @@ Each spawner controls one population. A shared [species asset](../../Assets/_Gam
 | Pier 2 Sparrows | [Sparrow](../../Assets/_Game/Environment/Wildlife/Birds/Species/Sparrow.asset) | 300 | 50 m | 3–55 m | 3–6 m/s |
 | Pier 2 Crows | [Crow](../../Assets/_Game/Environment/Wildlife/Birds/Species/Crow.asset) | 1,000 | 32 m | 10–22 m | 5–9 m/s |
 
-The saved scene has **Pier 2 Bluejays** active with 200 birds. Sparrows and crows are disabled. Reduce the crow count before testing habitats. The current 1,000 exceeds every site’s capacity.
+The saved scene has **Pier 2 Bluejays** active with 200 birds. Sparrows and crows are disabled. For a smaller test, reduce Count and set Dispersal → Group Size below Count.
 
 ## Spawner settings
 
@@ -300,16 +350,16 @@ The saved scene has **Pier 2 Bluejays** active with 200 birds. Sparrows and crow
 
 | Pier 2 site | Radius | Capacity | Activities | Species |
 | --- | ---: | ---: | --- | --- |
-| East Roost | 45 m | 340 | Perch, Groom, Rest, Sleep | Sparrow, Crow |
+| East Roost | 45 m | 1,300 | Perch, Groom, Rest, Sleep | Sparrow, Crow |
 | South Roost | 36 m | 540 | Perch, Groom, Rest, Sleep | Sparrow, Crow, BlueJay |
-| Feeding Ground | 32 m | 540 | Feed, Hop | Sparrow, Crow, BlueJay |
-| Rest Area and Rest Area2 | 32 m each | 540 each | Perch, Groom, Rest | All |
+| Feeding Ground | 32 m | 1,500 | Feed, Hop | Sparrow, Crow, BlueJay |
+| Rest Area | 32 m | 1,500 | Perch, Groom, Rest | All |
 
-**Saved scene.** All three populations use Feed. For Sleep, sparrows and crows prefer East Roost. Blue jays prefer South Roost. Sleep still ends after **Stay Seconds**. Daily schedules come in Phase 7.
+**Saved scene.** All three populations use Feed. For Sleep, sparrows and crows prefer East Roost. Blue jays prefer South Roost. Sleep still ends after **Stay Seconds**. Scheduled visits also respect the configured minimum stay.
 
 **To see travel**, enable the crow spawner, set Count to 20, Activity to Automatic, **Habitat Seconds** to 10 and **Flight Seconds** to (2, 4). They can feed or hop at Feeding Ground, then move to a site with other activities. Active visits finish before departure. Fixed activities keep a successful site. If no bird can land during the visit window, the flock tries another compatible site.
 
-Capacity counts the entire population, including birds in flight. A flock of 300 needs 300 free places at one site. If no site qualifies, the flock flies near its spawner and retries twice per second. Check species, capacity, activities and the component checkbox first. If birds reach a site but stay airborne, check **Surfaces**, **Minimum Height** and clearance for approach and departure.
+Capacity includes birds in flight. Six groups of 50 reserve 50 places each. After reunion, 300 birds require 300 free places at one site. Landing space and reservation capacity are separate limits. If no site qualifies, the flock flies near its spawner and retries twice per second. Check species, capacity, activities and the component checkbox first. If birds reach a site but stay airborne, check **Surfaces**, **Minimum Height** and clearance for approach and departure.
 
 ## Landing and ground activities
 
@@ -327,10 +377,12 @@ Select **Pier 2 Sparrows** or **Pier 2 Crows** in the Birds SubScene. Use **Acti
 
 | Activity | What to look for |
 | --- | --- |
-| Automatic | Each bird selects an allowed daytime activity from Perch, Hop, Feed, Preen and Rest. |
+| Automatic | Each bird selects an allowed daytime activity from Perch, Hop, Feed, Preen, Rest and any enabled Drink or Bathe options. |
 | Perch | Watch the surroundings from a fixed spot. |
 | Hop | Turn and hop between two checked footholds. A narrow perch may be unsuitable. |
 | Feed | Peck, pause and look up. This animation does not consume food resources. |
+| Drink | Use the peck pose at a solid drinking spot. |
+| Bathe | Use the preen pose for a dust bath. |
 | Preen | Alternate grooming and idle movements. |
 | Rest | Remain still with slower idle movements. |
 | Sleep | Hold a preening pose and stop calling. Select Sleep explicitly. The bird wakes after Stay Seconds. |
@@ -339,7 +391,7 @@ The system checks up to eight landing candidates per frame across all flocks. It
 
 During a visit, ECS disables flight steering for that bird. It keeps its entity, population, visual and flock membership. After takeoff it resumes the original movement mode within the flight volume. The altitude limits apply to normal flight. Birds can descend below them when landing.
 
-For one bird, call `BirdActivities.Request(entityManager, birdEntity, BirdActivity.Feed)` on the main thread with a live bird entity. Use Perch, Hop, Feed, Preen, Rest or Sleep. Request only a permitted action. A disallowed request throws an argument exception. The latest pending request takes priority over the spawner default, including Flight Only. It waits for an active visit to finish and requires a suitable surface. With habitats enabled, a request can redirect the whole flock. Only the requesting bird receives the action. An unavailable request stays pending while the other birds continue their routine.
+For one bird, call `BirdActivities.Request(entityManager, birdEntity, BirdActivity.Feed)` on the main thread with a live bird entity. Use Perch, Hop, Feed, Drink, Bathe, Preen, Rest or Sleep. Request only a permitted action. A disallowed request throws an argument exception. The latest pending request takes priority over the spawner default, including Flight Only. It waits for an active visit to finish and requires a suitable surface. With habitats enabled, a request can redirect the bird’s current group. Only the requesting bird receives the action. An unavailable request stays pending while the other birds continue their routine.
 
 ## Species settings
 
@@ -396,7 +448,7 @@ For gentler turns, increase Radius before lowering Turn Rate. To avoid extra tur
 
 ### Flocking and obstacle avoidance
 
-Expand **Flocking** on the species asset. **Clearance** and **Look Ahead** control obstacle avoidance in both modes. The remaining settings apply only in Flocking mode. Independent birds are excluded from the neighbor grid and can cross other birds. Birds use nearby positions and velocities from the start of the simulation step. A 3D spatial grid limits searches to nearby cells. Each spawner forms a separate flock, even if two spawners use the same species.
+Expand **Flocking** on the species asset. **Clearance** and **Look Ahead** control obstacle avoidance in both modes. The remaining settings apply only in Flocking mode. Independent birds are excluded from the neighbor grid and can cross other birds. Birds use nearby positions and velocities from the start of the simulation step. A 3D spatial grid limits searches to nearby cells. Each population and each temporary group has its own alignment and cohesion. Separation still applies between groups.
 
 | Control | Sparrow | Crow | Effect |
 | --- | ---: | ---: | --- |
@@ -413,7 +465,7 @@ Expand **Flocking** on the species asset. **Clearance** and **Look Ahead** contr
 
 ### How a flock turns
 
-In Flocking mode, a spawner with at least two birds uses one invisible guide unless all birds are set to fly solo. It uses the same flight rules as a bird with a smaller travel area and a moderate speed. Birds near the front respond first. Those behind turn later and adjust their speed to catch up. Each bird has a loose position within the group and still steers around neighbors and obstacles. Solitary birds choose their own route.
+In Flocking mode, each active group with at least two birds uses one invisible guide unless all birds are set to fly solo. It uses the same flight rules as a bird with a smaller travel area and a moderate speed. Birds near the front respond first. Those behind turn later and adjust their speed to catch up. Each bird has a loose position within the group and still steers around neighbors and obstacles. Solitary birds choose their own route.
 
 For separate groups that cross paths, use two spawners with different seeds. For a loose flock, lower Cohesion or increase Solitary Chance. Setting both Alignment and Cohesion to zero removes the shared route influence while keeping collision avoidance available.
 

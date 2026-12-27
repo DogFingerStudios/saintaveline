@@ -1,4 +1,4 @@
-// AI: GroundAnimal connects a schedule, model, grazing cycle, posture and NavMeshAgent to one wildlife entity.
+// AI: GroundAnimal connects individual needs, a schedule, model, grazing cycle, posture and NavMeshAgent to one wildlife entity.
 using Unity.Entities;
 using Unity.Transforms;
 using UnityEngine;
@@ -85,6 +85,7 @@ namespace SaintAveline.Wildlife
                 {
                     Population = new AnimalPopulation { Count = 1, Center = transform.position, Seed = 1 },
                     Species = species,
+                    Needs = species.Needs,
                     Decision = Decision,
                     Plan = Plan,
                     Settings = species.GroupSettings
@@ -94,6 +95,7 @@ namespace SaintAveline.Wildlife
             var random = Unity.Mathematics.Random.CreateFromIndex(group.Population.Seed + (uint)slot);
             var member = group.Member(owner, _entity, transform.position, random.NextFloat());
             member.Sample.Solitary |= !herd;
+            manager.AddComponentData(_entity, AnimalNeeds.Create(group.Population.Seed, slot));
             manager.SetComponentData(_entity, member);
             manager.SetComponentData(_entity, new Animal { Population = owner, Slot = slot });
             manager.SetComponentData(_entity, LocalTransform.FromPositionRotation(transform.position, transform.rotation));

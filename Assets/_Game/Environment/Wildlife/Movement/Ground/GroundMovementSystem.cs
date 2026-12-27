@@ -1,4 +1,4 @@
-// AI: GroundMovementSystem updates individual travelers. GroundTraveler coordinates scheduled visits, grazing and movement states with ECS claims.
+// AI: GroundMovementSystem updates individual travelers. GroundTraveler coordinates individual needs, scheduled visits, grazing and movement states with ECS claims.
 using Unity.Entities;
 using Unity.Mathematics;
 using Unity.Transforms;
@@ -26,6 +26,15 @@ namespace SaintAveline.Wildlife
         private bool NeedsToStand => HasPosture && !_posture.Standing;
         public HabitatUse? ActivityOverride { get; set; }
         private HabitatUse _uses;
+        private HabitatUse _need;
+
+        internal void EvaluateNeeds(ref AnimalNeeds needs, in AnimalGroup group, in GroupMember member, float dt)
+        {
+            var activity = Traveling || (HasPosture && !_posture.Settled) ? HabitatUse.None : CurrentActivity;
+            needs.Advance(group.Needs, activity, math.length(member.Sample.Velocity.xz) / 5, dt);
+            needs.Decide(group, ActivityOverride.HasValue);
+            _need = needs.Request;
+        }
         private Entity _previous;
         private HabitatUse _previousUses;
         private ActivityState<HabitatUse> _visit;
@@ -100,9 +109,10 @@ namespace SaintAveline.Wildlife
         {
             pose.Position = _route.Position;
             pose.Rotation = _route.Rotation;
-            var search = group.Search(pose.Position, 1, ActivityOverride);
+            HabitatUse? request = _need == HabitatUse.None ? ActivityOverride : _need;
+            var search = group.Search(pose.Position, 1, request);
             float duration = group.StaySeconds > 0 ? group.StaySeconds : _staySeconds;
-            if (group.Plan.Enabled && !ActivityOverride.HasValue)
+            if (group.Plan.Enabled && !request.HasValue)
             {
                 var window = _memberClock.Read(group, _slot);
                 search.Uses = window.Current;
@@ -152,7 +162,7 @@ namespace SaintAveline.Wildlife
             {
                 if (claim.Area.Contains(pose.Position))
                 {
-                    if (!Activity.Finished(ref _visit, _posture, dt))
+                    if (_need != HabitatUse.None || !Activity.Finished(ref _visit, _posture, dt))
                     {
                         Activity.DuringVisit(this, claim.Area, member.Steering, dt);
                         return;
@@ -210,10 +220,11 @@ namespace SaintAveline.Wildlife
                 return;
             }
             var groups = SystemAPI.GetComponentLookup<AnimalGroup>(true);
-            foreach (var (traveler, member, claim, pose) in SystemAPI.Query<GroundTraveler, RefRO<GroupMember>,
-                RefRW<HabitatReservation>, RefRW<LocalTransform>>())
+            foreach (var (traveler, member, claim, pose, needs) in SystemAPI.Query<GroundTraveler, RefRO<GroupMember>,
+                RefRW<HabitatReservation>, RefRW<LocalTransform>, RefRW<AnimalNeeds>>())
             {
                 var group = groups[member.ValueRO.Sample.Population];
+                traveler.EvaluateNeeds(ref needs.ValueRW, group, member.ValueRO, dt);
                 traveler.Tick(_registry, group, member.ValueRO, ref claim.ValueRW, ref pose.ValueRW, dt);
             }
         }

@@ -1,3 +1,4 @@
+// AI: GroupNeighborhood aligns temporary peers while keeping separation across the entire population.
 using Unity.Collections;
 using Unity.Entities;
 using Unity.Mathematics;
@@ -9,6 +10,8 @@ namespace SaintAveline.Wildlife
     {
         public Entity Id;
         public Entity Population;
+        public Entity TemporaryGroup;
+        public Entity Group => TemporaryGroup == Entity.Null ? Population : TemporaryGroup;
         public UnityObjectRef<AnimalSpecies> Species;
         public float3 Position;
         public float3 Velocity;
@@ -90,7 +93,7 @@ namespace SaintAveline.Wildlife
                 _otherSpecies += math.normalizesafe(delta) * (1 - distance / settings.NeighborRadius);
                 _others++;
             }
-            else if (self.Population == other.Population && !self.Solitary && !other.Solitary)
+            else if (self.Group == other.Group && !self.Solitary && !other.Solitary)
             {
                 _alignment += math.normalizesafe(other.Velocity);
                 _cohesion += delta;

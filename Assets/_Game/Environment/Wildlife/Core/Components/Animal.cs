@@ -1,3 +1,4 @@
+// AI: Animal keeps permanent ownership and a visual slot while its active group can change.
 using Unity.Entities;
 using Unity.Mathematics;
 
@@ -8,6 +9,8 @@ namespace SaintAveline.Wildlife
     {
         public Entity Population;
         public int Slot;
+        public Entity TemporaryGroup;
+        public Entity Group => TemporaryGroup == Entity.Null ? Population : TemporaryGroup;
     }
 
     public struct AnimalPopulation

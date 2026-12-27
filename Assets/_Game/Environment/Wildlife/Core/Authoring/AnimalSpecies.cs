@@ -1,10 +1,13 @@
-// AI: AnimalSpecies supplies a default schedule, animation speed and call settings.
+// AI: AnimalSpecies supplies needs, a default schedule, animation speed and call settings.
 using UnityEngine;
 
 namespace SaintAveline.Wildlife
 {
     public abstract class AnimalSpecies : ScriptableObject
     {
+        [SerializeField] private NeedSettings _needs = NeedSettings.Default;
+        public NeedSettings Needs => _needs;
+
         [SerializeField] private AnimalSchedule _defaultSchedule;
         public AnimalSchedule DefaultSchedule => _defaultSchedule;
 

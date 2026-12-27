@@ -1,4 +1,4 @@
-// AI: AnimalGroup supplies schedule, territory, membership, steering and destination rules for all movement types.
+// AI: AnimalGroup supplies need settings, schedule, territory, membership, steering and destination rules for all movement types.
 using Unity.Entities;
 using Unity.Mathematics;
 
@@ -11,6 +11,7 @@ namespace SaintAveline.Wildlife
         public GroupSettings Settings;
         public ActivityDecision Decision;
         public SchedulePlan Plan;
+        public NeedSettings Needs;
         public HabitatUse Uses => Decision.Choices;
         public int Territory;
         public Entity Home;

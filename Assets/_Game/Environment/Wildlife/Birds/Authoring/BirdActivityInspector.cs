@@ -1,5 +1,6 @@
-// AI: BirdActivityInspector edits scheduled and manual flock commands outside play and live ECS commands during play.
+// AI: BirdActivityInspector reports active routes, individual needs and edits scheduled and manual flock commands outside play and live ECS commands during play.
 #if UNITY_EDITOR
+using System.Collections.Generic;
 using SaintAveline.Wildlife;
 using Unity.Collections;
 using Unity.Entities;
@@ -13,6 +14,7 @@ namespace SaintAveline.Birds
     public sealed class BirdActivityInspector : ActivityInspector
     {
         private Entity _owner;
+        private readonly Dictionary<Entity, (HabitatReservation Claim, string Site, string Reason)> _routes = new();
 
         public override void OnInspectorGUI()
         {
@@ -64,6 +66,13 @@ namespace SaintAveline.Birds
             serializedObject.ApplyModifiedProperties();
             if (active)
             {
+                if (manager.HasComponent<FlockDispersal>(_owner))
+                {
+                    var route = manager.GetComponentData<FlockRoute>(_owner);
+                    var phase = manager.GetComponentData<FlockDispersal>(_owner).Phase;
+                    int count = route.Dispersed ? manager.GetBuffer<FlockPart>(_owner, true).Length : 1;
+                    EditorGUILayout.LabelField("Flock groups", $"{count} — {phase}" + (route.Draining ? " (finishing visits)" : ""));
+                }
                 Status(manager, _owner);
             }
         }
@@ -94,15 +103,8 @@ namespace SaintAveline.Birds
         protected override void ReadMembers(EntityManager manager, Entity owner)
         {
             var group = manager.GetComponentData<AnimalGroup>(owner);
-            var claim = manager.GetComponentData<HabitatReservation>(owner);
             var area = manager.GetComponentData<BirdSpawner>(owner);
-            string site = claim.Managed ? Site(manager, claim.Site) : "Local flight area";
-            string reason = group.Uses == HabitatUse.None ? "No permitted activity" : null;
-            if (claim.Managed && claim.Site == Entity.Null && reason == null)
-            {
-                var registry = manager.World.GetExistingSystemManaged<HabitatRegistrySystem>();
-                reason = registry?.Explain(group.Search(area.Center, area.Count)) ?? "Loading habitats";
-            }
+            _routes.Clear();
             using var query = manager.CreateEntityQuery(typeof(Animal), typeof(BirdIntent), typeof(LocalTransform));
             using var birds = query.ToEntityArray(Allocator.Temp);
             foreach (var id in birds)
@@ -112,6 +114,21 @@ namespace SaintAveline.Birds
                 {
                     continue;
                 }
+                if (!_routes.TryGetValue(bird.Group, out var destination))
+                {
+                    var route = manager.GetComponentData<FlockRoute>(bird.Group);
+                    var reservation = manager.GetComponentData<HabitatReservation>(bird.Group);
+                    string label = reservation.Managed ? Site(manager, reservation.Site) : "Local flight area";
+                    string waiting = group.Uses == HabitatUse.None ? "No permitted activity" : null;
+                    if (reservation.Managed && reservation.Site == Entity.Null && waiting == null)
+                    {
+                        var registry = manager.World.GetExistingSystemManaged<HabitatRegistrySystem>();
+                        waiting = registry?.Explain(group.Search(area.Center, route.Count)) ?? "Loading habitats";
+                    }
+                    destination = (reservation, route.Dispersed ? $"Group {route.Index + 1} — {label}" : label, waiting);
+                    _routes.Add(bird.Group, destination);
+                }
+                var (claim, site, reason) = destination;
                 var intent = manager.GetComponentData<BirdIntent>(id);
                 string individual = intent.State.HasRequest ? intent.State.Pending.Use.ToString() :
                     intent.IndividualVisit ? intent.State.Current.Use.ToString() : "None";
@@ -153,7 +170,7 @@ namespace SaintAveline.Birds
                 {
                     progress = area.Visits.Surfaces.value == 0 ? "Waiting — no landing layers" : "Flying near site";
                 }
-                Report(bird.Slot, progress, site, individual);
+                Report(bird.Slot, progress, site, individual, manager.GetComponentData<AnimalNeeds>(id));
             }
         }
     }

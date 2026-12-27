@@ -1,4 +1,4 @@
-// AI: BirdSpawnerAuthoring bakes a schedule, wildlife group and its flight and visit settings.
+// AI: BirdSpawnerAuthoring bakes dispersal routes, a schedule, wildlife group and its flight and visit settings.
 using SaintAveline.Wildlife;
 using Unity.Entities;
 using Unity.Mathematics;
@@ -19,6 +19,11 @@ namespace SaintAveline.Birds
         [SerializeField] private BirdVisitSettings _visits = BirdVisitSettings.Default;
 
         [SerializeField] private bool _useHabitats;
+        [SerializeField] private DailyDispersal _dispersal = new DailyDispersal
+        {
+            MinutesAfterSunrise = 60,
+            MinutesBeforeSunset = 90
+        };
         [SerializeField] private WildlifeHabitatAuthoring _homeRoost;
         [SerializeField, Min(1), Tooltip("Minimum time at a site before an automatic population searches again.")]
         private float _habitatSeconds = 90;
@@ -62,6 +67,23 @@ namespace SaintAveline.Birds
                 if (flocking)
                 {
                     AddComponent<FlockGuide>(owner);
+                }
+                AddComponent(owner, new FlockRoute { Owner = owner, Count = group.Population.Count });
+                int parts = authoring._dispersal.GroupCount(group.Population.Count);
+                if (flocking && authoring._useHabitats && parts > 1)
+                {
+                    AddComponent(owner, new FlockDispersal { Settings = authoring._dispersal });
+                    var routes = AddBuffer<FlockPart>(owner);
+                    routes.Add(new FlockPart { Route = owner });
+                    for (int i = 1; i < parts; i++)
+                    {
+                        Entity route = CreateAdditionalEntity(TransformUsageFlags.None);
+                        routes.Add(new FlockPart { Route = route });
+                        AddComponent(route, new FlockRoute { Owner = owner, Index = i });
+                        AddComponent<FlockGuide>(route);
+                        AddComponent<BirdHabitatPlan>(route);
+                        AddComponent(route, new HabitatReservation { Managed = true });
+                    }
                 }
                 AddComponent(owner, new BirdSpawner
                 {

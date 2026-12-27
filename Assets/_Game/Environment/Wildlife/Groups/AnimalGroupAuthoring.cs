@@ -1,4 +1,4 @@
-// AI: AnimalGroupAuthoring resolves schedules and population settings for baked flocks and scene herds.
+// AI: AnimalGroupAuthoring resolves species needs, schedules and population settings for baked flocks and scene herds.
 using Unity.Entities;
 using Unity.Mathematics;
 using UnityEngine;
@@ -35,6 +35,7 @@ namespace SaintAveline.Wildlife
                 },
                 Species = _species,
                 Settings = _overrideGroupSettings ? _groupSettings : SpeciesSettings,
+                Needs = _species.Needs,
                 Decision = Decision,
                 Plan = new SchedulePlan
                 {

@@ -1,3 +1,4 @@
+// AI: BirdMovementSystem advances each bird toward its active group destination.
 using SaintAveline.Wildlife;
 using Unity.Burst;
 using Unity.Collections;
@@ -41,7 +42,7 @@ namespace SaintAveline.Birds
 
             private void Execute(in Animal bird, ref LocalTransform transform, ref BirdVelocity flight, ref BirdSteering steering)
             {
-                BirdSpawner area = Spawners[bird.Population].At(Destinations[bird.Population]);
+                BirdSpawner area = Spawners[bird.Population].At(Destinations[bird.Group]);
                 flight.Advance(area, DeltaTime, steering);
                 steering = default;
                 transform = LocalTransform.FromPositionRotation(area.Center + flight.Offset, flight.Rotation);

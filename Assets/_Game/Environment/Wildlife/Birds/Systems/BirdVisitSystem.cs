@@ -1,4 +1,4 @@
-// AI: BirdVisitSystem applies scheduled visit durations, advances activities and restores group steering after takeoff.
+// AI: BirdVisitSystem applies visit priorities and durations, advances activities and restores the current group route after takeoff.
 using SaintAveline.Wildlife;
 using Unity.Entities;
 using Unity.Transforms;
@@ -24,7 +24,7 @@ namespace SaintAveline.Birds
             {
                 if (visit.ValueRW.Depart(dt, ref pose.ValueRW))
                 {
-                    BirdSpawner area = areas[bird.ValueRO.Population].At(destinations[bird.ValueRO.Population]);
+                    BirdSpawner area = areas[bird.ValueRO.Population].At(destinations[bird.ValueRO.Group]);
                     visit.ValueRW.Pose = BirdPose.Fly;
                     flight.ValueRW.Resume(area, pose.ValueRO.Position, pose.ValueRO.Rotation);
                     intent.ValueRW.Complete(area.Visits);
@@ -43,7 +43,7 @@ namespace SaintAveline.Birds
                 RefRW<LocalTransform>, RefRW<BirdIntent>>().WithAll<BirdHopping>().WithEntityAccess())
             {
                 bool finished = intent.ValueRW.State.Advance(dt) ||
-                    intent.ValueRO.ShouldLeave(groups[bird.ValueRO.Population].Decision);
+                    intent.ValueRO.ShouldLeave(intent.ValueRO.Effective(groups[bird.ValueRO.Population]));
                 visit.ValueRW.Hop(intent.ValueRO.State.Elapsed, ref pose.ValueRW);
                 if (finished && visit.ValueRO.Pose != BirdPose.Hop)
                 {
@@ -55,8 +55,9 @@ namespace SaintAveline.Birds
             foreach (var (bird, visit, pose, intent, entity) in SystemAPI.Query<RefRO<Animal>, RefRW<BirdVisit>,
                 RefRO<LocalTransform>, RefRW<BirdIntent>>().WithAll<BirdPerched>().WithEntityAccess())
             {
-                bool finished = intent.ValueRW.State.Advance(dt) ||
-                    intent.ValueRO.ShouldLeave(groups[bird.ValueRO.Population].Decision);
+                bool expired = intent.ValueRW.State.Advance(dt);
+                bool finished = (expired && intent.ValueRO.Need != intent.ValueRO.State.Current.Use) ||
+                    intent.ValueRO.ShouldLeave(intent.ValueRO.Effective(groups[bird.ValueRO.Population]));
                 visit.ValueRW.Pose = intent.ValueRO.State.Current.PoseAt(intent.ValueRO.State.Elapsed);
                 if (finished)
                 {
@@ -71,7 +72,8 @@ namespace SaintAveline.Birds
                 if (visit.ValueRW.Approach(dt, ref pose.ValueRW))
                 {
                     Entity owner = bird.ValueRO.Population;
-                    float minimum = intent.ValueRO.IndividualVisit ? 0 : groups[owner].Plan.Window.MinimumStaySeconds;
+                    float minimum = intent.ValueRO.IndividualVisit || intent.ValueRO.Need != HabitatUse.None
+                        ? 0 : groups[owner].Plan.Window.MinimumStaySeconds;
                     intent.ValueRW.Arrive(areas[owner].Visits, minimum);
                     visit.ValueRW.Pose = intent.ValueRO.State.Current.Pose;
                     if (intent.ValueRO.State.Current.Hops)

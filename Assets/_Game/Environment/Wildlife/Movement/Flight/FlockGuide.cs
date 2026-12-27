@@ -5,7 +5,7 @@ using Unity.Mathematics;
 
 namespace SaintAveline.Birds
 {
-    // AI: One invisible flight path per spawner. No individual bird is required to lead the flock.
+    // AI: One invisible flight path per active group. No individual bird is required to lead the flock.
     public struct FlockGuide : IComponentData
     {
         private BirdVelocity _flight;

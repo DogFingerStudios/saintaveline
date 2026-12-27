@@ -1,4 +1,4 @@
-// AI: AnimalSchedule resolves permitted daily activities against the island clock without changing habitats or routes.
+// AI: AnimalSchedule resolves daily goals including bird bathing against the island clock without changing habitats or routes.
 using System;
 using UnityEngine;
 
@@ -25,7 +25,8 @@ namespace SaintAveline.Wildlife
         Sleep = HabitatUse.Sleep,
         Perch = HabitatUse.Perch,
         Hop = HabitatUse.Hop,
-        Preen = HabitatUse.Groom
+        Preen = HabitatUse.Groom,
+        Bathe = HabitatUse.Bathe
     }
 
     [Serializable]
@@ -58,6 +59,7 @@ namespace SaintAveline.Wildlife
     {
         public HabitatUse Current;
         public HabitatUse Next;
+        public float NextShelterPreference;
         public int MinutesLeft;
         public float ShelterPreference;
         public float MinimumStaySeconds;
@@ -108,6 +110,7 @@ namespace SaintAveline.Wildlife
                 if (window.MinutesLeft == 0 || remaining <= window.MinutesLeft)
                 {
                     window.Next = use;
+                    window.NextShelterPreference = entry.ShelterPreference;
                     window.MinutesLeft = remaining;
                 }
             }

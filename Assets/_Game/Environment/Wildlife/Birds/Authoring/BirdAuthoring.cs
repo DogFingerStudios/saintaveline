@@ -1,3 +1,4 @@
+// AI: BirdAuthoring bakes bird needs, flight and visit components onto the entity prefab.
 using SaintAveline.Wildlife;
 using Unity.Entities;
 using UnityEngine;
@@ -12,6 +13,7 @@ namespace SaintAveline.Birds
             {
                 Entity bird = GetEntity(TransformUsageFlags.Dynamic);
                 AddComponent<Animal>(bird);
+                AddComponent<AnimalNeeds>(bird);
                 AddComponent<BirdVelocity>(bird);
                 AddComponent<BirdSteering>(bird);
                 AddComponent<BirdIntent>(bird);

@@ -1,4 +1,4 @@
-<!-- AI: Track wildlife phases, schedule integration and pending gameplay checks. -->
+<!-- AI: Track wildlife phases, flock dispersal, individual needs, schedules and pending gameplay checks. -->
 # Wildlife simulation roadmap
 
 ## Phase overview
@@ -37,9 +37,9 @@
 | ☑ | 6.5 | Eight fishing village goats, independent habitat selection, shade, sleeping ground and freshwater access |
 | ☐ | 7 | Daily routines for wildlife (in progress) |
 | ☑ | 7.1 | Shared species schedules and integration with the island clock |
-| ☐ | 7.2 | **Next** — Population decisions, needs and individual activity timing |
-| ☐ | 7.3 | Daytime dispersal and evening regrouping |
-| ☐ | 7.4 | Sparrow and crow routines at Saint Aveline habitats |
+| ☑ | 7.2 | Population decisions, needs and individual activity timing |
+| ☑ | 7.3 | Daytime dispersal and evening regrouping |
+| ☐ | 7.4 | **Next** — Sparrow and crow routines at Saint Aveline habitats |
 | ☐ | 7.5 | Schedule continuity, debugging and full-day tests |
 | ☐ | 8 | Shared threat detection, activity interruption, escape and safe return to scheduled activities |
 | ☐ | 8.1 | Let the player shoot individual birds in flight, on a perch or on the ground |
@@ -270,9 +270,22 @@ Phase 5 silences sleeping birds. Phase 7 will schedule sleep, reduce calls durin
 - [x] Show the group schedule and next entry in Play Mode. Check every minute of the example day, midnight, clock edits and seeded offsets in simulation.
 - [ ] Validate the live herd and flock Inspectors, habitat changes and time jumps in Unity Play Mode.
 
-**7.2 — Decisions and needs.** The population defines the routine. Each flock chooses a suitable site and departs early enough to arrive within the activity window. Hunger, fatigue and travel time can change the plan. Individual birds stagger landing, feeding, bathing, preening and sleep. If the destination becomes unavailable, choose a suitable alternative or wait and retry.
+**7.2 — Decisions and needs.** See [individual needs](README.md#phase-72--individual-needs).
 
-**7.3 — Split and regroup.** Separate population identity from temporary flock membership. Allow daytime groups to choose independent destinations and guides. Reunite groups at staging areas before roosting. Preserve individual identity, needs and home membership. Verify that a split and reunion neither duplicate nor lose birds.
+- [x] Track hunger, thirst, fatigue and recovery per animal. Expose species settings and show individual decisions in Play Mode.
+- [x] Preserve manual commands and permissions. Resume the current routine after recovery.
+- [x] Estimate flock departure times, stagger visits and reuse existing poses for optional drinking and dust bathing.
+- [x] Simulate early reservations, unavailable destinations, alternative sites, manual priority and recovery.
+- [ ] Verify live Inspector readings, goat travel, flock arrival times and landing behavior in Unity Play Mode.
+
+**7.3 — Split and regroup.** See [dispersal controls](README.md#phase-73--split-and-regroup).
+
+- [x] Separate permanent population and visual slots from temporary group membership.
+- [x] Split by daylight and group size. Give each group its own flight guide, steering peers, need votes and habitat reservation.
+- [x] Finish visits before regrouping. Release temporary claims, gather at a shared site and preserve home roost selection.
+- [x] Configure Pier 2 populations and show group counts, transitions and destinations in the Inspector.
+- [x] Check the clock, uneven groups, repeated reunions and reservation totals in isolated simulations with up to 1,003 birds.
+- [ ] Verify visual continuity, staging flights and landing density in Unity Play Mode.
 
 **7.4 — Species routines.** Author and tune sparrow and crow schedules using the examples below. Bind activities to suitable habitats on the island. Treat these times as design targets for a 06:00 sunrise and 18:00 sunset. Shift the windows with daylight.
 

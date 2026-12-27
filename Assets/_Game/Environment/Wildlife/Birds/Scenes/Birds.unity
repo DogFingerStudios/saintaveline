@@ -1,6 +1,7 @@
 %YAML 1.1
 %TAG !u! tag:unity3d.com,2011:
 --- !u!29 &1
+# AI: This SubScene holds wildlife habitats and the Pier 2 populations with daytime dispersal.
 OcclusionCullingSettings:
   m_ObjectHideFlags: 0
   serializedVersion: 2
@@ -190,6 +191,10 @@ MonoBehaviour:
       m_Bits: 9
     MinimumHeight: -4.9
   _useHabitats: 1
+  _dispersal:
+    GroupSize: 50
+    MinutesAfterSunrise: 60
+    MinutesBeforeSunset: 90
   _homeRoost: {fileID: 600002}
   _habitatSeconds: 90
   _obstacles:
@@ -266,6 +271,10 @@ MonoBehaviour:
       m_Bits: 9
     MinimumHeight: -4.9
   _useHabitats: 1
+  _dispersal:
+    GroupSize: 100
+    MinutesAfterSunrise: 60
+    MinutesBeforeSunset: 90
   _homeRoost: {fileID: 600002}
   _habitatSeconds: 90
   _obstacles:
@@ -316,7 +325,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   _radius: 45
-  _capacity: 340
+  _capacity: 1300
   _shelter: 0.9
   _activities: 57
   _species:
@@ -419,7 +428,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   _radius: 32
-  _capacity: 540
+  _capacity: 1500
   _shelter: 0.25
   _activities: 6
   _species:
@@ -471,7 +480,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   _radius: 32
-  _capacity: 540
+  _capacity: 1500
   _shelter: 0.6
   _activities: 25
   _species: []
@@ -931,6 +940,10 @@ MonoBehaviour:
       m_Bits: 9
     MinimumHeight: -4.9
   _useHabitats: 1
+  _dispersal:
+    GroupSize: 40
+    MinutesAfterSunrise: 60
+    MinutesBeforeSunset: 90
   _homeRoost: {fileID: 610002}
   _habitatSeconds: 90
   _obstacles:

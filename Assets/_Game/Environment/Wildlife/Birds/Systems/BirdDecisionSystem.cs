@@ -1,4 +1,4 @@
-// AI: BirdDecisionSystem checks landing sites and suspends social steering during visits.
+// AI: BirdDecisionSystem applies individual priorities, checks group landing sites and suspends social steering during visits.
 using SaintAveline.Wildlife;
 using System.Collections.Generic;
 using Unity.Entities;
@@ -37,13 +37,14 @@ namespace SaintAveline.Birds
             {
                 ref BirdVisit plan = ref visit.ValueRW;
                 Entity owner = bird.ValueRO.Population;
-                var policy = groups[owner].Decision;
-                if (!intent.ValueRW.Ready(policy, dt) || budget == 0)
+                var policy = intent.ValueRO.Effective(groups[owner]);
+                bool stagger = groups[owner].Plan.Enabled || policy.Automatic || intent.ValueRO.Need != HabitatUse.None;
+                if (!intent.ValueRW.Ready(policy, dt, stagger) || budget == 0)
                 {
                     continue;
                 }
 
-                HabitatReservation destination = destinations[owner];
+                HabitatReservation destination = destinations[bird.ValueRO.Group];
                 if (destination.Managed && (!destination.Open || !destination.Contains(pose.ValueRO.Position)))
                 {
                     continue;

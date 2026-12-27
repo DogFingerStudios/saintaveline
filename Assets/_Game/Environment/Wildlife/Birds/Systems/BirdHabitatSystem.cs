@@ -1,4 +1,4 @@
-// AI: BirdHabitatSystem reserves a destination for a flock and waits for visits to finish.
+// AI: BirdHabitatSystem updates individual needs and plans independent group trips for critical needs and upcoming routines.
 using System.Collections.Generic;
 using SaintAveline.Wildlife;
 using Unity.Entities;
@@ -10,6 +10,10 @@ namespace SaintAveline.Birds
     {
         public double ReconsiderAt;
         public bool Visited;
+        public HabitatUse Early;
+        public float LeadSeconds;
+        public HabitatUse Serving;
+        public DispersalPhase Phase;
     }
 
     [UpdateAfter(typeof(HabitatRegistrySystem))]
@@ -20,11 +24,13 @@ namespace SaintAveline.Birds
         private HabitatRegistrySystem _registry;
         private readonly HashSet<Entity> _visiting = new HashSet<Entity>();
         private readonly Dictionary<Entity, HabitatUse> _requests = new Dictionary<Entity, HabitatUse>();
+        private static readonly HabitatUse[] _responses = { HabitatUse.Feed, HabitatUse.Drink, HabitatUse.Rest, HabitatUse.Sleep };
+        private readonly Dictionary<Entity, int4> _votes = new Dictionary<Entity, int4>();
         private double _nextCheck;
 
         protected override void OnCreate()
         {
-            RequireForUpdate<BirdHabitatPlan>();
+            RequireForUpdate<BirdIntent>();
             _registry = World.GetOrCreateSystemManaged<HabitatRegistrySystem>();
         }
 
@@ -35,27 +41,114 @@ namespace SaintAveline.Birds
             {
                 return;
             }
+            float dt = _nextCheck == 0 ? SystemAPI.Time.DeltaTime : (float)(now - _nextCheck + 0.5);
             _nextCheck = now + 0.5;
             _visiting.Clear();
             _requests.Clear();
+            _votes.Clear();
             foreach (var (animal, intent) in SystemAPI.Query<RefRO<Animal>, RefRO<BirdIntent>>())
             {
-                Entity owner = animal.ValueRO.Population;
-                ref readonly var state = ref intent.ValueRO.State;
-                if (state.Active)
+                if (intent.ValueRO.State.Active)
                 {
-                    _visiting.Add(owner);
+                    _visiting.Add(animal.ValueRO.Group);
+                }
+            }
+            UpdateMembership();
+            var groups = SystemAPI.GetComponentLookup<AnimalGroup>(true);
+            var spawners = SystemAPI.GetComponentLookup<BirdSpawner>(true);
+            var perched = SystemAPI.GetComponentLookup<BirdPerched>(true);
+            foreach (var (animal, intent, needs, flight, entity) in SystemAPI.Query<RefRO<Animal>, RefRW<BirdIntent>,
+                RefRW<AnimalNeeds>, RefRO<BirdVelocity>>().WithEntityAccess())
+            {
+                Entity owner = animal.ValueRO.Group;
+                ref readonly var state = ref intent.ValueRO.State;
+                var group = groups[animal.ValueRO.Population];
+                bool landed = perched.IsComponentEnabled(entity);
+                float effort = landed ? 0 : flight.ValueRO.Gliding ? 0.4f : 1;
+                needs.ValueRW.Advance(group.Needs, landed ? state.Current.Use : HabitatUse.None, effort, dt);
+                needs.ValueRW.Decide(group, state.HasRequest || intent.ValueRO.IndividualVisit);
+                var need = needs.ValueRO.Request;
+                intent.ValueRW.Need = need;
+                if (need != HabitatUse.None)
+                {
+                    _votes.TryGetValue(owner, out var counts);
+                    int index = System.Array.IndexOf(_responses, need);
+                    if (index >= 0)
+                    {
+                        counts[index]++;
+                    }
+                    _votes[owner] = counts;
                 }
                 if (state.HasRequest)
                 {
                     _requests.TryAdd(owner, state.Pending.Use);
                 }
             }
-            foreach (var (settings, group, plan, claim, owner) in SystemAPI.Query<RefRO<BirdSpawner>, RefRO<AnimalGroup>,
+            foreach (var (route, plan, claim, id) in SystemAPI.Query<RefRO<FlockRoute>,
                 RefRW<BirdHabitatPlan>, RefRW<HabitatReservation>>().WithEntityAccess())
             {
-                UpdateDestination(owner, settings.ValueRO, group.ValueRO, ref plan.ValueRW, ref claim.ValueRW, now);
+                ref readonly var part = ref route.ValueRO;
+                if (part.Count == 0 || part.Draining)
+                {
+                    continue;
+                }
+                plan.ValueRW.Phase = part.Phase;
+                UpdateDestination(id, part.Area(spawners[part.Owner]), groups[part.Owner], ref plan.ValueRW, ref claim.ValueRW, now);
             }
+        }
+
+        // AI: Finish serving a need before switching the entire flock to a different site.
+        private HabitatUse SelectNeed(Entity owner, HabitatSearch search, in HabitatReservation claim, HabitatUse serving)
+        {
+            if (!_votes.TryGetValue(owner, out var counts))
+            {
+                return HabitatUse.None;
+            }
+            int best = 0;
+            var choice = HabitatUse.None;
+            for (int i = 0; i < _responses.Length; i++)
+            {
+                search.Uses = _responses[i];
+                if (counts[i] > 0 && (counts[i] > best || serving == search.Uses) && _registry.Find(search, claim) != Entity.Null)
+                {
+                    if (serving == search.Uses)
+                    {
+                        return serving;
+                    }
+                    best = counts[i];
+                    choice = search.Uses;
+                }
+            }
+            return choice;
+        }
+
+        private bool DepartEarly(in AnimalGroup group, in BirdSpawner area, in HabitatReservation claim,
+            ref BirdHabitatPlan plan, ref HabitatSearch search)
+        {
+            var window = group.Plan.Window;
+            var until = AnimalScheduleSystem.SecondsUntil;
+            if (!group.Plan.Enabled || until == null || window.Next == HabitatUse.None || window.Next == window.Current)
+            {
+                return false;
+            }
+            var next = group.Search(search.Origin, area.Count, window.Next);
+            next.ShelterPreference = window.NextShelterPreference;
+            float distance = _registry.Distance(next, claim);
+            float remaining = until(window.MinutesLeft);
+            if (!math.isfinite(distance) || !math.isfinite(remaining))
+            {
+                return false;
+            }
+            float lead = distance / math.max(0.1f, area.Speed.x) +
+                math.max(area.Visits.StaySeconds.y, window.MinimumStaySeconds);
+            if (remaining > lead && (plan.Early != window.Next || remaining > plan.LeadSeconds))
+            {
+                return false;
+            }
+            plan.Early = window.Next;
+            plan.LeadSeconds = remaining;
+            search = next;
+            return true;
         }
 
         private void UpdateDestination(Entity owner, in BirdSpawner area, in AnimalGroup group, ref BirdHabitatPlan plan,
@@ -70,13 +163,38 @@ namespace SaintAveline.Birds
             if (requested && _registry.Find(search, claim) == Entity.Null)
             {
                 requested = false;
-                search.Uses = group.Uses;
+                search = group.Search(origin, area.Count);
+            }
+            plan.Serving = requested ? HabitatUse.None : SelectNeed(owner, search, claim, plan.Serving);
+            if (plan.Serving != HabitatUse.None)
+            {
+                search = group.Search(origin, area.Count, plan.Serving);
+                requested = true;
+            }
+            // AI: Gather above one compatible staging site. Urgent needs and commands still take priority.
+            bool staging = plan.Phase == DispersalPhase.Gathering && !requested;
+            if (staging)
+            {
+                var stage = group.Search(origin, area.Count, HabitatUse.Perch | HabitatUse.Rest);
+                stage.Avoid = group.Home;
+                staging = _registry.Find(stage, claim) != Entity.Null;
+                if (staging)
+                {
+                    search = stage;
+                }
+            }
+            bool regroupFirst = plan.Phase == DispersalPhase.Dispersed && group.Plan.Window.Next == HabitatUse.Sleep;
+            bool early = !requested && !staging && !regroupFirst && DepartEarly(group, area, claim, ref plan, ref search);
+            search.PreferVacant = plan.Phase == DispersalPhase.Dispersed;
+            if (!early)
+            {
+                plan.Early = HabitatUse.None;
             }
             bool valid = _registry.Valid(search, claim);
-            bool rotate = !requested && group.Decision.Automatic;
-            if (valid && (now < plan.ReconsiderAt || (!rotate && plan.Visited)))
+            bool rotate = !requested && !group.Plan.Enabled && group.Decision.Automatic;
+            if (valid && (staging || early || requested || now < plan.ReconsiderAt || (!rotate && plan.Visited)))
             {
-                claim.Open = true;
+                claim.Open = !staging && (!early || (claim.Area.Activities & group.Uses) != 0);
                 return;
             }
 
@@ -95,6 +213,7 @@ namespace SaintAveline.Birds
                 return;
             }
 
+            claim.Open = !early && !staging;
             float trip = math.distance(origin, claim.Area.Center) / area.Speed.x;
             plan.ReconsiderAt = now + trip + math.max(group.StaySeconds, area.Visits.FlightSeconds.y);
             plan.Visited = false;
