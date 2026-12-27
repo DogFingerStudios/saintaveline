@@ -1,4 +1,4 @@
-// AI: GameNavigationMenu bakes selected 1 km zones into independent assets and checks the shared edges.
+// AI: GameNavigationMenu selects 1 km cells by name, Scene view or grid, bakes their assets and checks crossings.
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -126,6 +126,23 @@ internal sealed class GameNavigationMenu : EditorWindow
         _selected.UnionWith(zones);
     }
 
+    private void SelectVisibleTiles()
+    {
+        var view = SceneView.lastActiveSceneView;
+        if (!view || !view.camera)
+        {
+            ShowNotification(new GUIContent("Open a Scene view first."));
+            return;
+        }
+
+        var planes = GeometryUtility.CalculateFrustumPlanes(view.camera);
+        SelectZones(_zones.Where(zone => GeometryUtility.TestPlanesAABB(planes, zone.WorldBounds)));
+        if (_selected.Count == 0)
+        {
+            ShowNotification(new GUIContent("No navigation tiles in view."));
+        }
+    }
+
     private void OnGUI()
     {
         if (_queue != null && _queue.Length > 0)
@@ -225,6 +242,10 @@ internal sealed class GameNavigationMenu : EditorWindow
             SelectZones(Array.Empty<NavigationZone>());
         }
         EditorGUILayout.EndHorizontal();
+        if (GUILayout.Button("Select Visible Tiles"))
+        {
+            SelectVisibleTiles();
+        }
         using (new EditorGUI.DisabledScope(_agents.Count == 0 || _selected.Count == 0))
         {
             if (GUILayout.Button("Bake Selected"))

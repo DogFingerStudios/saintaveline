@@ -1,4 +1,4 @@
-<!-- AI: Explain how Saint Aveline builds, connects and verifies ground navigation in Unity 6. -->
+<!-- AI: Explain tile selection, navigation builds, zone connections and route checks in Unity 6. -->
 # AI navigation
 
 ## Rebuild a local area
@@ -6,7 +6,7 @@
 1. Open **Game** alone in Edit Mode. Close any open SubScenes. Save scene edits and bake changed vegetation first.
 2. Expand **AI Navigation** in the Hierarchy. Select a zone to see its cyan 1,000 × 1,000 m outline with Gizmos enabled. Select both neighbors for edits near a border. A change near a corner can affect four cells.
 3. Open **Tools → Saint Aveline → Rebake Game Navigation**. The **Island Navigation** window uses the selected zones or defaults to **Waterfront (4)**. Hover over grid cells to see their scene names. North is up.
-4. Check the profiles that need the change. Use **Humanoid** for walking NPCs and **Medium Quadruped** for goats. Choose a **Gameplay Zone** to select its cells, or click **Clear** and select individual cells.
+4. Check the profiles that need the change. Use **Humanoid** for walking NPCs and **Medium Quadruped** for goats. Choose a **Gameplay Zone**, click **Select Visible Tiles**, or select individual cells on the grid.
 5. Click **Bake Selected** to force a rebuild. Use **Bake Changed in Selection** for routine updates. It compares source and settings hashes with the last successful local bake in `Library/NavigationZones`. Uncached cells bake on the first run. Shared terrain changes can affect multiple cells. Force a bake after restoring assets or changing classification code.
 6. Keep the window open. The Editor collects sources, then builds one zone and profile at a time. **Cancel Bake** discards the current candidate. Completed assets stay saved.
 7. Run **Check Downtown Crossings**. Check the Console for `[Navigation]` and test the edited route in Play Mode. Commit changed data files with their metadata and any related scene edits. Leave the local cache out of Git.
@@ -14,6 +14,12 @@
 For example, to update only the southwest goat zone, check only **Medium Quadruped**, click **Clear**, select **0,0** and click **Bake Selected**. The expected output is `Assets/_Game/Scenes/Game/Navigation/Zone_0_0/Zone_0_0_MediumQuadruped.asset`.
 
 Use **All Zones** and all four profiles for a complete rebuild of the existing grid. This queues 144 jobs and can take a long time. The standard NavMesh Surface Bake button bypasses the island classification and crossing checks. A player build uses the saved assets. It does not require a runtime bake.
+
+## Select visible tiles
+
+Frame the work area in the Scene view, then click **Select Visible Tiles** below the grid. The button replaces the cell selection and keeps your checked profiles. It uses the last active Scene view, including in orthographic mode. Click it again after panning or zooming.
+
+The camera checks the 3D bounds of each 1 km cell. Partly visible cells and cells behind scenery can be selected. Use a top-down view for a smaller selection, then adjust individual cells before baking.
 
 ## Scene and assets
 

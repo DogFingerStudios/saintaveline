@@ -1,4 +1,4 @@
-<!-- AI: This guide explains how to configure and test wildlife movement, habitats and presentation. -->
+<!-- AI: Configure wildlife movement, habitats, animation and procedural hoof placement. -->
 # Saint Aveline wildlife
 
 ## Where to find things
@@ -66,9 +66,29 @@ In **Game**, select **Downtown Goats** and press **F**. The four [GrazingGoat](.
 
 **Keep one goat feeding.** Select the child, enable **Ground Animal → Override Activity**, allow Feed and select Feed. With the herd set to Rest, that goat continues feeding. Clear the override to follow the herd again. Rest and Sleep use the idle pose. The downtown grazing sites only support Feed.
 
-The six **Downtown Grazing** markers in the Birds SubScene each accept one goat. More than six feeding goats need additional reachable places. Check NavMesh coverage if an animal waits. The imported clips cover idle, walking and feeding. Rest uses idle. Procedural hoof placement and gaits remain planned.
+The six **Downtown Grazing** markers in the Birds SubScene each accept one goat. More than six feeding goats need additional reachable places. Check NavMesh coverage if an animal waits. The imported clips cover idle, walking and feeding.
 
 Set **Activity** to **Sleep** for the walk to **Pier 2 - Rest Area2**, about 200 m away. Allow about three minutes at normal speed. Select **Feed** to return.
+
+### Phase 6.2 — Procedural hoof placement
+
+Select **Downtown Goats → Grazing Goat 1 → Quadruped Foot Placement** in Play Mode. Compare **Weight** at 0 and 1 on the same slope. Edit [GrazingGoat.prefab](../../Assets/_Game/Environment/Wildlife/Goats/GrazingGoat.prefab) to tune the defaults for existing and spawned goats. No NavMesh rebake is required.
+
+The NavMesh agent moves the animal. Ground Feeding Visual blends the imported clips. After animation, [QuadrupedFootPlacement](../../Assets/_Game/Scripts/Environment/QuadrupedFootPlacement.cs) samples the ground under each hoof, adjusts skeleton height within leg reach and uses the existing two-bone solver. A planted hoof holds its position within the plant radius. During swing, the clip supplies the lift. A missing ground hit fades that leg back to animation. Disabling the component restores the original pose.
+
+| Inspector setting | Default | Effect |
+| --- | --- | --- |
+| Ground Layers | Default, NavFloor | Include solid ground colliders. Exclude the animal's own colliders. Triggers are ignored. |
+| Probe Range | 0.35 m | Search this far above and below the navigation root. Reduce it if hooves pick up nearby ledges. |
+| Lift Height | 0.065 m | Animated sole height at which the hoof fully releases its horizontal hold. Lower it if a step drags. |
+| Plant Radius | 0.12 m | Maximum horizontal correction. Reduce it if the leg reaches too far during turns. |
+| Body Travel | 0.18 m | Maximum vertical adjustment of the skeleton. |
+| Blend Seconds | 0.08 s | Smoothing time for contact, slope alignment and body height. |
+| Weight | 1 | Set to 0 for the original pose or 1 for full correction. |
+
+**Other rigs** — Attach the component at ground level above the skeleton. It finds the body by the suffix `_ROOTSHJnt` and the four toe bones by suffixes such as `_l_FrontLeg_ToeSHJnt`. Each leg must follow Hip → Knee1 → Knee2 → Ankle → Ball → Toe. The solver preserves the animated second knee bend. A missing chain disables hoof placement and logs a warning. Check [rig compatibility](ANIMAL_RIGS.md) before reuse.
+
+Rest and Sleep still use standing idle. Lying down and waking are planned for Phases 6.2.1 and 6.2.2.
 
 ### Phase 6.1.4 — Shared navigation
 
@@ -101,7 +121,7 @@ For a second herd, duplicate the parent, move it, change Seed and place compatib
 2. In the main **Game** scene, place an instance of [goat_prefab](../../Assets/Animal%20pack%20deluxe/Prefabs/goat_prefab.prefab) on a walkable section of the Medium Quadruped NavMesh. Keep **Apply Root Motion** off. Leave the source prefab unchanged.
 3. Add **Ground Animal** to the instance root and assign **Ground Test**. Unity adds **Nav Mesh Agent**. Select Medium Quadruped and allow Walkable and the terrain areas used by both sites. Set the agent radius and height to fit the model. Use a stopping distance of 0.2 m.
 4. Open the **Birds** SubScene for editing. Create two empty GameObjects with **Wildlife Habitat Authoring** about 15 m apart on the same connected NavMesh. Place each center at ground level. Give both a radius of 3 m, capacity of 1 and the **Ground Test** species. Set one to **Feed** and the other to **Rest**. Empty species lists also admit ground animals.
-5. Set **Stay Seconds** to 3 on the animal, save and enter Play Mode. Select the animal with Scene gizmos on. A cyan line shows the active path. Expect the model to move, turn and pause. Its feet can slide in this phase.
+5. Set **Stay Seconds** to 3 on the animal, save and enter Play Mode. Select the animal with Scene gizmos on. A cyan line shows the active path. Expect the model to move, turn and pause. The raw model needs Quadruped Foot Placement for terrain correction.
 
 Keep the model in the main scene so its MonoBehaviour runs. Habitat markers belong in a loaded SubScene for baking. The downtown goats use Medium Quadruped. This standalone test uses Humanoid.
 

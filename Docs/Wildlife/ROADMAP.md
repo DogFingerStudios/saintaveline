@@ -1,29 +1,51 @@
-<!-- AI: This roadmap tracks wildlife implementation, outstanding work and Play Mode checks. -->
+<!-- AI: Track wildlife phases, quadruped hoof placement and pending gameplay checks. -->
 # Wildlife simulation roadmap
 
-## Implementation through Phase 6.1.6
+## Phase overview
 
-- [x] **Phase 1** — ECS spawning, animated flight and visual pooling
-- [x] **Phase 2** — Species profiles and independent populations
-- [x] **Phase 3** — Independent destinations, banking, acceleration and gliding
-- [x] **Phase 4** — Flocking, spatial hashing and obstacle avoidance
-- [x] **Phase 4.1** — Species movement modes and a separate obstacle avoidance toggle
-- [x] **Phase 4.2** — Population-dependent spatial audio and species-specific calls
-- [x] **Phase 4.3** — Select flight behaviors with ECS components and queries
-- [x] **Phase 5** — Takeoff, landing, perching, hopping, feeding, preening, resting and sleeping
-- [x] **Phase 5.1** — Extract animal identity, population management and shared species settings
-- [x] **Phase 5.2** — Share spatial queries, group steering, visual pools and spatial calls
-- [x] **Phase 5.3** — Separate activity selection, movement and presentation
-- [x] **Phase 5.4** — Introduce reusable activity requests and lifecycle management
-- [x] **Phase 5.5** — Migrate birds to Wildlife and preserve scene, profile and prefab references
-- [x] **Phase 6** — Shared habitat authoring, reservations, destination selection and flight between sites
-- [x] **Phase 6.1** — Shared ground locomotion and navigation between habitats
-- [x] **Phase 6.1.1** — Shared group authoring, membership, habitat search and social steering
-- [x] **Phase 6.1.2** — Migrate Pier 2 flocks and the four downtown goats to shared group management
-- [x] **Phase 6.1.3** — Shared activity commands and runtime status for flocks and herds
-- [x] **Phase 6.1.4** — Shared ground profiles, terrain classification and Editor bake tools
-- [x] **Phase 6.1.5** — Shared 1 km bake zones and continuous navigation per profile (superseded by 6.1.6)
-- [x] **Phase 6.1.6** — Independent zone assets and bounded ground crossings
+| Done | Phase # | Description |
+| :---: | --- | --- |
+| ☑ | 1 | ECS spawning, animated flight and visual pooling |
+| ☑ | 2 | Species profiles and independent populations |
+| ☑ | 3 | Independent destinations, banking, acceleration and gliding |
+| ☑ | 4 | Flocking, spatial hashing and obstacle avoidance |
+| ☑ | 4.1 | Species movement modes and a separate obstacle avoidance toggle |
+| ☑ | 4.2 | Population-dependent spatial audio and species-specific calls |
+| ☑ | 4.3 | Select flight behaviors with ECS components and queries |
+| ☑ | 5 | Takeoff, landing, perching, hopping, feeding, preening, resting and sleeping |
+| ☑ | 5.1 | Extract animal identity, population management and shared species settings |
+| ☑ | 5.2 | Share spatial queries, group steering, visual pools and spatial calls |
+| ☑ | 5.3 | Separate activity selection, movement and presentation |
+| ☑ | 5.4 | Introduce reusable activity requests and lifecycle management |
+| ☑ | 5.5 | Migrate birds to Wildlife and preserve scene, profile and prefab references |
+| ☑ | 6 | Shared habitat authoring, reservations, destination selection and flight between sites |
+| ☑ | 6.1 | Shared ground locomotion and navigation between habitats |
+| ☑ | 6.1.1 | Shared group authoring, membership, habitat search and social steering |
+| ☑ | 6.1.2 | Migrate Pier 2 flocks and the four downtown goats to shared group management |
+| ☑ | 6.1.3 | Shared activity commands and runtime status for flocks and herds |
+| ☑ | 6.1.4 | Shared ground profiles, terrain classification and Editor bake tools |
+| ☑ | 6.1.5 | Shared 1 km bake zones and continuous navigation per profile (superseded by 6.1.6) |
+| ☑ | 6.1.6 | Independent zone assets and bounded ground crossings |
+| ☑ | 6.2 | Map quadruped skeletons and use procedural IK for foot placement on uneven terrain |
+| ☐ | 6.2.1 | Proposed — Blend between standing, kneeling and lying down across quadruped species |
+| ☐ | 6.2.2 | Proposed — Fold the legs for rest and sleep, lower the head for sleep and stand up on waking |
+| ☐ | 6.3 | Walking, trotting and running gaits with smooth transitions |
+| ☐ | 6.4 | Extend goat grazing with procedural movement and loose herding |
+| ☐ | 6.5 | Integrate 8–12 goats at the fishing village beach. Test routes to dunes, rocky slopes, shade and fresh water. |
+| ☐ | 7 | Daily routines for wildlife |
+| ☐ | 7.1 | Shared species schedules and integration with the island clock |
+| ☐ | 7.2 | Population decisions, needs and individual activity timing |
+| ☐ | 7.3 | Daytime dispersal and evening regrouping |
+| ☐ | 7.4 | Sparrow and crow routines at Saint Aveline habitats |
+| ☐ | 7.5 | Schedule continuity, debugging and full-day tests |
+| ☐ | 8 | Shared threat detection, activity interruption, escape and safe return to scheduled activities |
+| ☐ | 8.1 | Let the player shoot individual birds in flight, on a perch or on the ground |
+| ☐ | 8.2 | Handle lethal hits, falling, landing, cleanup and surviving flock counts |
+| ☐ | 9 | Weather, food availability and population ecology |
+| ☐ | 10 | Simulation LODs, scheduled updates for distant birds and rendering optimization |
+| ☐ | 11 | Large-scale performance testing and tuning |
+
+## Validation status
 
 Both assemblies compiled independently. Standalone checks passed for population changes, 14,400 flight updates, 525 visits, nine landing-site cases, audio behavior, habitat selection and 40 outbound and return flight legs. Unity Play Mode validation remains open.
 
@@ -119,37 +141,32 @@ See [shared navigation instructions](README.md#phase-614--shared-navigation) and
 - [x] Limit each shared edge to 64 bidirectional crossings per profile.
 - [x] Save each successful bake separately and validate downtown paths before replacing data.
 - [x] Verify all 32 downtown paths before and after a southwest Small Quadruped bake. Only the selected file changed. The repeat skipped unchanged inputs.
-- [ ] Test an NPC and the Downtown Goats crossing zone boundaries in Play Mode.
+- [x] Select bake cells by gameplay Zone and agent profile. Add **Update NavMesh Zone Names**. Unity found nine names across 11 triggers.
+- [x] Fix false stalls for all ground animals when Unity reports an unknown distance. Use 5 cm of horizontal movement to reset the five-second timer. Simulated moving and stationary cases passed.
+- [ ] In Play Mode, send **Downtown Goats** from Feed to Sleep at **Pier 2 - Rest Area2** and back. Verify continuous travel across the boundary without repeated **Path blocked** warnings. Check an NPC crossing separately.
 - [ ] Verify coverage beyond downtown as new routes are added. Bake missing cells for their profiles.
 - [ ] Evaluate loading only nearby zones if memory use requires it.
 
 See [zone selection and bake instructions](../AI_NAVMESH.md).
 
-## Next up — Beach goats
+## Beach goats
 
-- [ ] **Phase 6.2** — Map quadruped skeletons and use procedural IK for foot placement on uneven terrain
-- [ ] **Phase 6.3** — Walking, trotting and running gaits with smooth transitions
-- [ ] **Phase 6.4** — Extend goat grazing with procedural movement and loose herding
-- [ ] **Phase 6.5** — Integrate 8–12 goats at the fishing village beach. Test routes to dunes, rocky slopes, shade and fresh water.
+### Phase 6.2 — Hoof placement on uneven ground
 
-## Daily routines and later work
+The [shared goat prefab](../../Assets/_Game/Environment/Wildlife/Goats/GrazingGoat.prefab) uses the existing animation clips for step timing and the NavMesh agent for travel. Quadruped Foot Placement applies inverse kinematics (IK) after animation using the same two-bone solver as the player. See [hoof settings](README.md#phase-62--procedural-hoof-placement).
 
-- [ ] **Phase 7.1** — Shared species schedules and integration with the island clock
-- [ ] **Phase 7.2** — Population decisions, needs and individual activity timing
-- [ ] **Phase 7.3** — Daytime dispersal and evening regrouping
-- [ ] **Phase 7.4** — Sparrow and crow routines at Saint Aveline habitats
-- [ ] **Phase 7.5** — Schedule continuity, debugging and full-day tests
-- [ ] **Phase 8** — Shared threat detection, activity interruption, escape and safe return to scheduled activities
-- [ ] **Phase 8.1** — Let the player shoot individual birds in flight, on a perch or on the ground
-- [ ] **Phase 8.2** — Handle lethal hits, falling, landing, cleanup and surviving flock counts
-- [ ] **Phase 9** — Weather, food availability and population ecology
-- [ ] **Phase 10** — Simulation LODs, scheduled updates for distant birds and rendering optimization
-- [ ] **Phase 11** — Large-scale performance testing and tuning
+- [x] Map all four six-joint legs, hoof targets and bend directions. Keep the bone mapping reusable for [other quadrupeds](ANIMAL_RIGS.md).
+- [x] Sample the ground under each hoof. Align planted hooves to the slope and let each hoof lift during its swing.
+- [x] Adjust body height within leg reach. Blend back to the animated pose when a hoof has no ground contact.
+- [x] Sample idle, walk and feed in a Unity preview scene on flat ground, ±12° slopes, an 8 cm step and a turn on a slope. Verify root stability and recovery after removing the ground. Mean walking contact error stayed below 3 mm per case. The largest sample was 34 mm.
+- [ ] In Play Mode, test the downtown herd standing, walking and turning on level ground, slopes and small steps. Check for sliding, clipping, sudden leg bends and changes to the agent's route.
+
+The next proposed phases are **6.2.1** for posture transitions and **6.2.2** for resting, sleeping and waking. Phase 6.3 will control when each hoof lifts and lands during walking, trotting and running.
 
 ## Future animal support
 
 - [x] Inspect the existing animal rigs and skinned prefabs. See [Animal rigs](ANIMAL_RIGS.md).
-- [ ] Prototype ground locomotion and procedural foot placement with one animal. Use the existing goat rig first, then check reuse with deer.
+- [ ] Check the Phase 6.2 hoof placement system on a deer rig after the goat prototype passes.
 - [ ] Validate terrain contact, gait, turning, group movement and cost before adding a population.
 - [ ] Add swimming and species folders when needed. Ground movement lives in Movement/Ground. One four-goat group grazes downtown. The fishing village herd remains planned.
 
@@ -184,7 +201,7 @@ The shared registry tracks enabled habitats and reserves space for each populati
 
 - [x] Share species profiles, habitat selection, capacity and activity timing with ground animals.
 - [x] Follow complete NavMesh paths, reject inaccessible sites and release blocked routes.
-- [x] Compile both assemblies and check ground travel decisions with a simulated route. Live Unity navigation remains unverified.
+- [x] Compile both assemblies and check ground travel decisions with a simulated route. See Phase 6.1.6 for Unity path checks and pending Play Mode verification.
 
 ## Phases 6.1.1 and 6.1.2 implementation notes
 
