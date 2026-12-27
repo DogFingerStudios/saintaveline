@@ -1,4 +1,4 @@
-// AI: GroundAnimal connects a model, travel gait, posture and NavMeshAgent to one wildlife entity.
+// AI: GroundAnimal connects a model, grazing cycle, posture and NavMeshAgent to one wildlife entity.
 using Unity.Entities;
 using Unity.Transforms;
 using UnityEngine;
@@ -29,7 +29,7 @@ namespace SaintAveline.Wildlife
         private NavMeshRoute _route;
         private GroundTraveler _traveler;
 
-        internal float FeedWeight => _traveler?.Activity.FeedWeight ?? 0;
+        internal float FeedWeight => _traveler?.FeedWeight ?? 0;
         public HabitatUse CurrentActivity => _traveler?.CurrentActivity ?? HabitatUse.None;
 
         private void OnEnable()
@@ -91,7 +91,7 @@ namespace SaintAveline.Wildlife
             manager.SetComponentData(_entity, LocalTransform.FromPositionRotation(transform.position, transform.rotation));
             manager.SetComponentData(_entity, new HabitatReservation { Managed = true });
             _traveler = new GroundTraveler(_staySeconds, _route, _overrideActivities ? Decision.Choices : null,
-                GetComponent<GroundPosture>());
+                GetComponent<GroundPosture>(), new GrazingCycle(species.Grazing, random));
             manager.AddComponentData(_entity, _traveler);
         }
 

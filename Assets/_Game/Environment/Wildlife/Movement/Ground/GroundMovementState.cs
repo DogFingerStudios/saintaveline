@@ -1,4 +1,4 @@
-// AI: Shared movement states start and follow ground routes. The traveler owns the route and reservation.
+// AI: Shared movement states handle ground travel and short grazing steps. The traveler owns the route and reservation.
 
 namespace SaintAveline.Wildlife
 {
@@ -9,10 +9,18 @@ namespace SaintAveline.Wildlife
         private GroundMovementState _movement = _stationary;
 
         internal bool Traveling => _movement.Traveling;
+        internal float FeedWeight => Traveling ? 0 : Activity.FeedWeight;
+
+        internal void Graze(in WildlifeHabitat area, in GroupSteering steering, float dt)
+        {
+            _movement.Graze(this, area, steering, dt);
+        }
 
         private abstract class GroundMovementState
         {
             public abstract bool Traveling { get; }
+
+            public abstract void Graze(GroundTraveler animal, in WildlifeHabitat area, in GroupSteering steering, float dt);
 
             public abstract void Tick(GroundTraveler animal, HabitatRegistrySystem registry, HabitatSearch search,
                 in GroupSteering steering, ref HabitatReservation claim, float duration, float dt);
@@ -25,6 +33,14 @@ namespace SaintAveline.Wildlife
         private sealed class StationaryState : GroundMovementState
         {
             public override bool Traveling => false;
+
+            public override void Graze(GroundTraveler animal, in WildlifeHabitat area, in GroupSteering steering, float dt)
+            {
+                if (animal._grazing.TryStep(animal._route, area, steering, dt))
+                {
+                    animal._movement = _traveling;
+                }
+            }
 
             public override void Tick(GroundTraveler animal, HabitatRegistrySystem registry, HabitatSearch search,
                 in GroupSteering steering, ref HabitatReservation claim, float duration, float dt)
@@ -53,6 +69,15 @@ namespace SaintAveline.Wildlife
         private sealed class TravelingState : GroundMovementState
         {
             public override bool Traveling => true;
+
+            public override void Graze(GroundTraveler animal, in WildlifeHabitat area, in GroupSteering steering, float dt)
+            {
+                // AI: A failed local step ends only the step. Keep the animal's feeding reservation.
+                if (animal._route.Arrived(area) || !animal._route.Advancing(dt))
+                {
+                    animal.StopTravel();
+                }
+            }
 
             public override void Tick(GroundTraveler animal, HabitatRegistrySystem registry, HabitatSearch search,
                 in GroupSteering steering, ref HabitatReservation claim, float duration, float dt)

@@ -1,4 +1,4 @@
-// AI: GroundMovementSystem updates individual travelers. GroundTraveler coordinates activity and movement states with ECS claims.
+// AI: GroundMovementSystem updates individual travelers. GroundTraveler coordinates visits, grazing and movement states with ECS claims.
 using Unity.Entities;
 using Unity.Mathematics;
 using Unity.Transforms;
@@ -10,6 +10,7 @@ namespace SaintAveline.Wildlife
         float3 Position { get; }
         quaternion Rotation { get; }
         bool Ready { get; }
+        bool TryStep(in WildlifeHabitat patch, float3 target, float speed);
         bool Arrived(in WildlifeHabitat area);
         bool Advancing(float deltaTime);
         void Steer(in GroupSteering steering, float deltaTime);
@@ -28,6 +29,7 @@ namespace SaintAveline.Wildlife
         private Entity _previous;
         private HabitatUse _previousUses;
         private ActivityState<HabitatUse> _visit;
+        private GrazingCycle _grazing;
         private float _staySeconds;
         private uint _sequence;
         public string WaitingReason { get; private set; }
@@ -40,8 +42,9 @@ namespace SaintAveline.Wildlife
         }
 
         public GroundTraveler(float staySeconds, IGroundRoute route, HabitatUse? activityOverride = null,
-            GroundPosture posture = null)
+            GroundPosture posture = null, GrazingCycle grazing = default)
         {
+            _grazing = grazing;
             _route = route;
             _posture = posture;
             _staySeconds = staySeconds;
@@ -76,12 +79,14 @@ namespace SaintAveline.Wildlife
             EndVisit(0);
             _sequence++;
             next.Enter(ref _visit, duration);
+            _grazing.Pause();
         }
 
         private void EndVisit(float delay)
         {
             if (_visit.Active)
             {
+                StopTravel();
                 Activity.Exit(ref _visit);
             }
             _visit.Wait(delay);
@@ -139,6 +144,7 @@ namespace SaintAveline.Wildlife
                 {
                     if (!Activity.Finished(ref _visit, _posture, dt))
                     {
+                        Activity.DuringVisit(this, claim.Area, member.Steering, dt);
                         return;
                     }
                     // AI: Renew a fixed resting visit in place when there is no alternative site.

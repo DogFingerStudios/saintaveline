@@ -1,4 +1,4 @@
-// AI: GroundSpecies configures travel speeds and turning for animals that use a NavMesh.
+// AI: GroundSpecies configures travel speeds, grazing and turning for animals that use a NavMesh.
 using UnityEngine;
 using UnityEngine.AI;
 
@@ -45,6 +45,9 @@ namespace SaintAveline.Wildlife
         [SerializeField, Min(0.1f)] private float _runSpeed = 5.2f;
         [SerializeField, Min(0.1f)] private float _acceleration = 3;
         [SerializeField, Min(1)] private float _turnSpeed = 180;
+
+        [SerializeField] private GrazingSettings _grazing;
+        internal GrazingSettings Grazing => _grazing;
 
         [SerializeField] private GroupSettings _groupSettings = GroupSettings.Default;
 

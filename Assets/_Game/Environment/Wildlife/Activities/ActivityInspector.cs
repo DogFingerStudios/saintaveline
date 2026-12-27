@@ -1,4 +1,4 @@
-// AI: ActivityInspector shows live group counts, destinations and individual progress in the Unity Editor.
+// AI: ActivityInspector shows grazing steps, live group counts, destinations and individual progress in the Unity Editor.
 #if UNITY_EDITOR
 using System.Collections.Generic;
 using Unity.Entities;
@@ -121,7 +121,8 @@ namespace SaintAveline.Wildlife
             }
             var claim = manager.GetComponentData<HabitatReservation>(id);
             var traveler = manager.GetComponentObject<GroundTraveler>(id);
-            string progress = traveler.CurrentActivity != HabitatUse.None ? traveler.CurrentActivity.ToString() :
+            string progress = traveler.Traveling && claim.Open ? "Grazing step" :
+                traveler.CurrentActivity != HabitatUse.None ? traveler.CurrentActivity.ToString() :
                 traveler.Traveling ? "Traveling" :
                 claim.Open && claim.Site != Entity.Null ? "Standing up" : "Waiting — " + (traveler.WaitingReason ?? "Looking for a site");
             Report(manager.GetComponentData<Animal>(id).Slot, progress, Site(manager, claim.Site),

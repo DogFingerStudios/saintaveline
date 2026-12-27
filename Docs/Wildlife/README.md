@@ -1,4 +1,4 @@
-<!-- AI: Configure wildlife and explain how ground activity, movement and animation states interact. -->
+<!-- AI: Configure wildlife, grazing, ground movement and animation states. -->
 # Saint Aveline wildlife
 
 ## Where to find things
@@ -70,6 +70,22 @@ In **Game**, select **Downtown Goats** and press **F**. The four [GrazingGoat](.
 The six **Downtown Grazing** markers in the Birds SubScene each accept one goat. More than six feeding goats need additional reachable places. Check NavMesh coverage if an animal waits. The imported clips cover idle, walking, running and feeding.
 
 Set **Activity** to **Sleep** for the walk to **Pier 2 - Rest Area2**, about 200 m away. Allow about three minutes at normal speed. Select **Feed** to return.
+
+### Phase 6.4 — Grazing and loose herding
+
+In Play Mode, select **Downtown Goats → Herd Authoring → Activity → Feed**. Watch **Current Activity**. Each goat eats, raises its head for a short **Grazing step**, then resumes feeding. The goat holds one feeding slot throughout the visit. **Stay Seconds** includes these steps. **Travel Gait** applies to trips between sites.
+
+Edit [Goat.asset](../../Assets/_Game/Environment/Wildlife/Goats/Goat.asset) under **Grazing** before starting Play Mode. The animal copies these values when it joins the herd.
+
+| Setting | Goat default | Effect |
+| --- | ---: | --- |
+| Step Speed | 0.65 m/s | Local walking speed. Set to zero for stationary feeding. |
+| Step Distance | 0.95 m | Requested step length. The patch edge, stopping distance and terrain limit actual movement. |
+| Bite Seconds | 3.5 s | Pause between steps. Each goat varies this by ±30%. Short visits may end before a step. |
+
+The six downtown patches each have a 1.25 m radius. [GrazingCycle](../../Assets/_Game/Environment/Wildlife/Movement/Ground/GrazingCycle.cs) uses the existing group steering to bias steps toward nearby herd members and away from crowding. Adjust **Neighbor Radius**, **Cohesion**, **Personal Space** and **Separation** in the group settings. Solitary members still avoid crowding.
+
+A goat tries up to three nearby points per pause. It must have a direct walkable path inside the patch. If no point works, the goat continues eating. If you only see stationary feeding, check the patch radius, nearby obstacles, visit duration and Step Speed. No new markers or NavMesh bake are required.
 
 ### Phase 6.2 — Procedural hoof placement
 

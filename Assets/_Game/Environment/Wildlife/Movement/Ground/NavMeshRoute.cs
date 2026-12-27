@@ -1,4 +1,4 @@
-// AI: NavMeshRoute sets travel pace, validates ground paths and tracks movement when Unity cannot report the remaining distance.
+// AI: NavMeshRoute validates travel and grazing paths and tracks movement when Unity cannot report the remaining distance.
 using Unity.Entities;
 using Unity.Mathematics;
 using UnityEngine;
@@ -36,22 +36,39 @@ namespace SaintAveline.Wildlife
         public quaternion Rotation => _agent.transform.rotation;
         public bool Ready => _agent && _agent.isActiveAndEnabled && _agent.isOnNavMesh;
 
+        private NavMeshQueryFilter Filter => new NavMeshQueryFilter
+        {
+            agentTypeID = _agent.agentTypeID,
+            areaMask = _agent.areaMask
+        };
+
+        public bool TryStep(in WildlifeHabitat patch, float3 target, float speed)
+        {
+            // AI: Require a direct walkable segment. Reject detours and links for a single grazing step.
+            if (!NavMesh.SamplePosition(target, out var hit, 0.2f, Filter) ||
+                !patch.Contains(hit.position) ||
+                math.distance(Position.xz, ((float3)hit.position).xz) < _agent.stoppingDistance + 0.25f ||
+                _agent.Raycast(hit.position, out _) || !_agent.CalculatePath(hit.position, _path) ||
+                _path.status != NavMeshPathStatus.PathComplete || _path.GetCornersNonAlloc(_stepCorners) != 2)
+            {
+                return false;
+            }
+            return Follow(hit.position, speed);
+        }
+
+        private readonly Vector3[] _stepCorners = new Vector3[3];
+
         public bool TryStart(Entity site, in WildlifeHabitat area)
         {
             _failedSite = site;
             _center = area.Center;
-            var filter = new NavMeshQueryFilter
-            {
-                agentTypeID = _agent.agentTypeID,
-                areaMask = _agent.areaMask
-            };
             float3 point = area.Center;
             if (area.Capacity > 1)
             {
                 point.xz += _direction * math.min(4, area.Radius * 0.6f);
             }
-            if (!NavMesh.SamplePosition(point, out var hit, _sampleDistance, filter) &&
-                !NavMesh.SamplePosition(area.Center, out hit, _sampleDistance, filter))
+            if (!NavMesh.SamplePosition(point, out var hit, _sampleDistance, Filter) &&
+                !NavMesh.SamplePosition(area.Center, out hit, _sampleDistance, Filter))
             {
                 return Fail($"No walkable point within {_sampleDistance:F1} m of {point} or the habitat center");
             }
@@ -70,16 +87,21 @@ namespace SaintAveline.Wildlife
                 return Fail($"{_path.status} to {hit.position}, path ends at {end}");
             }
 
-            // AI: Raycasts can hit valid path corners at tile boundaries. Advancing stops unsupported links.
+            return Follow(hit.position, Speed);
+        }
+
+        private bool Follow(Vector3 target, float speed)
+        {
             if (!_agent.SetPath(_path))
             {
-                return Fail($"SetPath rejected the complete path to {hit.position}");
+                return Fail($"SetPath rejected the complete path to {target}");
             }
             _failedSite = Entity.Null;
             _failure = null;
             _lastWarning = default;
             _agent.isStopped = false;
-            _target = hit.position;
+            _agent.speed = speed;
+            _target = target;
             _remaining = float.PositiveInfinity;
             _progressPosition = ((float3)_agent.nextPosition).xz;
             _stalled = 0;

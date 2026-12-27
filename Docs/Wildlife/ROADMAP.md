@@ -1,4 +1,4 @@
-<!-- AI: Track wildlife phases, ground animal state architecture and pending gameplay checks. -->
+<!-- AI: Track wildlife phases, ground animal behavior, grazing and pending gameplay checks. -->
 # Wildlife simulation roadmap
 
 ## Phase overview
@@ -33,8 +33,8 @@
 | ☑ | 6.3.1 | Share ground activity states for idle, feeding, resting and sleeping |
 | ☑ | 6.3.2 | Separate stationary and traveling states from activity decisions |
 | ☑ | 6.3.3 | Separate gait and posture blending from Unity clip playback |
-| ☐ | 6.4 | **Next** — Extend goat grazing with procedural movement and loose herding |
-| ☐ | 6.5 | Integrate 8–12 goats at the fishing village beach. Test routes to dunes, rocky slopes, shade and fresh water. |
+| ☑ | 6.4 | Procedural grazing steps and loose herding within reserved feeding patches |
+| ☐ | 6.5 | **Next** — Integrate 8–12 goats at the fishing village beach. Test routes to dunes, rocky slopes, shade and fresh water. |
 | ☐ | 7 | Daily routines for wildlife |
 | ☐ | 7.1 | Shared species schedules and integration with the island clock |
 | ☐ | 7.2 | Population decisions, needs and individual activity timing |
@@ -193,6 +193,13 @@ The [shared goat prefab](../../Assets/_Game/Environment/Wildlife/Goats/GrazingGo
 - [x] Extract animation weights and stride timing. Reuse the existing visual component, clips and hoof solver.
 - [x] Check simulated trips, blocked routes, posture reversals and 20,000 frames of animation weights.
 - [ ] Verify the [ground animal states](README.md#phases-631633--ground-animal-states) in Play Mode with the downtown herd and a single activity override.
+
+### Phase 6.4 — Grazing and loose herding
+
+- [x] Alternate eating with short, independently timed steps. Reuse the existing clips, hoof solver and movement states.
+- [x] Use group steering to select local targets. Keep the feeding reservation and visit timer during each step.
+- [x] Reject blocked targets and resume feeding. Verify interruption, reservation handling and separation in simulated tests.
+- [ ] Check the [downtown grazing settings](README.md#phase-64--grazing-and-loose-herding) in Play Mode. Verify spacing, step length, hoof contact and departure for Pier 2.
 
 ## Future animal support
 
