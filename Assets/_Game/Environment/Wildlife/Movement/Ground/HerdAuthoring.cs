@@ -1,4 +1,4 @@
-// AI: HerdAuthoring sets the schedule, territory and gait, owns one group entity and reuses scene animals before creating additional members.
+// AI: HerdAuthoring restores routine controls, sets the schedule, territory and gait, owns one group entity and reuses scene animals before creating additional members.
 using System.Collections.Generic;
 using Unity.Entities;
 using Unity.Mathematics;
@@ -67,6 +67,17 @@ namespace SaintAveline.Wildlife
                 }
             }
             Apply();
+            RoutineCheckpoint.Restored += RestoreControls;
+        }
+
+        private void RestoreControls(World world)
+        {
+            if (_world == world && world.EntityManager.Exists(Owner))
+            {
+                _group = world.EntityManager.GetComponentData<AnimalGroup>(Owner);
+                _activities = _group.Decision.Allowed;
+                _activity = _group.Plan.Enabled ? GroundActivity.Scheduled : (GroundActivity)_group.Decision.Command;
+            }
         }
 
         private void OnValidate()
@@ -156,6 +167,7 @@ namespace SaintAveline.Wildlife
 
         private void OnDisable()
         {
+            RoutineCheckpoint.Restored -= RestoreControls;
             foreach (var member in _members)
             {
                 if (member)

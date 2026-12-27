@@ -1,4 +1,6 @@
+// AI: GameTimeControllerEditor previews lighting, controls island time and saves or loads wildlife routines in Play Mode.
 using System.Collections.Generic;
+using System.IO;
 using SaintAveline;
 using UnityEditor.SceneManagement;
 using UnityEngine.Rendering;
@@ -53,6 +55,38 @@ public sealed class GameTimeControllerEditor : Editor
         }
         DrawTime(clock.CurrentHour * 60 + clock.CurrentMinute, clock.MinutesPerDay,
             clock.Sunrise, clock.Sunset, minute => Seek(clock, minute));
+        EditorGUILayout.Space();
+        EditorGUILayout.LabelField("Wildlife checkpoint", EditorStyles.boldLabel);
+        using (new EditorGUILayout.HorizontalScope())
+        {
+            if (GUILayout.Button("Save routines"))
+            {
+                string path = EditorUtility.SaveFilePanel("Save wildlife routines", Application.persistentDataPath,
+                    "wildlife-routines", "json");
+                Checkpoint(path, file => File.WriteAllText(file, clock.CaptureRoutineCheckpoint()));
+            }
+            if (GUILayout.Button("Load routines"))
+            {
+                string path = EditorUtility.OpenFilePanel("Load wildlife routines", Application.persistentDataPath, "json");
+                Checkpoint(path, file => clock.RestoreRoutineCheckpoint(File.ReadAllText(file)));
+            }
+        }
+    }
+
+    private static void Checkpoint(string path, System.Action<string> operation)
+    {
+        if (string.IsNullOrEmpty(path))
+        {
+            return;
+        }
+        try
+        {
+            operation(path);
+        }
+        catch (System.Exception error)
+        {
+            Debug.LogError($"[Wildlife] Could not process {path}. {error.Message}");
+        }
     }
 
     private static void DrawTime(int current, int length, int sunrise, int sunset, System.Action<int> seek)

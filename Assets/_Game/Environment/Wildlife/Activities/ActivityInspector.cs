@@ -1,4 +1,4 @@
-// AI: ActivityInspector shows habitat preferences, needs, decisions, grazing steps, live group counts, destinations and individual progress in the Unity Editor.
+// AI: ActivityInspector shows transition timing, decision counts, habitat preferences, needs, decisions, grazing steps, live group counts, destinations and individual progress in the Unity Editor.
 #if UNITY_EDITOR
 using System.Collections.Generic;
 using Unity.Entities;
@@ -10,6 +10,7 @@ namespace SaintAveline.Wildlife
     public abstract class ActivityInspector : Editor
     {
         private readonly Dictionary<string, int> _counts = new Dictionary<string, int>();
+        private readonly Dictionary<DecisionReason, int> _reasons = new Dictionary<DecisionReason, int>();
         private readonly Dictionary<string, int> _destinations = new Dictionary<string, int>();
         private readonly List<(int Slot, string Text)> _members = new List<(int, string)>();
         private double _refresh;
@@ -45,6 +46,8 @@ namespace SaintAveline.Wildlife
 
         protected void Report(int slot, string activity, string destination, string individual, in AnimalNeeds needs)
         {
+            _reasons.TryGetValue(needs.Reason, out int decisions);
+            _reasons[needs.Reason] = decisions + 1;
             _counts.TryGetValue(activity, out int count);
             _counts[activity] = count + 1;
             _destinations.TryGetValue(destination, out int visitors);
@@ -85,7 +88,13 @@ namespace SaintAveline.Wildlife
                 EditorGUILayout.LabelField("Preferred habitat", window.PreferredHabitat.ToString());
             }
             int next = (now + window.MinutesLeft) % clock.MinutesPerDay;
-            EditorGUILayout.LabelField("Next entry", $"{window.Next} at {TimeLabel(next)} ({window.MinutesLeft} min)");
+            string day = next <= now ? " tomorrow" : "";
+            string target = window.NextHabitat == HabitatKind.Any ? "" : $" ({window.NextHabitat})";
+            EditorGUILayout.LabelField("Next transition", $"{window.Next}{target} at {TimeLabel(next)}{day}", EditorStyles.wordWrappedLabel);
+            float seconds = AnimalScheduleSystem.SecondsUntil?.Invoke(window.MinutesLeft) ?? float.NaN;
+            string eta = float.IsPositiveInfinity(seconds) ? "clock paused" :
+                float.IsNaN(seconds) ? "clock rate unavailable" : $"{seconds:F0} simulation seconds";
+            EditorGUILayout.LabelField("Time remaining", $"{window.MinutesLeft} game min, {eta}", EditorStyles.wordWrappedLabel);
         }
 
         protected void Status(EntityManager manager, Entity owner)
@@ -102,6 +111,7 @@ namespace SaintAveline.Wildlife
             {
                 _refresh = EditorApplication.timeSinceStartup + 0.4;
                 _last = owner;
+                _reasons.Clear();
                 _counts.Clear();
                 _destinations.Clear();
                 _members.Clear();
@@ -112,6 +122,11 @@ namespace SaintAveline.Wildlife
             EditorGUILayout.LabelField("Current Activity", EditorStyles.boldLabel);
             EditorGUILayout.LabelField("Members", _members.Count.ToString());
             foreach (var pair in _counts)
+            {
+                EditorGUILayout.LabelField($"{pair.Value}  {pair.Key}", EditorStyles.wordWrappedLabel);
+            }
+            EditorGUILayout.LabelField("Decision reasons", EditorStyles.boldLabel);
+            foreach (var pair in _reasons)
             {
                 EditorGUILayout.LabelField($"{pair.Value}  {pair.Key}", EditorStyles.wordWrappedLabel);
             }

@@ -1,4 +1,4 @@
-// AI: AnimalScheduleSystem provides travel timing and publishes group commands before habitat selection and caches each minute's result.
+// AI: AnimalScheduleSystem resolves the current window directly and invalidates cached plans after seeks and loads.
 using Unity.Entities;
 
 namespace SaintAveline.Wildlife
@@ -10,6 +10,10 @@ namespace SaintAveline.Wildlife
         public ScheduleWindow Window;
         private Unity.Mathematics.int4 _minuteKey;
         private bool _resolved;
+        private uint _revision;
+        private uint _seed;
+        private HabitatUse _allowed;
+        private UnityObjectRef<AnimalSchedule> _source;
 
         public void Select(bool enabled)
         {
@@ -35,10 +39,15 @@ namespace SaintAveline.Wildlife
             }
             var key = new Unity.Mathematics.int4(
                 (int)clock.MinuteOfDay, clock.MinutesPerDay, clock.Sunrise, clock.Sunset);
-            if (_resolved && key.Equals(_minuteKey))
+            if (_resolved && key.Equals(_minuteKey) && _source.Equals(Asset) && _allowed == decision.Allowed &&
+                _seed == seed && _revision == RoutineTimeline.Revision)
             {
                 return;
             }
+            _revision = RoutineTimeline.Revision;
+            _source = Asset;
+            _seed = seed;
+            _allowed = decision.Allowed;
             _minuteKey = key;
             _resolved = true;
             Window = schedule.Resolve(clock, decision.Allowed, seed, 0);
@@ -49,6 +58,8 @@ namespace SaintAveline.Wildlife
         internal struct MemberClock
         {
             private Unity.Mathematics.int4 _time;
+            private uint _revision;
+            private uint _seed;
             private UnityObjectRef<AnimalSchedule> _asset;
             private HabitatUse _allowed;
             private ScheduleWindow _window;
@@ -60,10 +71,13 @@ namespace SaintAveline.Wildlife
                 {
                     return plan.Window;
                 }
-                if (_time.Equals(plan._minuteKey) && _allowed == group.Decision.Allowed && _asset.Equals(plan.Asset))
+                if (_revision == plan._revision && _seed == plan._seed &&
+                    _time.Equals(plan._minuteKey) && _allowed == group.Decision.Allowed && _asset.Equals(plan.Asset))
                 {
                     return _window;
                 }
+                _revision = plan._revision;
+                _seed = plan._seed;
                 _time = plan._minuteKey;
                 _allowed = group.Decision.Allowed;
                 _asset = plan.Asset;
@@ -74,6 +88,18 @@ namespace SaintAveline.Wildlife
                 return _window;
             }
         }
+    }
+
+    // AI: The gameplay clock can invalidate plans without depending on ECS types.
+    public static class RoutineTimeline
+    {
+        public static uint Revision { get; private set; }
+
+        public static void Refresh()
+        {
+            Revision++;
+        }
+
     }
 
     [UpdateBefore(typeof(HabitatRegistrySystem))]

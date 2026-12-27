@@ -1,4 +1,4 @@
-// AI: BirdActivityInspector reports active routes, individual needs and edits scheduled and manual flock commands outside play and live ECS commands during play.
+// AI: BirdActivityInspector reports route decisions, individual needs and edits scheduled and manual flock commands outside play and live ECS commands during play.
 #if UNITY_EDITOR
 using System.Collections.Generic;
 using SaintAveline.Wildlife;
@@ -100,6 +100,27 @@ namespace SaintAveline.Birds
             return found;
         }
 
+        private static string RouteReason(in BirdHabitatPlan plan, in FlockRoute route, in HabitatReservation claim)
+        {
+            if (route.Draining)
+            {
+                return "Finishing visits";
+            }
+            if (plan.Serving != HabitatUse.None)
+            {
+                return $"Critical need — {plan.Serving}";
+            }
+            if (plan.Early != HabitatUse.None)
+            {
+                return $"Early departure — {plan.Early}";
+            }
+            if (plan.Phase == DispersalPhase.Gathering && !claim.Open)
+            {
+                return "Gathering";
+            }
+            return claim.Open ? "" : "Waiting for departure";
+        }
+
         protected override void ReadMembers(EntityManager manager, Entity owner)
         {
             var group = manager.GetComponentData<AnimalGroup>(owner);
@@ -124,6 +145,14 @@ namespace SaintAveline.Birds
                     {
                         var registry = manager.World.GetExistingSystemManaged<HabitatRegistrySystem>();
                         waiting = registry?.Explain(group.Search(area.Center, route.Count)) ?? "Loading habitats";
+                    }
+                    if (reservation.Managed && reservation.Site != Entity.Null)
+                    {
+                        string reasonLabel = RouteReason(manager.GetComponentData<BirdHabitatPlan>(bird.Group), route, reservation);
+                        if (reasonLabel.Length > 0)
+                        {
+                            label += $" ({reasonLabel})";
+                        }
                     }
                     destination = (reservation, route.Dispersed ? $"Group {route.Index + 1} — {label}" : label, waiting);
                     _routes.Add(bird.Group, destination);

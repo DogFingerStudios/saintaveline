@@ -1,4 +1,4 @@
-<!-- AI: Configure species routines, flock dispersal, wildlife needs, schedules, territories, activities, movement and animation. -->
+<!-- AI: Configure and restore species routines, flock dispersal, wildlife needs, schedules, territories, activities, movement and animation. -->
 # Saint Aveline wildlife
 
 ## Where to find things
@@ -146,6 +146,34 @@ The two species use [SparrowDailyRoutine.asset](../../Assets/_Game/Environment/W
 **Call Rate** multiplies the rate of the existing pooled calls. Zero and 1 use normal timing. Rest periods reduce calls. Crow gathering uses 2× timing with the same volume and voice limit. Sleeping birds are silent. Scheduled sleep keeps a landed bird asleep past **Stay Seconds** until wake-up or an interruption. Commands, urgent needs and a lost reservation can interrupt the routine.
 
 **Habitat markers** define search areas. Birds still need a clear approach and solid collider to land. The garden drinking spot represents water access and reuses the peck animation. No water mesh, tree sockets or rooftop animations are required. A habitat name does not guarantee a specific landing surface.
+
+## Phase 7.5 — Routine continuity and checkpoints
+
+### Inspect a running routine
+
+Select an active **Bird Spawner Authoring** or **Herd Authoring** in Play Mode. **Scheduled activity** shows the group's current clock entry. **Next transition** includes the target habitat and marks entries on the next day. **Time remaining** shows game minutes and estimated simulation seconds, accounting for different day and night speeds.
+
+**Current Activity** counts what the animals are doing. **Decision reasons** counts members following a schedule, manual command, automatic choice or critical need. **Destinations** identifies each active route. A flock can leave early, gather, wait for visits to finish or divert for a critical need. Select **Inspect member** to compare one animal's current behavior with its needs and the group plan.
+
+### Change the clock
+
+In **Game Time Controller → Live clock**, use the slider or a time button to pause and seek directly. Click **Resume time** to continue. A seek resolves the current window without replaying earlier activities. Animals still travel normally and complete safe takeoffs. Clock pause leaves movement, needs and visit timers running. Pause Play Mode to freeze the simulation.
+
+Gameplay code can use `SetTime` for a silent seek or `AdvanceMinutes` and `AdvanceHours` to dispatch crossed clock events. Schedules resolve the final window. Changes to sunrise, sunset, schedule, seed or permissions invalidate the corresponding cached decision.
+
+### Save and reload
+
+1. Wait until the Birds SubScene and herd members have loaded. In Play Mode, select **Game Time Controller → Wildlife checkpoint → Save routines** and choose a JSON file.
+2. Change the clock and a group command, or restart Play Mode with the same active populations.
+3. Select **Load routines** and choose the file. Check the day, time, running state, group command and member needs. Allow gameplay to advance for route and Inspector updates.
+
+The checkpoint records elapsed days, fractional time, clock running state, group commands and permissions, and each member's hunger, thirst, fatigue and active need. Populations match by species and schedule name, territory, seed and starting position. Members match by permanent slot. A different day length or mismatched roster prevents the restore. Restore with the same active spawners and member slots. Unique seeds distinguish colocated groups.
+
+This is a wildlife checkpoint. It does not save the player, transforms, animations, paths, pending individual commands or the entire world. The simulation uses current daylight settings and resolves routes and reservations from the restored plan. Existing individual overrides still apply. Runtime code can embed the JSON returned by `GameTimeController.CaptureRoutineCheckpoint()` and pass it to `RestoreRoutineCheckpoint(json)` after populations load.
+
+### Repeatable checks
+
+In **Window → General → Test Runner → EditMode**, run **WildlifeRoutineTests**. The tests cover three days starting at noon, fractional clock restoration, permissions, daylight edits, checkpoint loading with new entity IDs and rejection of changed slots. In Play Mode, also confirm flight and landing behavior across the morning split, midday rest, evening reunion and overnight sleep.
 
 ## Ground travel
 

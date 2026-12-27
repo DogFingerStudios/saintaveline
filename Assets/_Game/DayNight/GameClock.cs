@@ -1,4 +1,4 @@
-// AI: GameClock calculates travel time and exposes the island calendar and daylight times to wildlife and gameplay systems.
+// AI: GameClock restores dates silently, calculates travel time and exposes the island calendar and daylight times to wildlife and gameplay systems.
 using System;
 
 namespace SaintAveline
@@ -47,13 +47,20 @@ namespace SaintAveline
             MinuteOfDay %= MinutesPerDay;
         }
 
-        public void SetMinute(int minute)
+        public void SetMinute(int minute) => Restore(TotalDaysElapsed, minute);
+
+        // AI: Loading and seeking must not dispatch events for intermediate minutes.
+        public void Restore(int elapsedDays, double minute)
         {
-            if (minute < 0 || minute >= MinutesPerDay)
+            if (elapsedDays < 0)
+            {
+                throw new ArgumentOutOfRangeException(nameof(elapsedDays));
+            }
+            if (!(minute >= 0 && minute < MinutesPerDay))
             {
                 throw new ArgumentOutOfRangeException(nameof(minute));
             }
-
+            TotalDaysElapsed = elapsedDays;
             MinuteOfDay = minute;
         }
 

@@ -1,4 +1,4 @@
-// AI: BirdHabitatSystem updates individual needs and plans trips to scheduled habitats for critical needs and upcoming routines.
+// AI: BirdHabitatSystem refreshes destinations on time changes, updates individual needs and plans trips to scheduled habitats for critical needs and upcoming routines.
 using System.Collections.Generic;
 using SaintAveline.Wildlife;
 using Unity.Entities;
@@ -27,6 +27,7 @@ namespace SaintAveline.Birds
         private static readonly HabitatUse[] _responses = { HabitatUse.Feed, HabitatUse.Drink, HabitatUse.Rest, HabitatUse.Sleep };
         private readonly Dictionary<Entity, int4> _votes = new Dictionary<Entity, int4>();
         private double _nextCheck;
+        private uint _revision;
 
         protected override void OnCreate()
         {
@@ -37,10 +38,12 @@ namespace SaintAveline.Birds
         protected override void OnUpdate()
         {
             double now = SystemAPI.Time.ElapsedTime;
-            if (now < _nextCheck || SystemAPI.Time.DeltaTime <= 0)
+            bool refresh = _revision != RoutineTimeline.Revision;
+            if ((!refresh && now < _nextCheck) || SystemAPI.Time.DeltaTime <= 0)
             {
                 return;
             }
+            _revision = RoutineTimeline.Revision;
             float dt = _nextCheck == 0 ? SystemAPI.Time.DeltaTime : (float)(now - _nextCheck + 0.5);
             _nextCheck = now + 0.5;
             _visiting.Clear();
@@ -91,6 +94,12 @@ namespace SaintAveline.Birds
                 if (part.Count == 0 || part.Draining)
                 {
                     continue;
+                }
+                if (refresh)
+                {
+                    plan.ValueRW.Early = HabitatUse.None;
+                    plan.ValueRW.Serving = HabitatUse.None;
+                    plan.ValueRW.LeadSeconds = 0;
                 }
                 plan.ValueRW.Phase = part.Phase;
                 UpdateDestination(id, part.Area(spawners[part.Owner]), groups[part.Owner], ref plan.ValueRW, ref claim.ValueRW, now);

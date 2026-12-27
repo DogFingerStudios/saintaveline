@@ -1,4 +1,4 @@
-<!-- AI: Track wildlife phases, species routines, flock dispersal, individual needs, schedules and pending gameplay checks. -->
+<!-- AI: Track wildlife phases, routine continuity, species routines, flock dispersal, individual needs, schedules and pending gameplay checks. -->
 # Wildlife simulation roadmap
 
 ## Phase overview
@@ -35,13 +35,13 @@
 | ☑ | 6.3.3 | Separate gait and posture blending from Unity clip playback |
 | ☑ | 6.4 | Procedural grazing steps and loose herding within reserved feeding patches |
 | ☑ | 6.5 | Eight fishing village goats, independent habitat selection, shade, sleeping ground and freshwater access |
-| ☐ | 7 | Daily routines for wildlife (in progress) |
+| ☑ | 7 | Daily routines for wildlife |
 | ☑ | 7.1 | Shared species schedules and integration with the island clock |
 | ☑ | 7.2 | Population decisions, needs and individual activity timing |
 | ☑ | 7.3 | Daytime dispersal and evening regrouping |
 | ☑ | 7.4 | Sparrow and crow routines at Saint Aveline habitats |
-| ☐ | 7.5 | **Next** — Schedule continuity, debugging and full-day tests |
-| ☐ | 8 | Shared threat detection, activity interruption, escape and safe return to scheduled activities |
+| ☑ | 7.5 | Schedule continuity, wildlife checkpoints, Inspector diagnostics and full-day tests |
+| ☐ | 8 | **Next** — Shared threat detection, activity interruption, escape and safe return to scheduled activities |
 | ☐ | 8.1 | Let the player shoot individual birds in flight, on a perch or on the ground |
 | ☐ | 8.2 | Handle lethal hits, falling, landing, cleanup and surviving flock counts |
 | ☐ | 9 | Weather, food availability and population ecology |
@@ -50,7 +50,7 @@
 
 ## Validation status
 
-Both assemblies compiled independently. Standalone checks passed for population changes, 14,400 flight updates, 525 visits, nine landing-site cases, audio behavior, habitat selection and 40 outbound and return flight legs. Unity Play Mode validation remains open.
+Checkboxes mark implementation. Unity validation is tracked separately. Wildlife, Birds, GameCore, the clock Inspector and Edit Mode tests compiled. Standalone checks passed for population changes, 14,400 flight updates, 525 visits, nine landing-site cases, audio behavior, habitat selection and 40 outbound and return flight legs. Unity Play Mode validation remains open.
 
 ## Phase 5.5 — Unity Play Mode test plan
 
@@ -307,7 +307,15 @@ Phase 5 silences sleeping birds. Phase 7.4 schedules sleep, reduces calls during
 | Return and settle | 17:40–18:10, return to East Roost | 17:45–18:30, travel to the Memorial Gardens pine roost and settle |
 | Sleep | 18:10 until the next wake window | 18:30 until the next wake window |
 
-**7.5 — Continuity and validation.** Show each flock's current activity, destination, decision reason and next transition in the Editor. Test starting at noon, crossing midnight, pausing, advancing time, changing daylight hours and reloading a save. Resolve the current activity after a time jump without replaying missed transitions. Verify morning dispersal, midday rest, evening feeding and overnight roost occupancy over several days.
+**7.5 — Continuity and validation.** See [routine checkpoints and diagnostics](README.md#phase-75--routine-continuity-and-checkpoints).
+
+- [x] Show group activity, decision counts, destination, next transition and remaining game and simulation time. Identify early trips, gathering and critical diversions.
+- [x] Resolve the current window after clock changes, permission changes and reloads. Keep silent seeks separate from gameplay events.
+- [x] Save and restore clock and wildlife routine data. Check the population roster before applying member data. Reuse the existing navigation and reservation systems.
+- [x] Add Edit Mode tests for both species, same-minute changes, overnight transitions and checkpoint compatibility.
+- [x] Run standalone checks for five simulated days of habitat decisions, evening staging and overnight reservations. Check clock pause, fractional midnight, changed daylight, member restoration and rejection of incompatible rosters.
+- [ ] Run **WildlifeRoutineTests** in Unity. The isolated Editor could not start the Package Manager IPC service. Standalone checks used an ECS test double and .NET JSON serialization.
+- [ ] In Play Mode, load a checkpoint after restarting the scene. Verify visual continuity, individual needs and physical roost occupancy across multiple days.
 
 ### Phase 8 — Gunfire and wildlife
 

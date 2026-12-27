@@ -1,4 +1,4 @@
-// AI: GroundAnimal connects individual needs, a schedule, model, grazing cycle, posture and NavMeshAgent to one wildlife entity.
+// AI: GroundAnimal restores standalone commands and connects individual needs, a schedule, model, grazing cycle, posture and NavMeshAgent to one wildlife entity.
 using Unity.Entities;
 using Unity.Transforms;
 using UnityEngine;
@@ -81,6 +81,7 @@ namespace SaintAveline.Wildlife
             };
             if (!herd)
             {
+                RoutineCheckpoint.Restored += RestoreControls;
                 manager.AddComponentData(owner, new AnimalGroup
                 {
                     Population = new AnimalPopulation { Count = 1, Center = transform.position, Seed = 1 },
@@ -158,8 +159,19 @@ namespace SaintAveline.Wildlife
             Leave();
         }
 
+        private void RestoreControls(World world)
+        {
+            if (_world == world && world.EntityManager.Exists(_entity))
+            {
+                var group = world.EntityManager.GetComponentData<AnimalGroup>(_entity);
+                _activities = group.Decision.Allowed;
+                _activity = group.Plan.Enabled ? GroundActivity.Scheduled : (GroundActivity)group.Decision.Command;
+            }
+        }
+
         internal void Leave()
         {
+            RoutineCheckpoint.Restored -= RestoreControls;
             _route?.Stop();
             _route = null;
             _traveler?.ResetPose();

@@ -1,4 +1,4 @@
-// AI: GameTimeController advances the island clock and shares travel timing and the active clock with wildlife.
+// AI: GameTimeController saves wildlife checkpoints, advances the island clock and shares travel timing and the active clock with wildlife.
 using System;
 using UnityEngine;
 
@@ -25,6 +25,17 @@ namespace SaintAveline
         [SerializeField, Min(1)] private float _nightDurationInSeconds = 600;
         [SerializeField, Min(0)] private float _timeScale = 1;
         [SerializeField] private bool _timeRunning = true;
+
+        [Serializable]
+        private sealed class RoutineSave
+        {
+            public int Version;
+            public int ElapsedDays;
+            public int DayLength;
+            public double Minute;
+            public bool Running;
+            public Wildlife.RoutineCheckpoint Wildlife;
+        }
 
         private GameClock _clock;
         public static GameTimeController Instance { get; private set; }
@@ -91,6 +102,7 @@ namespace SaintAveline
             }
             Wildlife.AnimalScheduleSystem.Clock = _clock;
             Wildlife.AnimalScheduleSystem.SecondsUntil = SecondsUntil;
+            Wildlife.RoutineTimeline.Refresh();
         }
 
         private void OnDisable()
@@ -163,11 +175,52 @@ namespace SaintAveline
                 throw new ArgumentOutOfRangeException(nameof(hour));
             }
             _clock.SetMinute(hour * 60 + minute);
+            Wildlife.RoutineTimeline.Refresh();
         }
 
-        public void AdvanceMinutes(int minutes) => _clock.AdvanceMinutes(minutes);
+        public string CaptureRoutineCheckpoint()
+        {
+            return JsonUtility.ToJson(new RoutineSave
+            {
+                Version = 1,
+                ElapsedDays = _clock.TotalDaysElapsed,
+                DayLength = _clock.MinutesPerDay,
+                Minute = _clock.MinuteOfDay,
+                Running = _timeRunning,
+                Wildlife = Wildlife.RoutineCheckpoint.Capture()
+            });
+        }
+
+        public void RestoreRoutineCheckpoint(string json)
+        {
+            var save = JsonUtility.FromJson<RoutineSave>(json);
+            if (save == null || save.Version != 1 || save.Wildlife == null || save.DayLength != MinutesPerDay ||
+                save.ElapsedDays < 0 || !(save.Minute >= 0 && save.Minute < MinutesPerDay))
+            {
+                throw new System.IO.InvalidDataException("Invalid wildlife checkpoint or incompatible day length.");
+            }
+            save.Wildlife.Restore();
+            _clock.Restore(save.ElapsedDays, save.Minute);
+            _timeRunning = save.Running;
+            Wildlife.RoutineTimeline.Refresh();
+        }
+
+        public void AdvanceMinutes(int minutes)
+        {
+            _clock.AdvanceMinutes(minutes);
+            Wildlife.RoutineTimeline.Refresh();
+        }
         public void AdvanceHours(int hours) => AdvanceMinutes(checked(hours * 60));
-        public void PauseTime() => _timeRunning = false;
-        public void ResumeTime() => _timeRunning = true;
+        public void PauseTime() => SetRunning(false);
+        public void ResumeTime() => SetRunning(true);
+
+        private void SetRunning(bool running)
+        {
+            if (running != _timeRunning)
+            {
+                _timeRunning = running;
+                Wildlife.RoutineTimeline.Refresh();
+            }
+        }
     }
 }
