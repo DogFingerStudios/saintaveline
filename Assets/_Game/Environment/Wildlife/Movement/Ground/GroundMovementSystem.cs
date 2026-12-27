@@ -1,4 +1,4 @@
-// AI: GroundMovementSystem updates individual travelers. GroundTraveler manages reservations, visits and retries.
+// AI: GroundMovementSystem updates individual travelers. GroundTraveler manages reservations, posture, visits and retries.
 using Unity.Entities;
 using Unity.Mathematics;
 using Unity.Transforms;
@@ -20,6 +20,9 @@ namespace SaintAveline.Wildlife
     internal sealed class GroundTraveler : IComponentData
     {
         private IGroundRoute _route;
+        private readonly GroundPosture _posture;
+        private bool HasPosture => _posture && _posture.isActiveAndEnabled;
+        private bool NeedsToStand => HasPosture && !_posture.Standing;
         public HabitatUse? ActivityOverride { get; set; }
         private HabitatUse _uses;
         private Entity _previous;
@@ -35,14 +38,40 @@ namespace SaintAveline.Wildlife
         {
         }
 
-        public GroundTraveler(float staySeconds, IGroundRoute route, HabitatUse? activityOverride = null)
+        public GroundTraveler(float staySeconds, IGroundRoute route, HabitatUse? activityOverride = null,
+            GroundPosture posture = null)
         {
             _route = route;
+            _posture = posture;
             _staySeconds = staySeconds;
             ActivityOverride = activityOverride;
         }
 
         public void Tick(HabitatRegistrySystem registry, in AnimalGroup group, in GroupMember member,
+            ref HabitatReservation claim, ref LocalTransform pose, float dt)
+        {
+            UpdateVisit(registry, group, member, ref claim, ref pose, dt);
+            if (HasPosture)
+            {
+                _posture.Advance(CurrentActivity, dt);
+            }
+        }
+
+        public void ResetPose()
+        {
+            if (_posture)
+            {
+                _posture.ResetPose();
+            }
+        }
+
+        private void BeginVisit(HabitatUse choices, float duration)
+        {
+            _visit.Begin(ActivityDecision.Choose(choices, _sequence++));
+            _visit.Arrive(duration);
+        }
+
+        private void UpdateVisit(HabitatRegistrySystem registry, in AnimalGroup group, in GroupMember member,
             ref HabitatReservation claim, ref LocalTransform pose, float dt)
         {
             pose.Position = _route.Position;
@@ -55,8 +84,24 @@ namespace SaintAveline.Wildlife
                 Cancel(registry, ref claim);
                 return;
             }
-            if (_uses != search.Uses)
+            float duration = group.StaySeconds > 0 ? group.StaySeconds : _staySeconds;
+            if (_uses != search.Uses || (claim.Open && !_visit.Active && claim.Site != Entity.Null))
             {
+                // AI: Hold the resting place through wake-up. A new rest request can reverse the transition.
+                if (claim.Open && claim.Site != Entity.Null && claim.Area.Contains(pose.Position))
+                {
+                    if (GroundPosture.Reclines(search.Uses) && registry.Valid(search, claim))
+                    {
+                        _uses = search.Uses;
+                        BeginVisit(search.Uses & claim.Area.Activities, duration);
+                        return;
+                    }
+                    if (NeedsToStand)
+                    {
+                        _visit.Complete(0);
+                        return;
+                    }
+                }
                 Cancel(registry, ref claim);
                 _uses = search.Uses;
                 _visit.Wait(0);
@@ -77,14 +122,29 @@ namespace SaintAveline.Wildlife
             }
             if (_visit.Active)
             {
-                if (claim.Area.Contains(pose.Position) && !_visit.Advance(dt))
+                if (claim.Area.Contains(pose.Position))
                 {
-                    return;
+                    if ((HasPosture && !_posture.Settled) || !_visit.Advance(dt))
+                    {
+                        return;
+                    }
+                    // AI: Renew a fixed resting visit in place when there is no alternative site.
+                    search.PreferAlternative(claim.Site, claim.Area.Activities);
+                    if (GroundPosture.Reclines(_uses) && registry.Find(search, claim) == claim.Site)
+                    {
+                        BeginVisit(_uses & claim.Area.Activities, duration);
+                        return;
+                    }
                 }
                 _visit.Complete(0);
                 _previous = claim.Site;
                 _previousUses = claim.Area.Activities;
                 registry.Release(ref claim);
+            }
+            // AI: Reserve starts the NavMesh agent immediately. Finish waking before issuing a route.
+            if (NeedsToStand)
+            {
+                return;
             }
             if (claim.Site == Entity.Null)
             {
@@ -109,8 +169,7 @@ namespace SaintAveline.Wildlife
             {
                 _route.Stop();
                 claim.Open = true;
-                _visit.Begin(ActivityDecision.Choose(search.Uses & claim.Area.Activities, _sequence++));
-                _visit.Arrive(group.StaySeconds > 0 ? group.StaySeconds : _staySeconds);
+                BeginVisit(search.Uses & claim.Area.Activities, duration);
                 return;
             }
             if (!_route.Advancing(dt))

@@ -1,4 +1,4 @@
-<!-- AI: Track wildlife phases, quadruped hoof placement and pending gameplay checks. -->
+<!-- AI: Track wildlife phases, quadruped posture transitions and pending gameplay checks. -->
 # Wildlife simulation roadmap
 
 ## Phase overview
@@ -27,9 +27,9 @@
 | ☑ | 6.1.5 | Shared 1 km bake zones and continuous navigation per profile (superseded by 6.1.6) |
 | ☑ | 6.1.6 | Independent zone assets and bounded ground crossings |
 | ☑ | 6.2 | Map quadruped skeletons and use procedural IK for foot placement on uneven terrain |
-| ☐ | 6.2.1 | Proposed — Blend between standing, kneeling and lying down across quadruped species |
-| ☐ | 6.2.2 | Proposed — Fold the legs for rest and sleep, lower the head for sleep and stand up on waking |
-| ☐ | 6.3 | Walking, trotting and running gaits with smooth transitions |
+| ☑ | 6.2.1 | Blend between standing, kneeling and lying down across quadruped species |
+| ☑ | 6.2.2 | Fold the legs for rest and sleep, lower the head for sleep and stand up on waking |
+| ☐ | 6.3 | **Next** — Walking, trotting and running gaits with smooth transitions |
 | ☐ | 6.4 | Extend goat grazing with procedural movement and loose herding |
 | ☐ | 6.5 | Integrate 8–12 goats at the fishing village beach. Test routes to dunes, rocky slopes, shade and fresh water. |
 | ☐ | 7 | Daily routines for wildlife |
@@ -142,6 +142,8 @@ See [shared navigation instructions](README.md#phase-614--shared-navigation) and
 - [x] Save each successful bake separately and validate downtown paths before replacing data.
 - [x] Verify all 32 downtown paths before and after a southwest Small Quadruped bake. Only the selected file changed. The repeat skipped unchanged inputs.
 - [x] Select bake cells by gameplay Zone and agent profile. Add **Update NavMesh Zone Names**. Unity found nine names across 11 triggers.
+- [x] Add **Select Visible Tiles** to Island Navigation. Select cells in the last active Scene view and preserve checked agent profiles.
+- [ ] Verify **Select Visible Tiles** in Unity with perspective and orthographic views, including partially visible cells.
 - [x] Fix false stalls for all ground animals when Unity reports an unknown distance. Use 5 cm of horizontal movement to reset the five-second timer. Simulated moving and stationary cases passed.
 - [ ] In Play Mode, send **Downtown Goats** from Feed to Sleep at **Pier 2 - Rest Area2** and back. Verify continuous travel across the boundary without repeated **Path blocked** warnings. Check an NPC crossing separately.
 - [ ] Verify coverage beyond downtown as new routes are added. Bake missing cells for their profiles.
@@ -161,7 +163,20 @@ The [shared goat prefab](../../Assets/_Game/Environment/Wildlife/Goats/GrazingGo
 - [x] Sample idle, walk and feed in a Unity preview scene on flat ground, ±12° slopes, an 8 cm step and a turn on a slope. Verify root stability and recovery after removing the ground. Mean walking contact error stayed below 3 mm per case. The largest sample was 34 mm.
 - [ ] In Play Mode, test the downtown herd standing, walking and turning on level ground, slopes and small steps. Check for sliding, clipping, sudden leg bends and changes to the agent's route.
 
-The next proposed phases are **6.2.1** for posture transitions and **6.2.2** for resting, sleeping and waking. Phase 6.3 will control when each hoof lifts and lands during walking, trotting and running.
+### Phase 6.2.1 — Quadruped posture transitions
+
+- [x] Reuse the leg mapping and ground checks from Phase 6.2. Define standing, kneeling and lying poses for the goat first.
+- [x] Blend body height and leg rotations as the animal lowers itself or stands. Blend from standing hoof anchors to folded leg targets and back.
+- [x] Check the goat mesh in a Unity preview scene on level ground and ±12° slopes through kneeling, resting, sleeping, waking and a reversed kneel. The navigation root stayed fixed. The deepest sampled ground penetration was about 4 mm.
+- [ ] In Play Mode, check the downtown herd on uneven ground. Look for sliding, clipping and abrupt bends during an interrupted kneel.
+
+### Phase 6.2.2 — Rest, sleep and wake
+
+- [x] After arrival, use a lying pose with the head up for Rest and the head lowered for Sleep.
+- [x] On waking, raise the head and stand before the agent starts walking. Verify interruption and route timing in the simulated traveler test.
+- [ ] In Play Mode, verify Sleep → Rest → Sleep at Pier 2 and wake the herd with Feed. See [posture controls](README.md#phases-621-and-622--rest-sleep-and-wake).
+
+Phase 6.3 will control when each hoof lifts and lands during walking, trotting and running.
 
 ## Future animal support
 

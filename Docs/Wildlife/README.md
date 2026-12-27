@@ -1,4 +1,4 @@
-<!-- AI: Configure wildlife movement, habitats, animation and procedural hoof placement. -->
+<!-- AI: Configure wildlife movement, habitats, hoof placement and reversible rest poses. -->
 # Saint Aveline wildlife
 
 ## Where to find things
@@ -64,7 +64,7 @@ In **Game**, select **Downtown Goats** and press **F**. The four [GrazingGoat](.
 
 **Try a group change.** In Play Mode, change **Activity** from Feed to Rest. Leave Feed and Rest checked under **Allowed Activities**. Each goat releases its patch and seeks a reachable resting site. Switch back to Feed to return to the grazing patches.
 
-**Keep one goat feeding.** Select the child, enable **Ground Animal → Override Activity**, allow Feed and select Feed. With the herd set to Rest, that goat continues feeding. Clear the override to follow the herd again. Rest and Sleep use the idle pose. The downtown grazing sites only support Feed.
+**Keep one goat feeding.** Select the child, enable **Ground Animal → Override Activity**, allow Feed and select Feed. With the herd set to Rest, that goat continues feeding. Clear the override to follow the herd again. The downtown grazing sites only support Feed.
 
 The six **Downtown Grazing** markers in the Birds SubScene each accept one goat. More than six feeding goats need additional reachable places. Check NavMesh coverage if an animal waits. The imported clips cover idle, walking and feeding.
 
@@ -88,7 +88,29 @@ The NavMesh agent moves the animal. Ground Feeding Visual blends the imported cl
 
 **Other rigs** — Attach the component at ground level above the skeleton. It finds the body by the suffix `_ROOTSHJnt` and the four toe bones by suffixes such as `_l_FrontLeg_ToeSHJnt`. Each leg must follow Hip → Knee1 → Knee2 → Ankle → Ball → Toe. The solver preserves the animated second knee bend. A missing chain disables hoof placement and logs a warning. Check [rig compatibility](ANIMAL_RIGS.md) before reuse.
 
-Rest and Sleep still use standing idle. Lying down and waking are planned for Phases 6.2.1 and 6.2.2.
+### Phases 6.2.1 and 6.2.2 — Rest, sleep and wake
+
+In Play Mode, set **Downtown Goats → Herd Authoring → Activity** to **Sleep**. Allow Sleep, Rest and Feed. After the goats arrive at **Pier 2 - Rest Area2**, try **Rest**, **Sleep**, then **Feed**.
+
+| Command | Expected behavior |
+| --- | --- |
+| Rest | The goat stops at a compatible site, bends its forelegs first and settles with its head up. |
+| Sleep | The goat folds its legs, then lowers its head. Breathing continues while lying down. |
+| Rest ↔ Sleep | If the occupied site allows both activities, the goat keeps its place and changes head position. |
+| Feed | The goat raises its head, unfolds its legs and stands before walking. A new rest request during wake-up can reverse the movement. |
+
+**Stay Seconds** starts counting once the pose settles. A fixed rest or sleep visit renews in place if there is no other compatible site. Automatic activity selection can choose a different visit.
+
+Tune **Quadruped Foot Placement** on the shared goat prefab. **Weight** controls standing hoof correction. Disabling the component also disables reclining.
+
+| Setting | Goat default | Purpose |
+| --- | --- | --- |
+| Fold Seconds | 1.6 s | Time to kneel and lie down, or to stand up. |
+| Head Seconds | 0.8 s | Time to lower or raise the head. |
+| Rest Height | 0.433 m | Height of the skeleton root above the support plane when lying down. |
+| Sleep Angle | 64° | Additional downward neck rotation during sleep. |
+
+[GroundPosture](../../Assets/_Game/Environment/Wildlife/Movement/Ground/GroundPosture.cs) controls transition timing. Its quadruped implementation reuses the idle clip, leg solver and ground layers. The folded pose follows the ground normal under the body. Use an even resting patch away from ledges. Other rigs need compatible leg chains and a neck bone ending in `_Neck_01SHJnt` for the head movement. No new animation clips or NavMesh bake are required.
 
 ### Phase 6.1.4 — Shared navigation
 

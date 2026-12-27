@@ -1,11 +1,14 @@
-// AI: QuadrupedFootPlacement fits an animated quadruped to the ground without moving its navigation root.
+// AI: QuadrupedFootPlacement fits standing, kneeling and sleeping poses to terrain without moving its navigation root.
 using System;
+using SaintAveline.Wildlife;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
 [DisallowMultipleComponent]
-public sealed class QuadrupedFootPlacement : MonoBehaviour
+public sealed class QuadrupedFootPlacement : GroundPosture
 {
+    [SerializeField, Min(0.1f)] private float _restHeight = 0.433f;
+    [SerializeField, Range(0, 90)] private float _sleepAngle = 64;
     [SerializeField] private LayerMask _groundLayers = 9;
     [SerializeField, Min(0.01f)] private float _probeRange = 0.35f;
     [SerializeField, Min(0.001f)] private float _liftHeight = 0.065f;
@@ -16,10 +19,14 @@ public sealed class QuadrupedFootPlacement : MonoBehaviour
 
     private PhysicsScene _physics;
     private Transform _body;
+    private Transform _neck;
+    private Quaternion _bodyRotation;
+    private Quaternion _neckRotation;
     private Leg[] _legs;
     private Vector3 _animatedBody;
     private float _offset;
     private bool _posed;
+    private bool _hasGroundSample;
 
     private void OnEnable()
     {
@@ -27,12 +34,13 @@ public sealed class QuadrupedFootPlacement : MonoBehaviour
         var bones = GetComponentsInChildren<Transform>(true);
         Transform Find(string suffix) => Array.Find(bones, bone => bone.name.EndsWith(suffix, StringComparison.Ordinal));
         _body = Find("_ROOTSHJnt");
-        _legs = new[]
+        _neck = Find("_Neck_01SHJnt");
+        _legs = new Leg[]
         {
-            new Leg(Find("_l_FrontLeg_ToeSHJnt"), 1),
-            new Leg(Find("_r_FrontLeg_ToeSHJnt"), 1),
-            new Leg(Find("_l_HindLeg_ToeSHJnt"), -1),
-            new Leg(Find("_r_HindLeg_ToeSHJnt"), -1)
+            new Foreleg(Find("_l_FrontLeg_ToeSHJnt")),
+            new Foreleg(Find("_r_FrontLeg_ToeSHJnt")),
+            new HindLeg(Find("_l_HindLeg_ToeSHJnt")),
+            new HindLeg(Find("_r_HindLeg_ToeSHJnt"))
         };
         if (!_body || _body == transform || !Array.TrueForAll(_legs, leg => leg.Valid(_body)))
         {
@@ -47,10 +55,12 @@ public sealed class QuadrupedFootPlacement : MonoBehaviour
         Restore();
     }
 
-    private void OnDisable()
+    protected override void OnDisable()
     {
+        base.OnDisable();
         Restore();
         _offset = 0;
+        _hasGroundSample = false;
     }
 
     private void Restore()
@@ -60,6 +70,11 @@ public sealed class QuadrupedFootPlacement : MonoBehaviour
             return;
         }
         _body.localPosition = _animatedBody;
+        _body.localRotation = _bodyRotation;
+        if (_neck)
+        {
+            _neck.localRotation = _neckRotation;
+        }
         foreach (var leg in _legs)
         {
             leg.Restore();
@@ -75,7 +90,14 @@ public sealed class QuadrupedFootPlacement : MonoBehaviour
     private void PlaceFeet(float deltaTime)
     {
         _animatedBody = _body.localPosition;
-        float blend = 1 - Mathf.Exp(-deltaTime / _blendSeconds);
+        _bodyRotation = _body.localRotation;
+        if (_neck)
+        {
+            _neckRotation = _neck.localRotation;
+        }
+        // AI: A newly enabled animal has no previous terrain sample to blend from.
+        float blend = _hasGroundSample ? 1 - Mathf.Exp(-deltaTime / _blendSeconds) : 1;
+        _hasGroundSample = true;
         float lowest = _bodyTravel;
         float support = 0;
         foreach (var leg in _legs)
@@ -96,10 +118,82 @@ public sealed class QuadrupedFootPlacement : MonoBehaviour
         {
             leg.Apply(transform.forward, _weight);
         }
+        if (Fold > 0)
+        {
+            Recline();
+        }
         _posed = true;
     }
 
-    private sealed class Leg
+    private void Recline()
+    {
+        Vector3 center = transform.position;
+        Vector3 normal = Vector3.up;
+        if (_physics.Raycast(center + Vector3.up * _probeRange, Vector3.down, out var hit,
+            2 * _probeRange, _groundLayers, QueryTriggerInteraction.Ignore) && hit.normal.y >= 0.6f)
+        {
+            center = hit.point;
+            normal = hit.normal;
+        }
+
+        // AI: The forelegs kneel first. Reversing this curve stands the hindquarters up first.
+        float front = Mathf.SmoothStep(0, 1, Fold / 0.75f);
+        float rear = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(0.25f, 1, Fold));
+        float depth = (front + rear) * 0.5f;
+        float breath = Mathf.Sin(Time.time * 2.2f) * 0.004f;
+        var slope = Quaternion.FromToRotation(Vector3.up, normal);
+        var forward = slope * transform.forward;
+        var right = slope * transform.right;
+        var tilt = Quaternion.AngleAxis(14 * (front - rear), right) * Quaternion.Slerp(Quaternion.identity, slope, depth);
+        Vector3 pivot = _body.position - transform.position;
+        float height = Mathf.Lerp(pivot.y, _restHeight + breath, depth);
+        foreach (var leg in _legs)
+        {
+            leg.CaptureStandingPose();
+        }
+        _body.position = Vector3.Lerp(transform.position, center, depth) +
+            tilt * new Vector3(pivot.x, height, pivot.z);
+        _body.rotation = tilt * _body.rotation;
+        foreach (var leg in _legs)
+        {
+            leg.Fold(center, normal, forward, right, front, rear);
+        }
+        if (_neck)
+        {
+            _neck.rotation = Quaternion.AngleAxis(_sleepAngle * Sleep, right) * _neck.rotation;
+        }
+    }
+
+    private sealed class Foreleg : Leg
+    {
+        public Foreleg(Transform toe) : base(toe, 1)
+        {
+        }
+
+        protected override Pose Tuck(Pose standing, Vector3 target, Vector3 normal, Vector3 right, float amount)
+        {
+            // AI: Lift the toes clear of the ground as the front hoof rotates backwards.
+            var ankle = Vector3.Lerp(standing.position, target, amount);
+            ankle += normal * (Mathf.Sin(Mathf.PI * amount) * 0.08f);
+            return new Pose(ankle, Quaternion.AngleAxis(145 * amount, right) * standing.rotation);
+        }
+    }
+
+    private sealed class HindLeg : Leg
+    {
+        public HindLeg(Transform toe) : base(toe, -1)
+        {
+        }
+
+        protected override Pose Tuck(Pose standing, Vector3 target, Vector3 normal, Vector3 right, float amount)
+        {
+            // AI: Rear hooves support the body while the forelegs kneel.
+            var slide = Vector3.ProjectOnPlane(target - standing.position, normal);
+            return new Pose(standing.position + slide * amount, standing.rotation);
+        }
+    }
+
+    private abstract class Leg
     {
         private readonly Transform _hip;
         private readonly Transform _knee;
@@ -117,12 +211,13 @@ public sealed class QuadrupedFootPlacement : MonoBehaviour
         private Vector3 _correction;
         private float _stance;
         private bool _planted;
+        private Pose _standing;
 
         private float _contact;
 
         public float Support => _contact * _stance;
 
-        public Leg(Transform toe, float bend)
+        protected Leg(Transform toe, float bend)
         {
             _toe = toe;
             _ball = toe?.parent;
@@ -186,6 +281,31 @@ public sealed class QuadrupedFootPlacement : MonoBehaviour
             _correction = _target - _ankle.position;
             _contact = Mathf.Lerp(_contact, 1, blend);
         }
+
+        public void CaptureStandingPose()
+        {
+            _standing = new Pose(_ankle.position, _ankle.rotation);
+        }
+
+        public void Fold(Vector3 center, Vector3 normal, Vector3 forward, Vector3 right, float front, float rear)
+        {
+            float amount = _bend > 0 ? front : rear;
+            // AI: Keep the knee above the support plane while the lower leg tucks under the body.
+            Vector3 hip = _hip.position;
+            float height = Vector3.Dot(hip - center, normal);
+            float upper = Vector3.Distance(hip, _knee.position);
+            float lower = Vector3.Distance(_knee.position, _ankle.position);
+            const float clearance = 0.075f;
+            float drop = Mathf.Clamp(height - clearance, 0, upper);
+            float tuck = Mathf.Max(0, Mathf.Sqrt(upper * upper - drop * drop) - lower);
+            Vector3 direction = forward * _bend;
+            Vector3 target = hip + direction * tuck + normal * (clearance - height);
+            Pose hoof = Tuck(_standing, target, normal, right, amount);
+            TwoBoneIK.Solve(_hip, _knee, _ankle, hoof.position, hip + direction, 1);
+            _ankle.rotation = hoof.rotation;
+        }
+
+        protected abstract Pose Tuck(Pose standing, Vector3 target, Vector3 normal, Vector3 right, float amount);
 
         public float BodyLimit(float travel, float support)
         {
