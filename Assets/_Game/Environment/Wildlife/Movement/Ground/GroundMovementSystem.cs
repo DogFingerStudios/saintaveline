@@ -1,4 +1,4 @@
-// AI: GroundMovementSystem updates individual travelers. GroundTraveler coordinates visits, grazing and movement states with ECS claims.
+// AI: GroundMovementSystem updates individual travelers. GroundTraveler coordinates scheduled visits, grazing and movement states with ECS claims.
 using Unity.Entities;
 using Unity.Mathematics;
 using Unity.Transforms;
@@ -30,6 +30,8 @@ namespace SaintAveline.Wildlife
         private HabitatUse _previousUses;
         private ActivityState<HabitatUse> _visit;
         private GrazingCycle _grazing;
+        private readonly int _slot;
+        private SchedulePlan.MemberClock _memberClock;
         private float _staySeconds;
         private uint _sequence;
         public string WaitingReason { get; private set; }
@@ -42,8 +44,9 @@ namespace SaintAveline.Wildlife
         }
 
         public GroundTraveler(float staySeconds, IGroundRoute route, HabitatUse? activityOverride = null,
-            GroundPosture posture = null, GrazingCycle grazing = default)
+            GroundPosture posture = null, GrazingCycle grazing = default, int slot = 0)
         {
+            _slot = slot;
             _grazing = grazing;
             _route = route;
             _posture = posture;
@@ -98,13 +101,20 @@ namespace SaintAveline.Wildlife
             pose.Position = _route.Position;
             pose.Rotation = _route.Rotation;
             var search = group.Search(pose.Position, 1, ActivityOverride);
+            float duration = group.StaySeconds > 0 ? group.StaySeconds : _staySeconds;
+            if (group.Plan.Enabled && !ActivityOverride.HasValue)
+            {
+                var window = _memberClock.Read(group, _slot);
+                search.Uses = window.Current;
+                search.ShelterPreference = window.ShelterPreference;
+                duration = math.max(duration, window.MinimumStaySeconds);
+            }
             if (!_route.Ready)
             {
                 Report(registry, search.Uses, claim, "Off the NavMesh");
                 Cancel(registry, ref claim);
                 return;
             }
-            float duration = group.StaySeconds > 0 ? group.StaySeconds : _staySeconds;
             if (_uses != search.Uses || (claim.Open && !_visit.Active && claim.Site != Entity.Null))
             {
                 // AI: Hold the resting place through wake-up. A new rest request can reverse the transition.

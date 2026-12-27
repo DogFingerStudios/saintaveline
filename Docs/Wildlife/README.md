@@ -1,4 +1,4 @@
-<!-- AI: Configure wildlife territories, activities, ground movement and animation. -->
+<!-- AI: Configure wildlife schedules, territories, activities, movement and animation. -->
 # Saint Aveline wildlife
 
 ## Where to find things
@@ -39,11 +39,39 @@ Birds use a flight guide and reserve space for the entire flock. Ground animals 
 
 1. Select **Downtown Goats → Herd Authoring** or an active **Bird Spawner Authoring** in the open Birds SubScene.
 2. Check **Allowed Activities**. This sets permissions. **Activities** on a habitat still defines what the site supports.
-3. Select one **Activity**. An explicit command remains in effect until changed. Automatic selects one permitted action at a compatible site. Birds reserve Sleep for explicit requests. Daily schedules are planned for Phase 7.
+3. Select one **Activity**. An explicit command remains in effect until changed. Automatic selects one permitted action at a compatible site. Birds reserve Sleep for explicit requests. Scheduled follows the island clock.
 4. In Play Mode, check **Current Activity** and **Destinations**. Counts update about twice a second while the Inspector is open. Use **Inspect member** to see the member’s progress, destination and override. A visit counts only after arrival.
 5. Check a waiting reason before moving a site. Check territory, permissions, species, capacity and reachability. A bird may need clear landing space or a valid surface layer. Animals retry unavailable sites.
 
 An individual request has priority within the group’s permissions. Clearing all permissions stops visits. A disallowed command displays a warning and starts no visit. Live commands reset when Play Mode ends. To save defaults, change them outside Play Mode. Give overlapping bird spawners different seeds so the live Inspector can distinguish them.
+
+## Phase 7.1 — Daily schedules
+
+**Try it in Play Mode.** Select **Fishing Village Goats → Herd Authoring → Activity → Scheduled**. Both herds still start on Feed. Their Goat species has [GoatDailyRoutine.asset](../../Assets/_Game/Environment/Wildlife/Schedules/GoatDailyRoutine.asset) assigned. The village herd can drink. Downtown skips both Drink entries because Drink is disabled there.
+
+| Start with sunrise at 06:00 and sunset at 18:00 | Reference | Activity |
+| --- | --- | --- |
+| 05:30 | Sunrise −30 min | Feed |
+| 08:30 | Fixed | Drink |
+| 09:00 | Fixed | Feed |
+| 12:00 | 50% of daylight | Rest |
+| 15:00 | Fixed | Feed |
+| 17:00 | Sunset −60 min | Drink |
+| 17:30 | Sunset −30 min | Feed |
+| 18:30 | Sunset +30 min | Sleep |
+
+**Inspect the routine.** In Play Mode, the group Inspector shows the schedule, game time, scheduled activity, next entry and minutes remaining. Current Activity shows what each animal is actually doing, including travel. Change the game time to 13:00 for Rest or 20:00 for Sleep. A clock jump selects the current entry directly. Pausing the clock freezes schedule time. Movement and visit timers continue while gameplay runs.
+
+**Create or customize a routine**
+
+1. Choose **Create → Wildlife → Animal Schedule** in the Project window. Duplicate the goat asset to start with its entries.
+2. Expand **Entries** and choose an activity and time reference for each row. Fixed uses the island clock's hour and minute. Sunrise and Sunset use the clock's daylight settings. Daylight interpolates from sunrise (0%) to sunset (100%). Offset Minutes applies after the reference time.
+3. Set **Group Variation** to shift the entire routine by a repeatable number of minutes based on the group seed. **Individual Variation** adds a stable offset per ground animal. The goat defaults are ±15 and ±5 minutes respectively. Set both to zero for exact tests. Birds currently share one flock clock.
+4. Set **Shelter Preference** from −1 to +1 to favor exposed or sheltered sites. Zero preserves normal site ranking. **Minimum Stay Seconds** raises the visit duration floor in simulation seconds. A command or schedule change can interrupt a visit. Habitat selection still enforces territory, species, capacity and activity permissions.
+5. Assign **Default Schedule** on a species or enable **Override Schedule** and assign **Schedule** on a herd or bird spawner. Configure assets before Play Mode. For birds, open the Birds SubScene and edit the spawner. Dedicated sparrow and crow routines are planned for Phase 7.4.
+6. Choose **Scheduled** on the group. Choose an explicit activity to take manual control, then select Scheduled to resume. **Automatic** keeps the existing unscheduled behavior. Individual ground activity overrides take priority within herd permissions. Clear the override to rejoin the herd routine.
+
+Entries repeat daily. The most recent permitted entry stays active until the next permitted entry, including across midnight. For identical times the last matching row wins. A missing clock, missing asset or empty permitted schedule leaves the group waiting. If the activity is permitted but no suitable site exists, check the destination status and habitat settings.
 
 ## Ground travel
 
@@ -58,7 +86,7 @@ In **Game**, select **Fishing Village Goats** and press **F**. The eight goats s
 | Sleep | Shared sleeping ground south of the feeding patches | 8 |
 | Drink | Eight access points around the village well | 8 |
 
-**Drink** uses the existing head-down feeding clip without grazing steps. The well represents fresh water. Thirst, water consumption and daily schedules are outside this phase. **Automatic** selects from permitted activities. It does not follow a timetable.
+**Drink** uses the existing head-down feeding clip without grazing steps. The well represents fresh water. Thirst and water consumption remain future work. **Automatic** selects from permitted activities. It does not follow a timetable.
 
 **Territory** must match on **Herd Authoring** and **Wildlife Habitat Authoring**. Downtown and existing sites use 0. Fishing Village uses 1. A full village site makes the goat wait or find another matching site. Territory limits destination selection, not movement along a path.
 
@@ -78,7 +106,7 @@ In **Game**, select **Downtown Goats** and press **F**. The four [GrazingGoat](.
 | Radius | 8 m | Search radius for additional spawn points near the parent. Travel can extend beyond it. |
 | Seed | 3127 | Controls placement attempts and solitary choices. |
 | Allowed Activities | Feed, Rest, Sleep | Permissions for the herd and its members. Sleep requires a compatible sleeping site. |
-| Activity | Feed | Choose Automatic, Feed, Rest or Sleep. |
+| Activity | Feed | Choose Automatic, Scheduled, Feed, Rest or Sleep. |
 | Travel Gait | Walk | Select Walk, Trot or Run for the whole herd. |
 | Stay Seconds | 0 | Zero keeps the four individual feeding times of 14, 19, 23 and 17 seconds. A positive value sets the duration for new visits. |
 

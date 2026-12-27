@@ -1,4 +1,4 @@
-// AI: AnimalGroupAuthoring builds the same population settings for baked flocks and scene herds.
+// AI: AnimalGroupAuthoring resolves schedules and population settings for baked flocks and scene herds.
 using Unity.Entities;
 using Unity.Mathematics;
 using UnityEngine;
@@ -11,6 +11,10 @@ namespace SaintAveline.Wildlife
         [SerializeField, Min(0)] protected int _count = 100;
         [SerializeField, Min(1)] protected float _radius = 50;
         [SerializeField, Min(1)] protected int _seed = 7319;
+        [SerializeField] private bool _overrideSchedule;
+        [SerializeField] private AnimalSchedule _schedule;
+        protected abstract bool Scheduled { get; }
+        protected AnimalSchedule Schedule => _overrideSchedule ? _schedule : _species.DefaultSchedule;
         [SerializeField] private bool _overrideGroupSettings;
         [SerializeField] private GroupSettings _groupSettings = GroupSettings.Default;
 
@@ -32,6 +36,11 @@ namespace SaintAveline.Wildlife
                 Species = _species,
                 Settings = _overrideGroupSettings ? _groupSettings : SpeciesSettings,
                 Decision = Decision,
+                Plan = new SchedulePlan
+                {
+                    Asset = Schedule,
+                    Enabled = Scheduled
+                },
                 StaySeconds = StaySeconds,
                 Home = home
             };

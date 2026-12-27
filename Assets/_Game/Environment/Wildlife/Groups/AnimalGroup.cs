@@ -1,4 +1,4 @@
-// AI: AnimalGroup supplies territory, membership, steering and destination rules for all movement types.
+// AI: AnimalGroup supplies schedule, territory, membership, steering and destination rules for all movement types.
 using Unity.Entities;
 using Unity.Mathematics;
 
@@ -10,6 +10,7 @@ namespace SaintAveline.Wildlife
         public UnityObjectRef<AnimalSpecies> Species;
         public GroupSettings Settings;
         public ActivityDecision Decision;
+        public SchedulePlan Plan;
         public HabitatUse Uses => Decision.Choices;
         public int Territory;
         public Entity Home;
@@ -19,6 +20,7 @@ namespace SaintAveline.Wildlife
         {
             return new HabitatSearch
             {
+                ShelterPreference = requested.HasValue ? 0 : Plan.Window.ShelterPreference,
                 Species = Species,
                 Territory = Territory,
                 Origin = origin,

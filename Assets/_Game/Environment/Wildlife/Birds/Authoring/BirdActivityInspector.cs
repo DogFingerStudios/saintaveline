@@ -1,4 +1,4 @@
-// AI: BirdActivityInspector edits saved flock commands outside play and live ECS commands during play.
+// AI: BirdActivityInspector edits scheduled and manual flock commands outside play and live ECS commands during play.
 #if UNITY_EDITOR
 using SaintAveline.Wildlife;
 using Unity.Collections;
@@ -31,7 +31,7 @@ namespace SaintAveline.Birds
             bool active = playing && manager.Exists(_owner);
             var group = active ? manager.GetComponentData<AnimalGroup>(_owner) : default;
             var allowed = active ? group.Decision.Allowed : (HabitatUse)mask.intValue;
-            var activity = active ? (group.Decision.FlightOnly ? BirdActivity.FlightOnly :
+            var activity = active ? (group.Plan.Enabled ? BirdActivity.Scheduled : group.Decision.FlightOnly ? BirdActivity.FlightOnly :
                 BirdIntent.Command(group.Decision.Command)) : (BirdActivity)command.intValue;
             using (new EditorGUI.DisabledScope(playing && !active))
             {
@@ -44,6 +44,7 @@ namespace SaintAveline.Birds
                 {
                     if (active)
                     {
+                        group.Plan.Select(activity == BirdActivity.Scheduled);
                         group.Decision = policy;
                         manager.SetComponentData(_owner, group);
                     }

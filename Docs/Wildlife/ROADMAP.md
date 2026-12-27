@@ -1,4 +1,4 @@
-<!-- AI: Track wildlife phases, herd territories, village habitats and pending gameplay checks. -->
+<!-- AI: Track wildlife phases, schedule integration and pending gameplay checks. -->
 # Wildlife simulation roadmap
 
 ## Phase overview
@@ -35,9 +35,9 @@
 | ☑ | 6.3.3 | Separate gait and posture blending from Unity clip playback |
 | ☑ | 6.4 | Procedural grazing steps and loose herding within reserved feeding patches |
 | ☑ | 6.5 | Eight fishing village goats, independent habitat selection, shade, sleeping ground and freshwater access |
-| ☐ | 7 | **Next** — Daily routines for wildlife |
-| ☐ | 7.1 | Shared species schedules and integration with the island clock |
-| ☐ | 7.2 | Population decisions, needs and individual activity timing |
+| ☐ | 7 | Daily routines for wildlife (in progress) |
+| ☑ | 7.1 | Shared species schedules and integration with the island clock |
+| ☐ | 7.2 | **Next** — Population decisions, needs and individual activity timing |
 | ☐ | 7.3 | Daytime dispersal and evening regrouping |
 | ☐ | 7.4 | Sparrow and crow routines at Saint Aveline habitats |
 | ☐ | 7.5 | Schedule continuity, debugging and full-day tests |
@@ -99,7 +99,7 @@ Use the same controls on **Bird Spawner Authoring** and **Herd Authoring**. Keep
 ### Implementation
 
 - [x] Keep saved bird commands and ground permissions. Start Downtown Goats on Feed with Feed, Rest and Sleep allowed.
-- [x] Apply the shared `ActivityDecision` rules to individual overrides, group commands and Automatic choices. Phase 7 will add schedules.
+- [x] Apply the shared `ActivityDecision` rules to individual overrides, group commands and Automatic choices. Scheduled commands use the same permissions.
 - [x] Change commands on live entities. Release obsolete reservations and let birds finish safe landing or hop transitions before takeoff.
 - [x] Display progress, destinations, waiting reasons, counts and individual overrides. See [Inspector instructions](README.md#activity-commands-and-live-status).
 
@@ -262,13 +262,19 @@ Phase 5 silences sleeping birds. Phase 7 will schedule sleep, reduce calls durin
 
 ### Phase 7 — Daily routines
 
-**7.1 — Schedule assets and clock.** Reference a reusable daily schedule from each animal species profile. Define activity windows relative to sunrise, sunset or daylight progress using the existing `GameClock`. Include habitat preferences and minimum stays. Vary start times by flock using a seeded offset of up to 10–20 game minutes. Keep each day's choices stable and preserve the order of activities across midnight.
+**7.1 — Schedule assets and clock.** See [daily schedules](README.md#phase-71--daily-schedules).
+
+- [x] Reuse the island clock for fixed, sunrise, sunset and daylight entries. Resolve the current window after clock changes.
+- [x] Add species defaults, herd and flock overrides, seeded timing shifts, shelter preferences and minimum visit durations.
+- [x] Provide an opt-in goat routine, skip disallowed entries and preserve manual and Automatic modes.
+- [x] Show the group schedule and next entry in Play Mode. Check every minute of the example day, midnight, clock edits and seeded offsets in simulation.
+- [ ] Validate the live herd and flock Inspectors, habitat changes and time jumps in Unity Play Mode.
 
 **7.2 — Decisions and needs.** The population defines the routine. Each flock chooses a suitable site and departs early enough to arrive within the activity window. Hunger, fatigue and travel time can change the plan. Individual birds stagger landing, feeding, bathing, preening and sleep. If the destination becomes unavailable, choose a suitable alternative or wait and retry.
 
 **7.3 — Split and regroup.** Separate population identity from temporary flock membership. Allow daytime groups to choose independent destinations and guides. Reunite groups at staging areas before roosting. Preserve individual identity, needs and home membership. Verify that a split and reunion neither duplicate nor lose birds.
 
-**7.4 — Species routines.** Author and tune the first two schedules using the examples below. Bind activities to suitable habitats on the island. Treat these times as design targets for a 06:00 sunrise and 18:00 sunset. Shift the windows with daylight.
+**7.4 — Species routines.** Author and tune sparrow and crow schedules using the examples below. Bind activities to suitable habitats on the island. Treat these times as design targets for a 06:00 sunrise and 18:00 sunset. Shift the windows with daylight.
 
 | Activity | Sparrows | Crows |
 | --- | --- | --- |

@@ -1,4 +1,4 @@
-// AI: BirdVisitSystem advances ground activities and restores group steering after takeoff.
+// AI: BirdVisitSystem applies scheduled visit durations, advances activities and restores group steering after takeoff.
 using SaintAveline.Wildlife;
 using Unity.Entities;
 using Unity.Transforms;
@@ -70,7 +70,9 @@ namespace SaintAveline.Birds
             {
                 if (visit.ValueRW.Approach(dt, ref pose.ValueRW))
                 {
-                    intent.ValueRW.Arrive(areas[bird.ValueRO.Population].Visits);
+                    Entity owner = bird.ValueRO.Population;
+                    float minimum = intent.ValueRO.IndividualVisit ? 0 : groups[owner].Plan.Window.MinimumStaySeconds;
+                    intent.ValueRW.Arrive(areas[owner].Visits, minimum);
                     visit.ValueRW.Pose = intent.ValueRO.State.Current.Pose;
                     if (intent.ValueRO.State.Current.Hops)
                     {

@@ -1,3 +1,4 @@
+// AI: GameTimeController advances the island clock and shares its active instance with wildlife.
 using System;
 using UnityEngine;
 
@@ -88,12 +89,14 @@ namespace SaintAveline
                 _clock = CreateClock();
                 _clock.MinutePassed += NotifyMinute;
             }
+            Wildlife.AnimalScheduleSystem.Clock = _clock;
         }
 
         private void OnDisable()
         {
             if (Instance == this)
             {
+                Wildlife.AnimalScheduleSystem.Clock = null;
                 Instance = null;
             }
         }

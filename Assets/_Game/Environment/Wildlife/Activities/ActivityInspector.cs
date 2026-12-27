@@ -1,4 +1,4 @@
-// AI: ActivityInspector shows drinking permissions, grazing steps, live group counts, destinations and individual progress in the Unity Editor.
+// AI: ActivityInspector shows schedule timing, permissions, grazing steps, live group counts, destinations and individual progress in the Unity Editor.
 #if UNITY_EDITOR
 using System.Collections.Generic;
 using Unity.Entities;
@@ -54,11 +54,44 @@ namespace SaintAveline.Wildlife
 
         protected abstract void ReadMembers(EntityManager manager, Entity owner);
 
+        private static string TimeLabel(int minute) => $"{minute / 60:00}:{minute % 60:00}";
+
+        private static void ScheduleStatus(in SchedulePlan plan)
+        {
+            if (!plan.Enabled)
+            {
+                return;
+            }
+            var clock = AnimalScheduleSystem.Clock;
+            var asset = plan.Asset.Value;
+            if (!asset || clock == null)
+            {
+                EditorGUILayout.HelpBox(!asset ? "Assign a species or group schedule." : "Waiting for the game clock.", MessageType.Warning);
+                return;
+            }
+            int now = (int)clock.MinuteOfDay;
+            var window = plan.Window;
+            EditorGUILayout.LabelField("Schedule", asset.name);
+            EditorGUILayout.LabelField("Game time", TimeLabel(now));
+            if (window.Current == HabitatUse.None)
+            {
+                EditorGUILayout.HelpBox("No permitted schedule entries.", MessageType.Warning);
+                return;
+            }
+            EditorGUILayout.LabelField("Scheduled activity", window.Current.ToString());
+            int next = (now + window.MinutesLeft) % clock.MinutesPerDay;
+            EditorGUILayout.LabelField("Next entry", $"{window.Next} at {TimeLabel(next)} ({window.MinutesLeft} min)");
+        }
+
         protected void Status(EntityManager manager, Entity owner)
         {
             if (!manager.Exists(owner))
             {
                 return;
+            }
+            if (manager.HasComponent<AnimalGroup>(owner))
+            {
+                ScheduleStatus(manager.GetComponentData<AnimalGroup>(owner).Plan);
             }
             if (_last != owner || EditorApplication.timeSinceStartup >= _refresh)
             {
@@ -110,7 +143,7 @@ namespace SaintAveline.Wildlife
                 (GroundPermissions)(mask.intValue & (int)ActivityDecision.Ground));
             mask.intValue = (int)allowed & (int)ActivityDecision.Ground;
             EditorGUILayout.PropertyField(command);
-            Explain(new ActivityDecision((HabitatUse)mask.intValue, (HabitatUse)command.intValue));
+            Explain(ActivityDecision.ForGround((HabitatUse)mask.intValue, (GroundActivity)command.intValue));
         }
 
         protected void ReadAnimal(EntityManager manager, GroundAnimal animal)
@@ -174,6 +207,10 @@ namespace SaintAveline.Wildlife
             if (!herd || individual.boolValue)
             {
                 DrawControls();
+                if (herd && serializedObject.FindProperty("_activity").intValue == (int)GroundActivity.Scheduled)
+                {
+                    EditorGUILayout.HelpBox("Scheduled follows the herd command. Set Scheduled on the herd to run its routine.", MessageType.Info);
+                }
             }
             DrawPropertiesExcluding(serializedObject, "_activities", "_activity", "_overrideActivities");
             serializedObject.ApplyModifiedProperties();

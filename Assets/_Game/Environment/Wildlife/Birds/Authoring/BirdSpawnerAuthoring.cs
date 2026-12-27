@@ -1,4 +1,4 @@
-// AI: BirdSpawnerAuthoring bakes a wildlife group and its flight and visit settings.
+// AI: BirdSpawnerAuthoring bakes a schedule, wildlife group and its flight and visit settings.
 using SaintAveline.Wildlife;
 using Unity.Entities;
 using Unity.Mathematics;
@@ -13,6 +13,7 @@ namespace SaintAveline.Birds
         protected override GroupSettings SpeciesSettings => _species.Flocking;
         protected override float StaySeconds => math.max(1, _habitatSeconds);
         [SerializeField] private HabitatUse _allowedActivities = ActivityDecision.Birds;
+        protected override bool Scheduled => _visits.Activity == BirdActivity.Scheduled;
         protected override ActivityDecision Decision => BirdIntent.Policy(_visits.Activity, _allowedActivities);
 
         [SerializeField] private BirdVisitSettings _visits = BirdVisitSettings.Default;
@@ -38,6 +39,7 @@ namespace SaintAveline.Birds
                     return;
                 }
 
+                DependsOn(authoring.Schedule);
                 var visits = authoring._visits;
                 // AI: Only the group owns the live command. Keep the population identity stable.
                 visits.Activity = BirdActivity.Automatic;

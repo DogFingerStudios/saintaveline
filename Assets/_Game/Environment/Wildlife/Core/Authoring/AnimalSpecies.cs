@@ -1,9 +1,13 @@
+// AI: AnimalSpecies supplies a default schedule, animation speed and call settings.
 using UnityEngine;
 
 namespace SaintAveline.Wildlife
 {
     public abstract class AnimalSpecies : ScriptableObject
     {
+        [SerializeField] private AnimalSchedule _defaultSchedule;
+        public AnimalSchedule DefaultSchedule => _defaultSchedule;
+
         [SerializeField, Range(0.1f, 2f)] private float _animationSpeed = 1;
         [SerializeField] private AudioClip[] _calls;
         [SerializeField, Range(0, 1)] private float _volume = 0.25f;

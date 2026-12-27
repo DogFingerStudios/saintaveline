@@ -1,4 +1,4 @@
-// AI: GroundAnimal connects a model, grazing cycle, posture and NavMeshAgent to one wildlife entity.
+// AI: GroundAnimal connects a schedule, model, grazing cycle, posture and NavMeshAgent to one wildlife entity.
 using Unity.Entities;
 using Unity.Transforms;
 using UnityEngine;
@@ -19,7 +19,14 @@ namespace SaintAveline.Wildlife
         private HerdAuthoring _herd;
         internal GroundSpecies Species { get; private set; }
         private GroundGait TravelGait => _herd ? _herd.TravelGait : _travelGait;
-        private ActivityDecision Decision => new ActivityDecision(_activities & ActivityDecision.Ground, (HabitatUse)_activity);
+        private ActivityDecision Decision => ActivityDecision.ForGround(_activities, _activity);
+        private HabitatUse? Override => _overrideActivities && !_standalone && _activity != GroundActivity.Scheduled
+            ? Decision.Choices : null;
+        private SchedulePlan Plan => new SchedulePlan
+        {
+            Asset = Species.DefaultSchedule,
+            Enabled = _activity == GroundActivity.Scheduled
+        };
         internal Entity MemberEntity => _entity;
         [SerializeField, Min(0.1f)] private float _staySeconds = 10;
         [SerializeField, Min(0.1f)] private float _sampleDistance = 2;
@@ -79,6 +86,7 @@ namespace SaintAveline.Wildlife
                     Population = new AnimalPopulation { Count = 1, Center = transform.position, Seed = 1 },
                     Species = species,
                     Decision = Decision,
+                    Plan = Plan,
                     Settings = species.GroupSettings
                 });
             }
@@ -90,8 +98,8 @@ namespace SaintAveline.Wildlife
             manager.SetComponentData(_entity, new Animal { Population = owner, Slot = slot });
             manager.SetComponentData(_entity, LocalTransform.FromPositionRotation(transform.position, transform.rotation));
             manager.SetComponentData(_entity, new HabitatReservation { Managed = true });
-            _traveler = new GroundTraveler(_staySeconds, _route, _overrideActivities ? Decision.Choices : null,
-                GetComponent<GroundPosture>(), new GrazingCycle(species.Grazing, random));
+            _traveler = new GroundTraveler(_staySeconds, _route, Override,
+                GetComponent<GroundPosture>(), new GrazingCycle(species.Grazing, random), slot);
             manager.AddComponentData(_entity, _traveler);
         }
 
@@ -100,7 +108,7 @@ namespace SaintAveline.Wildlife
         {
             if (_traveler != null)
             {
-                _traveler.ActivityOverride = _overrideActivities ? Decision.Choices : null;
+                _traveler.ActivityOverride = Override;
                 _refresh = _standalone;
             }
         }
@@ -116,6 +124,7 @@ namespace SaintAveline.Wildlife
                 var manager = _world.EntityManager;
                 var group = manager.GetComponentData<AnimalGroup>(_entity);
                 group.Decision = Decision;
+                group.Plan = Plan;
                 manager.SetComponentData(_entity, group);
             }
         }

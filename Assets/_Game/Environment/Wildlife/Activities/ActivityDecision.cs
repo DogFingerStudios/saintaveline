@@ -1,4 +1,4 @@
-// AI: ActivityDecision resolves ground and bird commands, individual requests and site permissions for wildlife.
+// AI: ActivityDecision resolves scheduled and manual commands, individual requests and site permissions for wildlife.
 using Unity.Mathematics;
 
 namespace SaintAveline.Wildlife
@@ -22,6 +22,12 @@ namespace SaintAveline.Wildlife
             FlightOnly = flightOnly;
             Automatic = !flightOnly && command == HabitatUse.None;
             Choices = flightOnly ? HabitatUse.None : allowed & (Automatic ? automatic : command);
+        }
+
+        public static ActivityDecision ForGround(HabitatUse allowed, GroundActivity command)
+        {
+            var use = command == GroundActivity.Scheduled ? HabitatUse.None : (HabitatUse)command;
+            return new ActivityDecision(allowed & Ground, use);
         }
 
         public HabitatUse Resolve(HabitatUse? individual = null)
@@ -52,6 +58,7 @@ namespace SaintAveline.Wildlife
         Feed = HabitatUse.Feed,
         Rest = HabitatUse.Rest,
         Sleep = HabitatUse.Sleep,
-        Drink = HabitatUse.Drink
+        Drink = HabitatUse.Drink,
+        Scheduled = -1
     }
 }

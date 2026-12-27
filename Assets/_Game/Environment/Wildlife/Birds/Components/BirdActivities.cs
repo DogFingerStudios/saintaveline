@@ -1,4 +1,4 @@
-// AI: BirdActivities queues requests. BirdIntent maps shared decisions to one bird routine per visit.
+// AI: BirdActivities queues requests. BirdIntent maps schedule and manual decisions to one bird routine per visit.
 using System;
 using SaintAveline.Wildlife;
 using Unity.Entities;
@@ -10,7 +10,7 @@ namespace SaintAveline.Birds
     // AI: Keep serialized Inspector values stable. Only the authoring boundary knows the policy options.
     public enum BirdActivity
     {
-        Automatic = 0, FlightOnly = 1, Perch = 2, Hop = 3, Feed = 4, Preen = 5, Rest = 6, Sleep = 7
+        Automatic = 0, FlightOnly = 1, Perch = 2, Hop = 3, Feed = 4, Preen = 5, Rest = 6, Sleep = 7, Scheduled = 8
     }
 
     public static class BirdActivities
@@ -100,7 +100,7 @@ namespace SaintAveline.Birds
 
         public static ActivityDecision Policy(BirdActivity command, HabitatUse allowed)
         {
-            HabitatUse use = command == BirdActivity.Automatic || command == BirdActivity.FlightOnly
+            HabitatUse use = command is BirdActivity.Automatic or BirdActivity.FlightOnly or BirdActivity.Scheduled
                 ? HabitatUse.None : BirdRoutine.For(command).Use;
             return new ActivityDecision(allowed & ActivityDecision.Birds, use, command == BirdActivity.FlightOnly,
                 ActivityDecision.Birds & ~HabitatUse.Sleep);
@@ -153,9 +153,9 @@ namespace SaintAveline.Birds
             return true;
         }
 
-        public void Arrive(in BirdVisitSettings settings)
+        public void Arrive(in BirdVisitSettings settings, float minimum = 0)
         {
-            State.Arrive(_random.NextFloat(settings.StaySeconds.x, settings.StaySeconds.y));
+            State.Arrive(math.max(minimum, _random.NextFloat(settings.StaySeconds.x, settings.StaySeconds.y)));
         }
 
         public void Complete(in BirdVisitSettings settings)

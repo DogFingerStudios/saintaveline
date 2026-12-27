@@ -1,4 +1,4 @@
-// AI: HabitatSearch ranks sites within a territory. HabitatRegistrySystem tracks capacity and lets travelers reject inaccessible sites.
+// AI: HabitatSearch ranks sites by territory and shelter preference. HabitatRegistrySystem tracks capacity and lets travelers reject inaccessible sites.
 using System.Collections.Generic;
 using Unity.Entities;
 using Unity.Mathematics;
@@ -17,6 +17,7 @@ namespace SaintAveline.Wildlife
         public float3 Origin;
         public int Slots;
         public int Territory;
+        public float ShelterPreference;
         public Entity Home;
         public Entity Avoid;
         public HabitatUse PreferredUses;
@@ -31,7 +32,7 @@ namespace SaintAveline.Wildlife
         public float Cost(in WildlifeHabitat area)
         {
             float shelterWeight = (Uses & (HabitatUse.Sleep | HabitatUse.Rest)) != 0 ? 50 : 10;
-            return math.distance(Origin, area.Center) - area.Shelter * shelterWeight;
+            return math.distance(Origin, area.Center) - area.Shelter * (shelterWeight + ShelterPreference * 60);
         }
     }
 

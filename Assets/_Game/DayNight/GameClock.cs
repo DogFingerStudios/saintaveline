@@ -1,9 +1,10 @@
+// AI: GameClock exposes the island calendar and daylight times to wildlife and gameplay systems.
 using System;
 
 namespace SaintAveline
 {
     // AI: The clock stores a single date counter and a fractional minute within the day.
-    public sealed class GameClock
+    public sealed class GameClock : Wildlife.IAnimalClock
     {
         public int MinutesPerDay { get; private set; }
         public int Sunrise { get; private set; }
