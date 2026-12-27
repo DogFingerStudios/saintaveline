@@ -112,7 +112,7 @@ namespace SaintAveline.Wildlife
         {
             var random = Random.CreateFromIndex(_group.Population.Seed + (uint)slot);
             var agent = _memberPrefab.GetComponent<NavMeshAgent>();
-            var filter = new NavMeshQueryFilter { agentTypeID = agent.agentTypeID, areaMask = agent.areaMask };
+            var filter = _species.Filter(agent);
             for (int attempt = 0; attempt < 24; attempt++)
             {
                 float2 offset = random.NextFloat2Direction() * (math.sqrt(random.NextFloat()) * _radius);

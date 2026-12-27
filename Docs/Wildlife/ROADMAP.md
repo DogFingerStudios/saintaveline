@@ -1,0 +1,239 @@
+<!-- AI: This roadmap tracks wildlife implementation, outstanding work and Play Mode checks. -->
+# Wildlife simulation roadmap
+
+## Implementation through Phase 6.1.6
+
+- [x] **Phase 1** — ECS spawning, animated flight and visual pooling
+- [x] **Phase 2** — Species profiles and independent populations
+- [x] **Phase 3** — Independent destinations, banking, acceleration and gliding
+- [x] **Phase 4** — Flocking, spatial hashing and obstacle avoidance
+- [x] **Phase 4.1** — Species movement modes and a separate obstacle avoidance toggle
+- [x] **Phase 4.2** — Population-dependent spatial audio and species-specific calls
+- [x] **Phase 4.3** — Select flight behaviors with ECS components and queries
+- [x] **Phase 5** — Takeoff, landing, perching, hopping, feeding, preening, resting and sleeping
+- [x] **Phase 5.1** — Extract animal identity, population management and shared species settings
+- [x] **Phase 5.2** — Share spatial queries, group steering, visual pools and spatial calls
+- [x] **Phase 5.3** — Separate activity selection, movement and presentation
+- [x] **Phase 5.4** — Introduce reusable activity requests and lifecycle management
+- [x] **Phase 5.5** — Migrate birds to Wildlife and preserve scene, profile and prefab references
+- [x] **Phase 6** — Shared habitat authoring, reservations, destination selection and flight between sites
+- [x] **Phase 6.1** — Shared ground locomotion and navigation between habitats
+- [x] **Phase 6.1.1** — Shared group authoring, membership, habitat search and social steering
+- [x] **Phase 6.1.2** — Migrate Pier 2 flocks and the four downtown goats to shared group management
+- [x] **Phase 6.1.3** — Shared activity commands and runtime status for flocks and herds
+- [x] **Phase 6.1.4** — Shared ground profiles, terrain classification and Editor bake tools
+- [x] **Phase 6.1.5** — Shared 1 km bake zones and continuous navigation per profile (superseded by 6.1.6)
+- [x] **Phase 6.1.6** — Independent zone assets and bounded ground crossings
+
+Both assemblies compiled independently. Standalone checks passed for population changes, 14,400 flight updates, 525 visits, nine landing-site cases, audio behavior, habitat selection and 40 outbound and return flight legs. Unity Play Mode validation remains open.
+
+## Phase 5.5 — Unity Play Mode test plan
+
+- [ ] **Baking and references.** Open Game and the Birds SubScene. Confirm all three Pier 2 spawners retain their profiles and prefabs. Enter Play Mode without missing references, ECS or Burst errors.
+- [ ] **Population isolation.** Change sparrows from 500 to 10 to zero, then restore them. Disable and re-enable the spawner. Confirm all 20 crows continue uninterrupted and no duplicate visuals appear.
+- [ ] **Movement.** Test Flocking and Independent with obstacle avoidance on and off near a solid cube. Verify coordinated turns only in Flocking and obstacle responses only with avoidance enabled.
+- [ ] **Activities.** Check landing contact, hopping, feeding, preening, rest and silent sleep. Confirm takeoff and rejoining without snapping. Queue a second activity during a visit and verify it waits.
+- [ ] **Audio and performance.** Run 500 sparrows and 20 crows at Pier 2. Check spatial calls and source reuse. Compare frame time, GC allocations and active voices against Phase 5 using the same camera, seeds and machine.
+
+## Phase 6 — Unity Play Mode test plan
+
+- [ ] **Home roosts.** Verify the three profiles, four habitat markers and smooth crow travel to East Roost.
+- [ ] **Activity filters.** Set crows to Feed. Verify landing at Feeding Ground and no feeding outside its radius.
+- [ ] **Capacity and species.** Reduce East Roost to 299 places. Verify the 300 sparrows switch to South Roost. Exclude Sparrow there and verify continued flight.
+- [ ] **Site changes.** Select Automatic and shorten the timers. Verify active visits finish before departure and birds resume local flight after arrival.
+- [ ] **Local flight.** Turn off Use Habitats on one spawner. Check the original radius, visits and calls while other flocks still travel.
+
+## Phase 6.1 — Unity Play Mode test plan
+
+Use the [two-site setup](README.md#set-up-a-two-site-test). Keep the test instance separate from the planned beach population.
+
+- [ ] **Travel and arrival.** Verify the animal walks between Feed and Rest, turns smoothly and stays for the configured time after arrival.
+- [ ] **Detour.** Put a carving obstacle across the direct route. Check the cyan path and the model’s clearance.
+- [ ] **Unreachable site.** Disconnect the closest site. Check that a reachable alternative wins. Remove all routes and restore one to verify recovery.
+- [ ] **Shared capacity.** Use two animals and one slot. Disable the occupant and check that the waiting animal can enter. Check species and activity restrictions.
+- [ ] **Cleanup and coexistence.** Disable and re-enable an animal in transit. Verify one entity, no stale reservation and uninterrupted bird visits.
+
+## Phases 6.1.1 and 6.1.2 — Unity Play Mode test plan
+
+- [ ] **Herd commands.** Change Downtown Goats from Feed to Rest and back. Confirm the goats leave old reservations and select reachable sites.
+- [ ] **Individual control.** Override one goat to Feed. Set its herd to Rest, then clear the override. Check that the goat rejoins the group activity.
+- [ ] **Population lifecycle.** Change Count from 4 to 6, 2, 0 and 4. Toggle the herd. Check active animals, entities, free places and duplicate models.
+- [ ] **Shared steering.** Compare two nearby groups. Change local cohesion and separation. Verify group isolation, safe ground paths and unchanged species defaults.
+- [ ] **Bird regression.** Test Flocking and Independent flight. Check visits, takeoff, obstacle avoidance and group travel with the goats active.
+
+## Phase 6.1.3 — Activity controls
+
+Use the same controls on **Bird Spawner Authoring** and **Herd Authoring**. Keep habitat activities separate. They describe what animals can do at that location.
+
+| Inspector field | Purpose | Downtown goat example |
+| --- | --- | --- |
+| Allowed Activities | Select all actions this group may perform. Limit the choices to actions the species supports. | Feed, Rest |
+| Activity | Select Automatic or issue one permitted command. | Rest |
+| Current Activity | Show read-only Play Mode progress, destination and member counts. | 3 resting, 1 traveling to Rest Area |
+
+### Implementation
+
+- [x] Keep saved bird commands and ground permissions. Start Downtown Goats on Feed with Feed, Rest and Sleep allowed.
+- [x] Apply the shared `ActivityDecision` rules to individual overrides, group commands and Automatic choices. Phase 7 will add schedules.
+- [x] Change commands on live entities. Release obsolete reservations and let birds finish safe landing or hop transitions before takeoff.
+- [x] Display progress, destinations, waiting reasons, counts and individual overrides. See [Inspector instructions](README.md#activity-commands-and-live-status).
+
+Both assemblies compiled with and without Editor defines. Standalone checks passed for 512 bird permission and command combinations, takeoff decisions and ground overrides. Live Unity checks remain open.
+
+### Play Mode checks
+
+1. Set the downtown herd to Rest while Feed and Rest are allowed. Confirm all four leave their feeding patches and the counts update as they arrive.
+2. Override one goat to Feed. Confirm the other three follow Rest. Clear the override and verify the goat rejoins the herd activity.
+3. Select Automatic with only Feed allowed. Confirm no member selects Rest. Disable all allowed activities and verify visits stop.
+4. Make all compatible sites full or unreachable. Confirm the Inspector shows waiting and the animals retry when a site becomes available.
+5. Change a feeding flock to Flight Only, then back to Feed. Verify safe takeoff, stable population and correct reservation counts.
+
+## Phase 6.1.4 — Shared navigation
+
+- [x] Configure Humanoid, Small Quadruped, Medium Quadruped and Large Quadruped. Reuse the goat agent ID for Medium Quadruped.
+- [x] Replace the downtown-only surface configuration with shared island volumes. Remove runtime surface generation.
+- [x] Share ground profiles and apply species costs and exclusions to walking agents. Filter herd spawn points by allowed areas.
+- [x] Classify terrain, trees, roads and shallow water. Support authored volume overrides.
+- [x] Add all-profile and selected-profile Editor bakes with cross-zone checks and preserve navigation diagnostics.
+- [x] Save four regional bakes and verify four downtown routes per profile. Disable the previous Humanoid zones in Game.
+- [x] Replace the full-island bake workflow with Phase 6.1.5 zone updates.
+- [ ] Verify manual Building Interior and Dirt Road volumes. Neither area appeared in the first four regional bakes.
+- [ ] Confirm goat travel, NPC follow and ladder traversal in Play Mode. Check startup, memory and bake time.
+
+See [shared navigation instructions](README.md#phase-614--shared-navigation) and the [NPC traversal and transportation roadmap](../TRAVERSAL_ROADMAP.md).
+
+## Phase 6.1.5 — Incremental navigation
+
+- [x] Group surfaces and shared zone markers under the empty **AI Navigation** object.
+- [x] Retain the original four downtown footprints. Extend the selection grid to 36 zones for all four agent types.
+- [x] Update whole tiles on the same profile surface, with overlapping border coverage. Retain tiles outside the update.
+- [x] Support forced or changed-only selection, progress, elapsed time, estimated time remaining and cancellation.
+- [x] Repair the profile asset references and bake the four downtown zones for Small Quadruped.
+- [x] Verify eight downtown crossings per profile in Unity before and after updating only the southwest Small Quadruped zone. All 32 checks passed on both runs.
+- [x] Verify that an unchanged zone skips rebuilding. Compare the saved binary tiles after a forced single-zone update. All 872 tiles outside the updated region remained identical.
+
+## Phase 6.1.6 — Independent navigation assets
+
+- [x] Keep the 36 zones under **AI Navigation** and assign one saved asset per agent type per zone.
+- [x] Reuse existing tiles and reconnect neighboring surfaces when they load or change.
+- [x] Limit each shared edge to 64 bidirectional crossings per profile.
+- [x] Save each successful bake separately and validate downtown paths before replacing data.
+- [x] Verify all 32 downtown paths before and after a southwest Small Quadruped bake. Only the selected file changed. The repeat skipped unchanged inputs.
+- [ ] Test an NPC and the Downtown Goats crossing zone boundaries in Play Mode.
+- [ ] Verify coverage beyond downtown as new routes are added. Bake missing cells for their profiles.
+- [ ] Evaluate loading only nearby zones if memory use requires it.
+
+See [zone selection and bake instructions](../AI_NAVMESH.md).
+
+## Next up — Beach goats
+
+- [ ] **Phase 6.2** — Map quadruped skeletons and use procedural IK for foot placement on uneven terrain
+- [ ] **Phase 6.3** — Walking, trotting and running gaits with smooth transitions
+- [ ] **Phase 6.4** — Extend goat grazing with procedural movement and loose herding
+- [ ] **Phase 6.5** — Integrate 8–12 goats at the fishing village beach. Test routes to dunes, rocky slopes, shade and fresh water.
+
+## Daily routines and later work
+
+- [ ] **Phase 7.1** — Shared species schedules and integration with the island clock
+- [ ] **Phase 7.2** — Population decisions, needs and individual activity timing
+- [ ] **Phase 7.3** — Daytime dispersal and evening regrouping
+- [ ] **Phase 7.4** — Sparrow and crow routines at Saint Aveline habitats
+- [ ] **Phase 7.5** — Schedule continuity, debugging and full-day tests
+- [ ] **Phase 8** — Shared threat detection, activity interruption, escape and safe return to scheduled activities
+- [ ] **Phase 8.1** — Let the player shoot individual birds in flight, on a perch or on the ground
+- [ ] **Phase 8.2** — Handle lethal hits, falling, landing, cleanup and surviving flock counts
+- [ ] **Phase 9** — Weather, food availability and population ecology
+- [ ] **Phase 10** — Simulation LODs, scheduled updates for distant birds and rendering optimization
+- [ ] **Phase 11** — Large-scale performance testing and tuning
+
+## Future animal support
+
+- [x] Inspect the existing animal rigs and skinned prefabs. See [Animal rigs](ANIMAL_RIGS.md).
+- [ ] Prototype ground locomotion and procedural foot placement with one animal. Use the existing goat rig first, then check reuse with deer.
+- [ ] Validate terrain contact, gait, turning, group movement and cost before adding a population.
+- [ ] Add swimming and species folders when needed. Ground movement lives in Movement/Ground. One four-goat group grazes downtown. The fishing village herd remains planned.
+
+## Phase 4 implementation notes
+
+**4.1 — Movement modes.** Species default to Flocking with obstacle avoidance enabled. Independent flight skips shared routes and neighbor steering. Either mode can use obstacle avoidance. Swarming remains reserved for future insect work.
+
+**4.2 — Flock audio.** Each population reuses up to 16 spatial voices. Call intervals and concurrency scale with population. Species control recordings, volume, range, timing and reply probability.
+
+**4.3 — Behavior composition.** Keep Movement Mode and Obstacle Avoidance in the species Inspector. Select behavior components during baking and spawning.
+
+- [x] `GroupSteeringSystem` now builds the shared neighbor grid. `BirdGuideSystem` adds the aerial route for grouped birds.
+- [x] `BirdAvoidanceSystem` probes for obstacles and applies hits only for birds with `BirdProbe`.
+- [x] `BirdMovementSystem` applies combined steering once per bird and clears it for the next frame.
+- [x] Verify the four combinations in Unity Play Mode. Check mixed populations, respawning and performance.
+
+See the [management guide](README.md) for tuning and tests.
+
+## Phase 5 implementation notes
+
+- [x] Reserve local landing sites with clearance, spacing and surface checks.
+- [x] Use separate ECS queries for approach, perching, hopping and departure. Resume flight with the existing flock membership.
+- [x] Support perching, hopping, feeding, preening, resting and silent sleep through reusable animations.
+- [x] Add per-spawner visit settings and individual activity requests.
+The Phase 5.5 Play Mode plan covers ground behavior and performance.
+
+## Phase 6 implementation notes
+
+The shared registry tracks enabled habitats and reserves space for each population, including animals in transit. Birds select sites by species, activity, available space, shelter and distance. A sleep request prefers the assigned home. The flight guide and individual birds follow the same destination. The existing landing checks still select the exact spot. See [habitat setup](README.md#habitats-and-travel).
+
+## Phase 6.1 implementation notes
+
+- [x] Share species profiles, habitat selection, capacity and activity timing with ground animals.
+- [x] Follow complete NavMesh paths, reject inaccessible sites and release blocked routes.
+- [x] Compile both assemblies and check ground travel decisions with a simulated route. Live Unity navigation remains unverified.
+
+## Phases 6.1.1 and 6.1.2 implementation notes
+
+- [x] Share group settings, species, membership, duration, habitat preferences and spatial steering. Keep flight paths and NavMesh movement in their respective adapters.
+- [x] Retain the bird spawner script and serialized fields. Suspend group steering during visits and restore it after takeoff.
+- [x] Add Herd Authoring to Downtown Goats. Preserve existing goat models, individual timings and six one-place feeding patches. See [group controls](README.md#managing-flocks-and-herds).
+- [x] Check steering, isolation, activity changes and individual overrides in the standalone harness. Unity Play Mode checks above remain open.
+
+## Planned features
+
+Phase 5 silences sleeping birds. Phase 7 will schedule sleep, reduce calls during rest and increase crow calls during evening gatherings. Phase 8 will add alarm calls during disturbances.
+
+### Phase 7 — Daily routines
+
+**7.1 — Schedule assets and clock.** Reference a reusable daily schedule from each animal species profile. Define activity windows relative to sunrise, sunset or daylight progress using the existing `GameClock`. Include habitat preferences and minimum stays. Vary start times by flock using a seeded offset of up to 10–20 game minutes. Keep each day's choices stable and preserve the order of activities across midnight.
+
+**7.2 — Decisions and needs.** The population defines the routine. Each flock chooses a suitable site and departs early enough to arrive within the activity window. Hunger, fatigue and travel time can change the plan. Individual birds stagger landing, feeding, bathing, preening and sleep. If the destination becomes unavailable, choose a suitable alternative or wait and retry.
+
+**7.3 — Split and regroup.** Separate population identity from temporary flock membership. Allow daytime groups to choose independent destinations and guides. Reunite groups at staging areas before roosting. Preserve individual identity, needs and home membership. Verify that a split and reunion neither duplicate nor lose birds.
+
+**7.4 — Species routines.** Author and tune the first two schedules using the examples below. Bind activities to suitable habitats on the island. Treat these times as design targets for a 06:00 sunrise and 18:00 sunset. Shift the windows with daylight.
+
+| Activity | Sparrows | Crows |
+| --- | --- | --- |
+| Wake | 05:40–06:00, sheltered shrubs and eaves | 05:30–06:00, calls in the forest canopy |
+| Morning feeding | 06:00–08:30, groups near Pier 2 and gardens | 06:00–09:00, disperse to the coast and streets |
+| Late morning | 08:30–11:00, drink, bathe and forage | 09:00–10:30, explore and scavenge downtown |
+| Midday rest | 11:00–13:30, preen in shaded cover | 10:30–14:00, perch on rooftops or in trees |
+| Afternoon | 13:30–16:00, dust bathe and forage | 14:00–15:30, investigate residential areas |
+| Evening feeding | 16:00–17:15, gardens and piers | 15:30–16:30, shoreline and streets |
+| Regroup | 17:15–17:40, short local flights | 16:30–17:45, gather on high perches and fly together over downtown during the final hour before sunset |
+| Return and settle | 17:40–18:10, hedges and building cavities | 17:45–18:30, travel to the communal forest roost and settle |
+| Sleep | 18:10 until the next wake window | 18:30 until the next wake window |
+
+**7.5 — Continuity and validation.** Show each flock's current activity, destination, decision reason and next transition in the Editor. Test starting at noon, crossing midnight, pausing, advancing time, changing daylight hours and reloading a save. Resolve the current activity after a time jump without replaying missed transitions. Verify morning dispersal, midday rest, evening feeding and overnight roost occupancy over several days.
+
+### Phase 8 — Gunfire and wildlife
+
+**8 — Threat response.** Reuse the pistol's gunshot stimulus. Nearby birds interrupt visits, scatter and regroup after danger passes, even when the shot misses.
+
+**8.1 — Individual hits.** Bind a simple body hitbox on each pooled visual within weapon range to its current ECS entity. Clear the binding on reuse. Include the wildlife layer in aiming and shot queries. Exclude it from bird obstacle and landing checks. Preserve muzzle obstruction and first-hit rules. Route damage through a shared damage receiver so the weapon needs no species checks.
+
+**8.2 — Death and population tracking.** On a lethal hit, stop the bird's calls, movement and visits. Release its landing spot and reduce habitat occupancy by one. Carry its velocity into a gravity-driven fall, settle on contact and return the visual to the pool after cleanup. Track survivors separately from the configured spawn count. Keep the remaining birds alive without rebuilding the flock.
+
+**Acceptance checks.** Shoot a feeding bird and a flying bird. Verify cover blocks shots, a miss startles nearby birds without damaging them, and one lethal hit reduces a flock of 20 to 19. Check that reused visuals cannot damage an earlier occupant.
+
+### Later schedule integration
+
+- **Phase 8.** After gunfire, explosions or nearby threats, regroup once safe and reassess the current time window.
+- **Phase 9.** Let rain, strong winds and depleted food sources change habitat selection, feeding times and roosting decisions.
+- **Phase 10.** Schedule distant flocks by their next decision or arrival time. Preserve their routine when switching simulation detail.
+- **Phase 11.** Profile simultaneous morning departures and evening reunions as well as quiet overnight periods.

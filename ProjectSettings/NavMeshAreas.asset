@@ -1,6 +1,6 @@
 %YAML 1.1
 %TAG !u! tag:unity3d.com,2011:
-# AI: Define navigation areas and the Humanoid and Goat agent dimensions.
+# AI: Define navigation areas and the shared ground agent dimensions.
 --- !u!126 &1
 NavMeshProjectSettings:
   m_ObjectHideFlags: 0
@@ -12,21 +12,21 @@ NavMeshProjectSettings:
     cost: 1
   - name: Jump
     cost: 2
-  - name: 
+  - name: Grassland
     cost: 1
-  - name: 
+  - name: Forest
     cost: 1
-  - name: 
+  - name: Rocky Terrain
     cost: 1
-  - name: 
+  - name: Beach
     cost: 1
-  - name: 
+  - name: Paved Road
     cost: 1
-  - name: 
+  - name: Dirt Road
     cost: 1
-  - name: 
+  - name: Shallow Water
     cost: 1
-  - name: 
+  - name: Building Interior
     cost: 1
   - name: 
     cost: 1
@@ -108,6 +108,44 @@ NavMeshProjectSettings:
     preserveTilesOutsideBounds: 0
     debug:
       m_Flags: 0
+  - serializedVersion: 3
+    agentTypeID: 151602914
+    agentRadius: 0.2
+    agentHeight: 0.5
+    agentSlope: 45
+    agentClimb: 0.25
+    ledgeDropHeight: 0
+    maxJumpAcrossDistance: 0
+    minRegionArea: 2
+    manualCellSize: 0
+    cellSize: 0.06666667
+    manualTileSize: 0
+    tileSize: 256
+    buildHeightMesh: 0
+    maxJobWorkers: 0
+    preserveTilesOutsideBounds: 0
+    debug:
+      m_Flags: 0
+  - serializedVersion: 3
+    agentTypeID: 151602915
+    agentRadius: 0.75
+    agentHeight: 2.2
+    agentSlope: 30
+    agentClimb: 0.4
+    ledgeDropHeight: 0
+    maxJumpAcrossDistance: 0
+    minRegionArea: 2
+    manualCellSize: 0
+    cellSize: 0.25
+    manualTileSize: 0
+    tileSize: 256
+    buildHeightMesh: 0
+    maxJobWorkers: 0
+    preserveTilesOutsideBounds: 0
+    debug:
+      m_Flags: 0
   m_SettingNames:
   - Humanoid
-  - Goat
+  - Medium Quadruped
+  - Small Quadruped
+  - Large Quadruped
