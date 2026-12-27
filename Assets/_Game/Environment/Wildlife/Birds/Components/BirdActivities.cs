@@ -1,4 +1,4 @@
-// AI: BirdActivities queues requests. BirdIntent maps needs, schedules and manual decisions to one bird routine per visit.
+// AI: BirdActivities queues requests. BirdIntent manages scheduled sleep and maps needs, schedules and manual decisions to one bird routine per visit.
 using System;
 using SaintAveline.Wildlife;
 using Unity.Entities;
@@ -141,6 +141,13 @@ namespace SaintAveline.Birds
                 return false;
             }
             return State.Ready(dt);
+        }
+
+        public bool HoldSleep(in AnimalGroup group, in HabitatReservation destination)
+        {
+            return group.Plan.Enabled && group.Plan.Window.Current == HabitatUse.Sleep &&
+                State.Current.Use == HabitatUse.Sleep && !State.HasRequest && !IndividualVisit &&
+                (!destination.Managed || destination.Open);
         }
 
         public bool ShouldLeave(in ActivityDecision policy)

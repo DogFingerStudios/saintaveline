@@ -1,4 +1,4 @@
-// AI: ActivityInspector shows needs, decisions, grazing steps, live group counts, destinations and individual progress in the Unity Editor.
+// AI: ActivityInspector shows habitat preferences, needs, decisions, grazing steps, live group counts, destinations and individual progress in the Unity Editor.
 #if UNITY_EDITOR
 using System.Collections.Generic;
 using Unity.Entities;
@@ -80,6 +80,10 @@ namespace SaintAveline.Wildlife
                 return;
             }
             EditorGUILayout.LabelField("Scheduled activity", window.Current.ToString());
+            if (window.PreferredHabitat != HabitatKind.Any)
+            {
+                EditorGUILayout.LabelField("Preferred habitat", window.PreferredHabitat.ToString());
+            }
             int next = (now + window.MinutesLeft) % clock.MinutesPerDay;
             EditorGUILayout.LabelField("Next entry", $"{window.Next} at {TimeLabel(next)} ({window.MinutesLeft} min)");
         }

@@ -1,7 +1,6 @@
 %YAML 1.1
 %TAG !u! tag:unity3d.com,2011:
 --- !u!29 &1
-# AI: This SubScene holds wildlife habitats and the Pier 2 populations with daytime dispersal.
 OcclusionCullingSettings:
   m_ObjectHideFlags: 0
   serializedVersion: 2
@@ -136,7 +135,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 0
+  m_IsActive: 1
 --- !u!4 &100001
 Transform:
   m_ObjectHideFlags: 0
@@ -165,9 +164,11 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   _species: {fileID: 11400000, guid: b859b9b8d35f4946a8e0a9ada8f49bf7, type: 2}
-  _count: 300
+  _count: 100
   _radius: 50
   _seed: 7319
+  _overrideSchedule: 0
+  _schedule: {fileID: 0}
   _overrideGroupSettings: 0
   _groupSettings:
     NeighborRadius: 8
@@ -181,9 +182,9 @@ MonoBehaviour:
     Clearance: 0.4
     LookAhead: 1.4
   _entityPrefab: {fileID: 100002, guid: 2a80eba889aa4496a1f3a31a4be478c6, type: 3}
-  _allowedActivities: 63
+  _allowedActivities: 255
   _visits:
-    Activity: 4
+    Activity: 8
     FlightSeconds: {x: 30, y: 75}
     StaySeconds: {x: 8, y: 20}
     Surfaces:
@@ -193,8 +194,8 @@ MonoBehaviour:
   _useHabitats: 1
   _dispersal:
     GroupSize: 50
-    MinutesAfterSunrise: 60
-    MinutesBeforeSunset: 90
+    MinutesAfterSunrise: 0
+    MinutesBeforeSunset: 45
   _homeRoost: {fileID: 600002}
   _habitatSeconds: 90
   _obstacles:
@@ -216,7 +217,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 0
+  m_IsActive: 1
 --- !u!4 &200001
 Transform:
   m_ObjectHideFlags: 0
@@ -245,9 +246,11 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   _species: {fileID: 11400000, guid: 9de83a1db2f64aa686b4a5667a0ec0af, type: 2}
-  _count: 1000
+  _count: 100
   _radius: 32
   _seed: 8237
+  _overrideSchedule: 0
+  _schedule: {fileID: 0}
   _overrideGroupSettings: 0
   _groupSettings:
     NeighborRadius: 8
@@ -263,7 +266,7 @@ MonoBehaviour:
   _entityPrefab: {fileID: 100002, guid: 2a80eba889aa4496a1f3a31a4be478c6, type: 3}
   _allowedActivities: 63
   _visits:
-    Activity: 4
+    Activity: 8
     FlightSeconds: {x: 40, y: 90}
     StaySeconds: {x: 12, y: 30}
     Surfaces:
@@ -273,9 +276,9 @@ MonoBehaviour:
   _useHabitats: 1
   _dispersal:
     GroupSize: 100
-    MinutesAfterSunrise: 60
+    MinutesAfterSunrise: 0
     MinutesBeforeSunset: 90
-  _homeRoost: {fileID: 600002}
+  _homeRoost: {fileID: 740002}
   _habitatSeconds: 90
   _obstacles:
     serializedVersion: 2
@@ -324,6 +327,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 1affa27e60cb47d096fcf97dc75ef871, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  _territory: 0
+  _kind: 6
   _radius: 45
   _capacity: 1300
   _shelter: 0.9
@@ -375,6 +380,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 1affa27e60cb47d096fcf97dc75ef871, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  _territory: 0
+  _kind: 6
   _radius: 36
   _capacity: 540
   _shelter: 0.75
@@ -427,6 +434,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 1affa27e60cb47d096fcf97dc75ef871, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  _territory: 0
+  _kind: 1
   _radius: 32
   _capacity: 1500
   _shelter: 0.25
@@ -479,11 +488,15 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 1affa27e60cb47d096fcf97dc75ef871, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  _territory: 0
+  _kind: 5
   _radius: 32
   _capacity: 1500
   _shelter: 0.6
   _activities: 25
-  _species: []
+  _species:
+  - {fileID: 11400000, guid: b859b9b8d35f4946a8e0a9ada8f49bf7, type: 2}
+  - {fileID: 11400000, guid: cc9cc7b4cc194a339a5d730e65a2875e, type: 2}
 --- !u!1 &640000
 GameObject:
   m_ObjectHideFlags: 0
@@ -528,6 +541,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 1affa27e60cb47d096fcf97dc75ef871, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  _territory: 0
+  _kind: 0
   _radius: 1.25
   _capacity: 1
   _shelter: 0.1
@@ -578,6 +593,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 1affa27e60cb47d096fcf97dc75ef871, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  _territory: 0
+  _kind: 0
   _radius: 1.25
   _capacity: 1
   _shelter: 0.1
@@ -628,6 +645,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 1affa27e60cb47d096fcf97dc75ef871, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  _territory: 0
+  _kind: 0
   _radius: 1.25
   _capacity: 1
   _shelter: 0.1
@@ -678,6 +697,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 1affa27e60cb47d096fcf97dc75ef871, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  _territory: 0
+  _kind: 0
   _radius: 1.25
   _capacity: 1
   _shelter: 0.1
@@ -728,6 +749,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 1affa27e60cb47d096fcf97dc75ef871, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  _territory: 0
+  _kind: 0
   _radius: 1.25
   _capacity: 1
   _shelter: 0.1
@@ -778,192 +801,14 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 1affa27e60cb47d096fcf97dc75ef871, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  _territory: 0
+  _kind: 0
   _radius: 1.25
   _capacity: 1
   _shelter: 0.1
   _activities: 4
   _species:
   - {fileID: 11400000, guid: ce4b3fde8fa744df89cd5bbe5c30ff85, type: 2}
---- !u!1 &494109730
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 494109732}
-  - component: {fileID: 494109731}
-  m_Layer: 0
-  m_Name: Pier 2 - Rest Area2
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!114 &494109731
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 494109730}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 1affa27e60cb47d096fcf97dc75ef871, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  _radius: 32
-  _capacity: 540
-  _shelter: 0.6
-  _activities: 16
-  _species:
-  - {fileID: 11400000, guid: ce4b3fde8fa744df89cd5bbe5c30ff85, type: 2}
---- !u!4 &494109732
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 494109730}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 433.7, y: -2.933838, z: -968.9}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 0}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!1 &802329910
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 802329912}
-  - component: {fileID: 802329911}
-  m_Layer: 0
-  m_Name: Pier 2 - Rest Area2
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!114 &802329911
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 802329910}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 1affa27e60cb47d096fcf97dc75ef871, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  _radius: 32
-  _capacity: 540
-  _shelter: 0.6
-  _activities: 32
-  _species:
-  - {fileID: 11400000, guid: ce4b3fde8fa744df89cd5bbe5c30ff85, type: 2}
---- !u!4 &802329912
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 802329910}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 366.4, y: -2.9338303, z: -968.9}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 0}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!1 &1683477619
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 1683477621}
-  - component: {fileID: 1683477620}
-  m_Layer: 0
-  m_Name: Pier 2 Bluejays
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!114 &1683477620
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1683477619}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 9858cf8784f84b2fb6bce1c1c04675b7, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  _species: {fileID: 11400000, guid: cc9cc7b4cc194a339a5d730e65a2875e, type: 2}
-  _count: 200
-  _radius: 32
-  _seed: 8237
-  _overrideGroupSettings: 0
-  _groupSettings:
-    NeighborRadius: 8
-    PersonalSpace: 1
-    Separation: 3
-    Alignment: 1.2
-    Cohesion: 1
-    PreferredFlockSize: 16
-    SolitaryChance: 0.1
-    OtherSpeciesAffinity: -0.25
-    Clearance: 0.4
-    LookAhead: 1.4
-  _entityPrefab: {fileID: 100002, guid: 2a80eba889aa4496a1f3a31a4be478c6, type: 3}
-  _allowedActivities: 63
-  _visits:
-    Activity: 4
-    FlightSeconds: {x: 40, y: 90}
-    StaySeconds: {x: 12, y: 30}
-    Surfaces:
-      serializedVersion: 2
-      m_Bits: 9
-    MinimumHeight: -4.9
-  _useHabitats: 1
-  _dispersal:
-    GroupSize: 40
-    MinutesAfterSunrise: 60
-    MinutesBeforeSunset: 90
-  _homeRoost: {fileID: 610002}
-  _habitatSeconds: 90
-  _obstacles:
-    serializedVersion: 2
-    m_Bits: 459
---- !u!4 &1683477621
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1683477619}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 626.13, y: -0.63, z: -1125.2}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 0}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &650000
 GameObject:
   m_ObjectHideFlags: 0
@@ -1064,9 +909,10 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1affa27e60cb47d096fcf97dc75ef871, type: 3}
-  m_Name:
-  m_EditorClassIdentifier:
+  m_Name: 
+  m_EditorClassIdentifier: 
   _territory: 1
+  _kind: 0
   _radius: 1.55
   _capacity: 1
   _shelter: 0.1
@@ -1115,9 +961,10 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1affa27e60cb47d096fcf97dc75ef871, type: 3}
-  m_Name:
-  m_EditorClassIdentifier:
+  m_Name: 
+  m_EditorClassIdentifier: 
   _territory: 1
+  _kind: 0
   _radius: 1.55
   _capacity: 1
   _shelter: 0.1
@@ -1166,9 +1013,10 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1affa27e60cb47d096fcf97dc75ef871, type: 3}
-  m_Name:
-  m_EditorClassIdentifier:
+  m_Name: 
+  m_EditorClassIdentifier: 
   _territory: 1
+  _kind: 0
   _radius: 1.55
   _capacity: 1
   _shelter: 0.1
@@ -1217,9 +1065,10 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1affa27e60cb47d096fcf97dc75ef871, type: 3}
-  m_Name:
-  m_EditorClassIdentifier:
+  m_Name: 
+  m_EditorClassIdentifier: 
   _territory: 1
+  _kind: 0
   _radius: 1.55
   _capacity: 1
   _shelter: 0.1
@@ -1268,9 +1117,10 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1affa27e60cb47d096fcf97dc75ef871, type: 3}
-  m_Name:
-  m_EditorClassIdentifier:
+  m_Name: 
+  m_EditorClassIdentifier: 
   _territory: 1
+  _kind: 0
   _radius: 1.55
   _capacity: 1
   _shelter: 0.1
@@ -1319,9 +1169,10 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1affa27e60cb47d096fcf97dc75ef871, type: 3}
-  m_Name:
-  m_EditorClassIdentifier:
+  m_Name: 
+  m_EditorClassIdentifier: 
   _territory: 1
+  _kind: 0
   _radius: 1.55
   _capacity: 1
   _shelter: 0.1
@@ -1370,9 +1221,10 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1affa27e60cb47d096fcf97dc75ef871, type: 3}
-  m_Name:
-  m_EditorClassIdentifier:
+  m_Name: 
+  m_EditorClassIdentifier: 
   _territory: 1
+  _kind: 0
   _radius: 1.55
   _capacity: 1
   _shelter: 0.1
@@ -1421,9 +1273,10 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1affa27e60cb47d096fcf97dc75ef871, type: 3}
-  m_Name:
-  m_EditorClassIdentifier:
+  m_Name: 
+  m_EditorClassIdentifier: 
   _territory: 1
+  _kind: 0
   _radius: 1.55
   _capacity: 1
   _shelter: 0.1
@@ -1472,9 +1325,10 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1affa27e60cb47d096fcf97dc75ef871, type: 3}
-  m_Name:
-  m_EditorClassIdentifier:
+  m_Name: 
+  m_EditorClassIdentifier: 
   _territory: 1
+  _kind: 0
   _radius: 1.55
   _capacity: 1
   _shelter: 0.1
@@ -1523,9 +1377,10 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1affa27e60cb47d096fcf97dc75ef871, type: 3}
-  m_Name:
-  m_EditorClassIdentifier:
+  m_Name: 
+  m_EditorClassIdentifier: 
   _territory: 1
+  _kind: 0
   _radius: 1.55
   _capacity: 1
   _shelter: 0.1
@@ -1574,9 +1429,10 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1affa27e60cb47d096fcf97dc75ef871, type: 3}
-  m_Name:
-  m_EditorClassIdentifier:
+  m_Name: 
+  m_EditorClassIdentifier: 
   _territory: 1
+  _kind: 0
   _radius: 1
   _capacity: 1
   _shelter: 0.9
@@ -1625,9 +1481,10 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1affa27e60cb47d096fcf97dc75ef871, type: 3}
-  m_Name:
-  m_EditorClassIdentifier:
+  m_Name: 
+  m_EditorClassIdentifier: 
   _territory: 1
+  _kind: 0
   _radius: 1
   _capacity: 1
   _shelter: 0.9
@@ -1676,9 +1533,10 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1affa27e60cb47d096fcf97dc75ef871, type: 3}
-  m_Name:
-  m_EditorClassIdentifier:
+  m_Name: 
+  m_EditorClassIdentifier: 
   _territory: 1
+  _kind: 0
   _radius: 1
   _capacity: 1
   _shelter: 0.9
@@ -1727,9 +1585,10 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1affa27e60cb47d096fcf97dc75ef871, type: 3}
-  m_Name:
-  m_EditorClassIdentifier:
+  m_Name: 
+  m_EditorClassIdentifier: 
   _territory: 1
+  _kind: 0
   _radius: 1
   _capacity: 1
   _shelter: 0.9
@@ -1778,9 +1637,10 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1affa27e60cb47d096fcf97dc75ef871, type: 3}
-  m_Name:
-  m_EditorClassIdentifier:
+  m_Name: 
+  m_EditorClassIdentifier: 
   _territory: 1
+  _kind: 0
   _radius: 1
   _capacity: 1
   _shelter: 0.9
@@ -1829,9 +1689,10 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1affa27e60cb47d096fcf97dc75ef871, type: 3}
-  m_Name:
-  m_EditorClassIdentifier:
+  m_Name: 
+  m_EditorClassIdentifier: 
   _territory: 1
+  _kind: 0
   _radius: 1
   _capacity: 1
   _shelter: 0.9
@@ -1880,9 +1741,10 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1affa27e60cb47d096fcf97dc75ef871, type: 3}
-  m_Name:
-  m_EditorClassIdentifier:
+  m_Name: 
+  m_EditorClassIdentifier: 
   _territory: 1
+  _kind: 0
   _radius: 1
   _capacity: 1
   _shelter: 0.9
@@ -1931,9 +1793,10 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1affa27e60cb47d096fcf97dc75ef871, type: 3}
-  m_Name:
-  m_EditorClassIdentifier:
+  m_Name: 
+  m_EditorClassIdentifier: 
   _territory: 1
+  _kind: 0
   _radius: 1
   _capacity: 1
   _shelter: 0.9
@@ -1982,9 +1845,10 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1affa27e60cb47d096fcf97dc75ef871, type: 3}
-  m_Name:
-  m_EditorClassIdentifier:
+  m_Name: 
+  m_EditorClassIdentifier: 
   _territory: 1
+  _kind: 0
   _radius: 7
   _capacity: 8
   _shelter: 0.75
@@ -2017,7 +1881,7 @@ Transform:
   m_GameObject: {fileID: 650200}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -25.7, y: -2.949, z: -1288.0}
+  m_LocalPosition: {x: -25.7, y: -2.949, z: -1288}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -2033,9 +1897,10 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1affa27e60cb47d096fcf97dc75ef871, type: 3}
-  m_Name:
-  m_EditorClassIdentifier:
+  m_Name: 
+  m_EditorClassIdentifier: 
   _territory: 1
+  _kind: 0
   _radius: 1
   _capacity: 1
   _shelter: 0.1
@@ -2084,9 +1949,10 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1affa27e60cb47d096fcf97dc75ef871, type: 3}
-  m_Name:
-  m_EditorClassIdentifier:
+  m_Name: 
+  m_EditorClassIdentifier: 
   _territory: 1
+  _kind: 0
   _radius: 1
   _capacity: 1
   _shelter: 0.1
@@ -2119,7 +1985,7 @@ Transform:
   m_GameObject: {fileID: 650220}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -29.0, y: -2.949, z: -1284.7}
+  m_LocalPosition: {x: -29, y: -2.949, z: -1284.7}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -2135,9 +2001,10 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1affa27e60cb47d096fcf97dc75ef871, type: 3}
-  m_Name:
-  m_EditorClassIdentifier:
+  m_Name: 
+  m_EditorClassIdentifier: 
   _territory: 1
+  _kind: 0
   _radius: 1
   _capacity: 1
   _shelter: 0.1
@@ -2186,9 +2053,10 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1affa27e60cb47d096fcf97dc75ef871, type: 3}
-  m_Name:
-  m_EditorClassIdentifier:
+  m_Name: 
+  m_EditorClassIdentifier: 
   _territory: 1
+  _kind: 0
   _radius: 1
   _capacity: 1
   _shelter: 0.1
@@ -2221,7 +2089,7 @@ Transform:
   m_GameObject: {fileID: 650240}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -32.3, y: -2.949, z: -1288.0}
+  m_LocalPosition: {x: -32.3, y: -2.949, z: -1288}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -2237,9 +2105,10 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1affa27e60cb47d096fcf97dc75ef871, type: 3}
-  m_Name:
-  m_EditorClassIdentifier:
+  m_Name: 
+  m_EditorClassIdentifier: 
   _territory: 1
+  _kind: 0
   _radius: 1
   _capacity: 1
   _shelter: 0.1
@@ -2288,9 +2157,10 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1affa27e60cb47d096fcf97dc75ef871, type: 3}
-  m_Name:
-  m_EditorClassIdentifier:
+  m_Name: 
+  m_EditorClassIdentifier: 
   _territory: 1
+  _kind: 0
   _radius: 1
   _capacity: 1
   _shelter: 0.1
@@ -2323,7 +2193,7 @@ Transform:
   m_GameObject: {fileID: 650260}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -29.0, y: -2.949, z: -1291.3}
+  m_LocalPosition: {x: -29, y: -2.949, z: -1291.3}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -2339,9 +2209,10 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1affa27e60cb47d096fcf97dc75ef871, type: 3}
-  m_Name:
-  m_EditorClassIdentifier:
+  m_Name: 
+  m_EditorClassIdentifier: 
   _territory: 1
+  _kind: 0
   _radius: 1
   _capacity: 1
   _shelter: 0.1
@@ -2390,15 +2261,515 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1affa27e60cb47d096fcf97dc75ef871, type: 3}
-  m_Name:
-  m_EditorClassIdentifier:
+  m_Name: 
+  m_EditorClassIdentifier: 
   _territory: 1
+  _kind: 0
   _radius: 1
   _capacity: 1
   _shelter: 0.1
   _activities: 64
   _species:
   - {fileID: 11400000, guid: ce4b3fde8fa744df89cd5bbe5c30ff85, type: 2}
+--- !u!1 &740000
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 740001}
+  - component: {fileID: 740002}
+  m_Layer: 0
+  m_Name: Memorial Gardens - Pine Roost
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &740001
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 740000}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 703, y: 0, z: -730}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &740002
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 740000}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1affa27e60cb47d096fcf97dc75ef871, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  _territory: 0
+  _kind: 6
+  _radius: 70
+  _capacity: 1000
+  _shelter: 0.95
+  _activities: 57
+  _species:
+  - {fileID: 11400000, guid: 9de83a1db2f64aa686b4a5667a0ec0af, type: 2}
+--- !u!1 &741000
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 741001}
+  - component: {fileID: 741002}
+  m_Layer: 0
+  m_Name: Memorial Gardens - Foraging and Water
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &741001
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 741000}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 703, y: -2.9, z: -710}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &741002
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 741000}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1affa27e60cb47d096fcf97dc75ef871, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  _territory: 0
+  _kind: 2
+  _radius: 38
+  _capacity: 300
+  _shelter: 0.8
+  _activities: 222
+  _species:
+  - {fileID: 11400000, guid: b859b9b8d35f4946a8e0a9ada8f49bf7, type: 2}
+--- !u!1 &742000
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 742001}
+  - component: {fileID: 742002}
+  m_Layer: 0
+  m_Name: South Market Street - Rooftops
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &742001
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 742000}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 703, y: 3, z: -810}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &742002
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 742000}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1affa27e60cb47d096fcf97dc75ef871, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  _territory: 0
+  _kind: 3
+  _radius: 55
+  _capacity: 1000
+  _shelter: 0.6
+  _activities: 21
+  _species:
+  - {fileID: 11400000, guid: 9de83a1db2f64aa686b4a5667a0ec0af, type: 2}
+--- !u!1 &743000
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 743001}
+  - component: {fileID: 743002}
+  m_Layer: 0
+  m_Name: East Houses - Foraging
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &743001
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 743000}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 837, y: -2.9, z: -862}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &743002
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 743000}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1affa27e60cb47d096fcf97dc75ef871, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  _territory: 0
+  _kind: 4
+  _radius: 48
+  _capacity: 1000
+  _shelter: 0.25
+  _activities: 4
+  _species:
+  - {fileID: 11400000, guid: 9de83a1db2f64aa686b4a5667a0ec0af, type: 2}
+--- !u!1 &744000
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 744001}
+  - component: {fileID: 744002}
+  m_Layer: 0
+  m_Name: Downtown - Evening Gathering
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &744001
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 744000}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 720, y: 8, z: -886}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &744002
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 744000}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1affa27e60cb47d096fcf97dc75ef871, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  _territory: 0
+  _kind: 5
+  _radius: 55
+  _capacity: 1000
+  _shelter: 0.15
+  _activities: 1
+  _species:
+  - {fileID: 11400000, guid: 9de83a1db2f64aa686b4a5667a0ec0af, type: 2}
+--- !u!1 &745000
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 745001}
+  - component: {fileID: 745002}
+  m_Layer: 0
+  m_Name: Waterfront - East Foraging
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &745001
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 745000}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 669, y: -2.9, z: -950}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &745002
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 745000}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1affa27e60cb47d096fcf97dc75ef871, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  _territory: 0
+  _kind: 1
+  _radius: 32
+  _capacity: 400
+  _shelter: 0.25
+  _activities: 4
+  _species:
+  - {fileID: 11400000, guid: b859b9b8d35f4946a8e0a9ada8f49bf7, type: 2}
+  - {fileID: 11400000, guid: 9de83a1db2f64aa686b4a5667a0ec0af, type: 2}
+--- !u!1 &494109730
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 494109732}
+  - component: {fileID: 494109731}
+  m_Layer: 0
+  m_Name: Pier 2 - Rest Area2
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &494109731
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 494109730}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1affa27e60cb47d096fcf97dc75ef871, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  _territory: 0
+  _kind: 0
+  _radius: 32
+  _capacity: 540
+  _shelter: 0.6
+  _activities: 16
+  _species:
+  - {fileID: 11400000, guid: ce4b3fde8fa744df89cd5bbe5c30ff85, type: 2}
+--- !u!4 &494109732
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 494109730}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 433.7, y: -2.933838, z: -968.9}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &802329910
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 802329912}
+  - component: {fileID: 802329911}
+  m_Layer: 0
+  m_Name: Pier 2 - Rest Area2
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &802329911
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 802329910}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1affa27e60cb47d096fcf97dc75ef871, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  _territory: 0
+  _kind: 0
+  _radius: 32
+  _capacity: 540
+  _shelter: 0.6
+  _activities: 32
+  _species:
+  - {fileID: 11400000, guid: ce4b3fde8fa744df89cd5bbe5c30ff85, type: 2}
+--- !u!4 &802329912
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 802329910}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 366.4, y: -2.9338303, z: -968.9}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &1683477619
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1683477621}
+  - component: {fileID: 1683477620}
+  m_Layer: 0
+  m_Name: Pier 2 Bluejays
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &1683477620
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1683477619}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9858cf8784f84b2fb6bce1c1c04675b7, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  _species: {fileID: 11400000, guid: cc9cc7b4cc194a339a5d730e65a2875e, type: 2}
+  _count: 100
+  _radius: 32
+  _seed: 8237
+  _overrideSchedule: 0
+  _schedule: {fileID: 0}
+  _overrideGroupSettings: 0
+  _groupSettings:
+    NeighborRadius: 8
+    PersonalSpace: 1
+    Separation: 3
+    Alignment: 1.2
+    Cohesion: 1
+    PreferredFlockSize: 16
+    SolitaryChance: 0.1
+    OtherSpeciesAffinity: -0.25
+    Clearance: 0.4
+    LookAhead: 1.4
+  _entityPrefab: {fileID: 100002, guid: 2a80eba889aa4496a1f3a31a4be478c6, type: 3}
+  _allowedActivities: 63
+  _visits:
+    Activity: 4
+    FlightSeconds: {x: 40, y: 90}
+    StaySeconds: {x: 12, y: 30}
+    Surfaces:
+      serializedVersion: 2
+      m_Bits: 9
+    MinimumHeight: -4.9
+  _useHabitats: 1
+  _dispersal:
+    GroupSize: 40
+    MinutesAfterSunrise: 60
+    MinutesBeforeSunset: 90
+  _homeRoost: {fileID: 610002}
+  _habitatSeconds: 90
+  _obstacles:
+    serializedVersion: 2
+    m_Bits: 459
+--- !u!4 &1683477621
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1683477619}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 626.13, y: -0.63, z: -1125.2}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0
@@ -2419,3 +2790,9 @@ SceneRoots:
   - {fileID: 644001}
   - {fileID: 645001}
   - {fileID: 650001}
+  - {fileID: 740001}
+  - {fileID: 741001}
+  - {fileID: 742001}
+  - {fileID: 743001}
+  - {fileID: 744001}
+  - {fileID: 745001}

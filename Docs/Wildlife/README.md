@@ -1,4 +1,4 @@
-<!-- AI: Configure flock dispersal, wildlife needs, schedules, territories, activities, movement and animation. -->
+<!-- AI: Configure species routines, flock dispersal, wildlife needs, schedules, territories, activities, movement and animation. -->
 # Saint Aveline wildlife
 
 ## Where to find things
@@ -68,7 +68,7 @@ An individual request has priority within the group’s permissions. Clearing al
 2. Expand **Entries** and choose an activity and time reference for each row. Fixed uses the island clock's hour and minute. Sunrise and Sunset use the clock's daylight settings. Daylight interpolates from sunrise (0%) to sunset (100%). Offset Minutes applies after the reference time.
 3. Set **Group Variation** to shift the entire routine by a repeatable number of minutes based on the group seed. **Individual Variation** adds a stable offset per ground animal. The goat defaults are ±15 and ±5 minutes respectively. Set both to zero for exact tests. Birds currently share one flock clock.
 4. Set **Shelter Preference** from −1 to +1 to favor exposed or sheltered sites. Zero preserves normal site ranking. **Minimum Stay Seconds** raises the visit duration floor in simulation seconds. A command or schedule change can interrupt a visit. Habitat selection still enforces territory, species, capacity and activity permissions.
-5. Assign **Default Schedule** on a species or enable **Override Schedule** and assign **Schedule** on a herd or bird spawner. Configure assets before Play Mode. For birds, open the Birds SubScene and edit the spawner. Dedicated sparrow and crow routines are planned for Phase 7.4.
+5. Assign **Default Schedule** on a species or enable **Override Schedule** and assign **Schedule** on a herd or bird spawner. Configure assets before Play Mode. For birds, open the Birds SubScene and edit the spawner. See [sparrow and crow routines](#phase-74--sparrow-and-crow-routines).
 6. Choose **Scheduled** on the group. Choose an explicit activity to take manual control, then select Scheduled to resume. **Automatic** lets animals choose without a timetable. Individual ground activity overrides take priority within herd permissions. Clear the override to rejoin the herd routine.
 
 Entries repeat daily. The most recent permitted entry stays active until the next permitted entry, including across midnight. For identical times the last matching row wins. A missing clock, missing asset or empty permitted schedule leaves the group waiting. If the activity is permitted but no suitable site exists, check the destination status and habitat settings.
@@ -93,7 +93,7 @@ Each animal starts with repeatable values between 10% and 45% and a rate variati
 
 **Scheduled flight** uses the distance between habitat centers, minimum flight speed, visit duration and island clock rate to estimate departure. Birds finish visits before changing sites. At a site reserved only for the next activity they wait in flight until the window opens. A policy change staggers landing attempts by up to three seconds. Obstacles and landing space can delay arrival.
 
-**Optional bird activities** require Drink or Bathe in **Allowed Activities** and, for managed flocks, on a suitable habitat with room for the flock. Use a solid bank or dry patch. Water remains excluded from landing checks. Existing Pier 2 permissions and sites are unchanged.
+**Optional bird activities** require Drink or Bathe in **Allowed Activities** and, for managed flocks, on a suitable habitat with room for the flock. Use a solid bank or dry patch. Water remains excluded from landing checks. Pier 2 Sparrows use both actions at Memorial Gardens.
 
 ## Phase 7.3 — Split and regroup
 
@@ -105,7 +105,7 @@ Each animal starts with repeatable values between 10% and 45% and a rate variati
 | Pier 2 Sparrows | 300 | 50 | 6 | No |
 | Pier 2 Crows | 1,000 | 100 | 10 | No |
 
-All three start on **Feed**. A fixed group command keeps the population together. **Automatic** and **Scheduled** allow dispersal. Scheduled requires a valid routine. Scheduled Sleep brings the groups together immediately after active visits finish. An individual request affects only its current group.
+Blue jays start on **Feed**. Sparrows and crows use **Scheduled**. A fixed group command keeps the population together. **Automatic** and **Scheduled** allow dispersal. Scheduled requires a valid routine. Scheduled Sleep brings the groups together immediately after active visits finish. An individual request affects only its current group.
 
 ### Configure Dispersal
 
@@ -114,14 +114,38 @@ Edit **Dispersal** on the spawner before Play Mode. Use **Flocking** on the spec
 | Setting | Pier 2 value | Effect |
 | --- | ---: | --- |
 | Group Size | See above | Maximum birds per group. Zero or a value at least as large as Count disables splitting. Groups differ by at most one bird. |
-| Minutes After Sunrise | 60 | Begin splitting at 07:00 when sunrise is 06:00. |
-| Minutes Before Sunset | 90 | Begin gathering at 16:30 when sunset is 18:00. |
+| Minutes After Sunrise | 0 for sparrows and crows, 60 for blue jays | Begin splitting at sunrise or one hour later. |
+| Minutes Before Sunset | 45 for sparrows, 90 for crows and blue jays | Begin gathering at 17:15 or 16:30 with sunset at 18:00. |
 
 The island clock controls transitions. If the offsets leave no daytime window, birds stay together. A time jump selects the current phase. During a change of membership, new landings pause until existing visits and takeoffs finish. The Inspector shows **finishing visits** during this delay.
 
 **Daytime.** Each group has its own guide, habitat reservation and need votes. Groups prefer vacant compatible sites. Multiple groups can share a destination when there are fewer suitable sites than groups. The schedule, home roost and visual pool belong to the population. Each bird keeps its entity, slot, position and needs.
 
-**Evening.** Birds return to one guide and fly toward a shared Perch or Rest site, preferring a site other than home. They circle above the site until sunset. Individual commands and critical needs can interrupt gathering. If no staging site can fit the population, the normal habitat search continues. At sunset the current routine resumes. To send birds to the home roost, schedule **Sleep** or issue it manually. Automatic does not schedule bedtime.
+**Evening.** Birds return to one guide and fly toward a shared Perch or Rest site, preferring a site other than home. They circle above the site until the scheduled return to the roost or, in Automatic, until sunset. Individual commands and critical needs can interrupt gathering. If no staging site can fit the population, the normal habitat search continues. To send birds to the home roost, schedule **Sleep** or issue it manually. Automatic does not schedule bedtime.
+
+## Phase 7.4 — Sparrow and crow routines
+
+**Start here.** Open the Birds SubScene under **== WILDLIFE ==**. Enable **Pier 2 Sparrows** or **Pier 2 Crows** before entering Play Mode. Both are disabled in the saved scene. Keep **Activity → Scheduled**. Select the spawner to compare **Scheduled activity** and **Preferred habitat** with **Destinations** and **Inspect member**. Advance the island clock and allow time for takeoff and travel.
+
+The two species use [SparrowDailyRoutine.asset](../../Assets/_Game/Environment/Wildlife/Schedules/SparrowDailyRoutine.asset) and [CrowDailyRoutine.asset](../../Assets/_Game/Environment/Wildlife/Schedules/CrowDailyRoutine.asset). These examples assume sunrise at 06:00 and sunset at 18:00.
+
+| Period | Sparrows | Crows |
+| --- | --- | --- |
+| Wake | 05:40 perch at East Roost | 05:30 perch at Memorial Gardens Pine Roost |
+| Morning | 06:00 feed on the waterfront | 06:00 feed on the waterfront, 09:00 forage along South Market Street |
+| Late morning | 08:30 drink, 09:00 dust bathe, 09:30 feed in Memorial Gardens | 10:30 perch around South Market Street |
+| Midday | 11:00 preen, 12:00 rest in the gardens | 12:00 rest downtown |
+| Afternoon | 13:30 dust bathe, 14:00 feed in the gardens | 14:00 forage near East Houses |
+| Evening meal | 16:00 waterfront | 15:30 waterfront |
+| Gather | 17:15 fly above Pier 2 Rest Area | 16:30 fly together above Downtown Evening Gathering |
+| Settle | 17:40 return to East Roost | 17:45 return to the pine grove |
+| Sleep | 18:10 until wake | 18:30 until wake |
+
+**Customize the routine.** Edit **Entries** on the schedule asset. Sunrise and sunset offsets move with the island clock. Daylight percentages scale with day length. **Preferred Habitat** ranks sites with the matching **Wildlife Habitat Authoring → Kind** first. Choose **Any** for normal selection. **Staging** keeps the flock airborne during the gathering window. **Roost** ends gathering and prioritizes **Home Roost**. Permissions, capacity and species restrictions still apply. If a preferred site is unavailable, the flock can use another compatible site.
+
+**Call Rate** multiplies the rate of the existing pooled calls. Zero and 1 use normal timing. Rest periods reduce calls. Crow gathering uses 2× timing with the same volume and voice limit. Sleeping birds are silent. Scheduled sleep keeps a landed bird asleep past **Stay Seconds** until wake-up or an interruption. Commands, urgent needs and a lost reservation can interrupt the routine.
+
+**Habitat markers** define search areas. Birds still need a clear approach and solid collider to land. The garden drinking spot represents water access and reuses the peck animation. No water mesh, tree sockets or rooftop animations are required. A habitat name does not guarantee a specific landing surface.
 
 ## Ground travel
 
@@ -348,14 +372,20 @@ The saved scene has **Pier 2 Bluejays** active with 200 birds. Sparrows and crow
 3. Set **Activities** and **Capacity**. Leave **Species** empty to admit all species, or drag in the allowed profile assets. **Groom** permits Preen. **Shelter** ranges from 0 to 1. Higher values favor a site, especially for rest and sleep.
 4. Enable **Use Habitats** on the spawner. Assign **Home Roost** from the same SubScene and select **Activity**. Save before entering Play Mode.
 
-| Pier 2 site | Radius | Capacity | Activities | Species |
+| Bird habitat | Radius | Capacity | Activities | Species |
 | --- | ---: | ---: | --- | --- |
 | East Roost | 45 m | 1,300 | Perch, Groom, Rest, Sleep | Sparrow, Crow |
 | South Roost | 36 m | 540 | Perch, Groom, Rest, Sleep | Sparrow, Crow, BlueJay |
 | Feeding Ground | 32 m | 1,500 | Feed, Hop | Sparrow, Crow, BlueJay |
-| Rest Area | 32 m | 1,500 | Perch, Groom, Rest | All |
+| Rest Area | 32 m | 1,500 | Perch, Groom, Rest | Sparrow, BlueJay |
+| Waterfront - East Foraging | 32 m | 400 | Feed | Sparrow, Crow |
+| Memorial Gardens - Foraging and Water | 38 m | 300 | Hop, Feed, Groom, Rest, Drink, Bathe | Sparrow |
+| Memorial Gardens - Pine Roost | 70 m | 1,000 | Perch, Groom, Rest, Sleep | Crow |
+| South Market Street - Rooftops | 55 m | 1,000 | Perch, Feed, Rest | Crow |
+| East Houses - Foraging | 48 m | 1,000 | Feed | Crow |
+| Downtown - Evening Gathering | 55 m | 1,000 | Perch | Crow |
 
-**Saved scene.** All three populations use Feed. For Sleep, sparrows and crows prefer East Roost. Blue jays prefer South Roost. Sleep still ends after **Stay Seconds**. Scheduled visits also respect the configured minimum stay.
+**Saved scene.** Sparrows prefer East Roost, crows prefer the pine grove and blue jays prefer South Roost. Scheduled visits also respect the configured minimum stay.
 
 **To see travel**, enable the crow spawner, set Count to 20, Activity to Automatic, **Habitat Seconds** to 10 and **Flight Seconds** to (2, 4). They can feed or hop at Feeding Ground, then move to a site with other activities. Active visits finish before departure. Fixed activities keep a successful site. If no bird can land during the visit window, the flock tries another compatible site.
 
@@ -367,7 +397,7 @@ Select **Pier 2 Sparrows** or **Pier 2 Crows** in the Birds SubScene. Use **Acti
 
 | Setting | Pier 2 sparrows | Pier 2 crows | Effect |
 | --- | --- | --- | --- |
-| Activity | Feed | Feed | Select a different activity to repeat it on every visit. Flight Only disables automatic visits. |
+| Activity | Scheduled | Scheduled | Select a different activity to repeat it on every visit. Flight Only disables automatic visits. |
 | Flight Seconds | 30–75 | 40–90 | Time between takeoff and the next landing attempt. First attempts start at different times from 0.5 seconds up to the maximum. |
 | Stay Seconds | 8–20 | 12–30 | Time from touchdown to takeoff. A bird finishes its current hop before leaving. |
 | Surfaces | Default, NavFloor | Default, NavFloor | Layers that can support a landing. Nothing disables landing. |
@@ -385,7 +415,7 @@ Select **Pier 2 Sparrows** or **Pier 2 Crows** in the Birds SubScene. Use **Acti
 | Bathe | Use the preen pose for a dust bath. |
 | Preen | Alternate grooming and idle movements. |
 | Rest | Remain still with slower idle movements. |
-| Sleep | Hold a preening pose and stop calling. Select Sleep explicitly. The bird wakes after Stay Seconds. |
+| Sleep | Hold a preening pose and stop calling. Manual visits end after Stay Seconds. Scheduled sleep lasts through the night unless interrupted. |
 
 The system checks up to eight landing candidates per frame across all flocks. It tests the approach and departure paths and reserves space using **Personal Space**. Birds skip triggers, Water-layer surfaces, rigidbodies, steep slopes and occupied spots. A failed attempt leaves the bird in flight for another 2–5 seconds before retrying. Use stationary colliders. The system checks paths when reserving the spot and does not track a moving support.
 

@@ -1,4 +1,4 @@
-// AI: BirdHabitatSystem changes group membership only after visits finish and releases the old reservations together.
+// AI: BirdHabitatSystem uses scheduled targets and changes group membership only after visits finish and releases the old reservations together.
 using SaintAveline.Wildlife;
 using Unity.Entities;
 
@@ -17,7 +17,8 @@ namespace SaintAveline.Birds
             foreach (var (state, parts, owner) in SystemAPI.Query<RefRW<FlockDispersal>, DynamicBuffer<FlockPart>>().WithEntityAccess())
             {
                 var group = groups[owner];
-                var next = state.ValueRO.Settings.Phase(AnimalScheduleSystem.Clock, group.Decision, group.Plan.Enabled);
+                var next = state.ValueRO.Settings.Phase(AnimalScheduleSystem.Clock, group.Decision, group.Plan.Enabled,
+                    group.Plan.Window.PreferredHabitat);
                 if (next == state.ValueRO.Phase && !routes[owner].Draining)
                 {
                     continue;

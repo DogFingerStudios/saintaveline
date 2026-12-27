@@ -1,4 +1,4 @@
-// AI: BirdVisitSystem applies visit priorities and durations, advances activities and restores the current group route after takeoff.
+// AI: BirdVisitSystem maintains scheduled sleep and applies visit priorities and durations, advances activities and restores the current group route after takeoff.
 using SaintAveline.Wildlife;
 using Unity.Entities;
 using Unity.Transforms;
@@ -56,8 +56,10 @@ namespace SaintAveline.Birds
                 RefRO<LocalTransform>, RefRW<BirdIntent>>().WithAll<BirdPerched>().WithEntityAccess())
             {
                 bool expired = intent.ValueRW.State.Advance(dt);
-                bool finished = (expired && intent.ValueRO.Need != intent.ValueRO.State.Current.Use) ||
-                    intent.ValueRO.ShouldLeave(intent.ValueRO.Effective(groups[bird.ValueRO.Population]));
+                var group = groups[bird.ValueRO.Population];
+                bool hold = intent.ValueRO.HoldSleep(group, destinations[bird.ValueRO.Group]);
+                bool finished = (expired && !hold && intent.ValueRO.Need != intent.ValueRO.State.Current.Use) ||
+                    intent.ValueRO.ShouldLeave(intent.ValueRO.Effective(group));
                 visit.ValueRW.Pose = intent.ValueRO.State.Current.PoseAt(intent.ValueRO.State.Elapsed);
                 if (finished)
                 {

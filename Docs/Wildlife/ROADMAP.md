@@ -1,4 +1,4 @@
-<!-- AI: Track wildlife phases, flock dispersal, individual needs, schedules and pending gameplay checks. -->
+<!-- AI: Track wildlife phases, species routines, flock dispersal, individual needs, schedules and pending gameplay checks. -->
 # Wildlife simulation roadmap
 
 ## Phase overview
@@ -39,8 +39,8 @@
 | ☑ | 7.1 | Shared species schedules and integration with the island clock |
 | ☑ | 7.2 | Population decisions, needs and individual activity timing |
 | ☑ | 7.3 | Daytime dispersal and evening regrouping |
-| ☐ | 7.4 | **Next** — Sparrow and crow routines at Saint Aveline habitats |
-| ☐ | 7.5 | Schedule continuity, debugging and full-day tests |
+| ☑ | 7.4 | Sparrow and crow routines at Saint Aveline habitats |
+| ☐ | 7.5 | **Next** — Schedule continuity, debugging and full-day tests |
 | ☐ | 8 | Shared threat detection, activity interruption, escape and safe return to scheduled activities |
 | ☐ | 8.1 | Let the player shoot individual birds in flight, on a perch or on the ground |
 | ☐ | 8.2 | Handle lethal hits, falling, landing, cleanup and surviving flock counts |
@@ -258,7 +258,7 @@ The shared registry tracks enabled habitats and reserves space for each populati
 
 ## Planned features
 
-Phase 5 silences sleeping birds. Phase 7 will schedule sleep, reduce calls during rest and increase crow calls during evening gatherings. Phase 8 will add alarm calls during disturbances.
+Phase 5 silences sleeping birds. Phase 7.4 schedules sleep, reduces calls during rest and increases crow calls during evening gatherings. Phase 8 will add alarm calls during disturbances.
 
 ### Phase 7 — Daily routines
 
@@ -287,18 +287,24 @@ Phase 5 silences sleeping birds. Phase 7 will schedule sleep, reduce calls durin
 - [x] Check the clock, uneven groups, repeated reunions and reservation totals in isolated simulations with up to 1,003 birds.
 - [ ] Verify visual continuity, staging flights and landing density in Unity Play Mode.
 
-**7.4 — Species routines.** Author and tune sparrow and crow schedules using the examples below. Bind activities to suitable habitats on the island. Treat these times as design targets for a 06:00 sunrise and 18:00 sunset. Shift the windows with daylight.
+**7.4 — Species routines.** See [the saved schedules and habitat settings](README.md#phase-74--sparrow-and-crow-routines). The times below assume sunrise at 06:00 and sunset at 18:00.
+
+- [x] Assign daylight-relative routines to the sparrow and crow species and select Scheduled on their Pier 2 spawners.
+- [x] Prefer compatible waterfront, garden, residential, downtown, staging and home habitats. Preserve commands and individual needs.
+- [x] Tune calling frequency, maintain scheduled sleep and end gathering at each species’ return time.
+- [x] Check both assets against habitat permissions and capacity for each minute of a simulated day. Repeat activity checks with sunrise and sunset shifted one hour.
+- [ ] Confirm approaches, landing surfaces, evening calls and overnight occupancy in Play Mode.
 
 | Activity | Sparrows | Crows |
 | --- | --- | --- |
-| Wake | 05:40–06:00, sheltered shrubs and eaves | 05:30–06:00, calls in the forest canopy |
-| Morning feeding | 06:00–08:30, groups near Pier 2 and gardens | 06:00–09:00, disperse to the coast and streets |
-| Late morning | 08:30–11:00, drink, bathe and forage | 09:00–10:30, explore and scavenge downtown |
-| Midday rest | 11:00–13:30, preen in shaded cover | 10:30–14:00, perch on rooftops or in trees |
-| Afternoon | 13:30–16:00, dust bathe and forage | 14:00–15:30, investigate residential areas |
+| Wake | 05:40–06:00, East Roost | 05:30–06:00, calls near the Memorial Gardens pines |
+| Morning feeding | 06:00–08:30, waterfront feeding sites | 06:00–09:00, waterfront feeding sites |
+| Late morning | 08:30–11:00, drink, bathe and forage | 09:00–10:30, forage near South Market Street |
+| Midday rest | 11:00–13:30, preen in shaded cover | 10:30–14:00, perch and rest near South Market Street |
+| Afternoon | 13:30–16:00, dust bathe and forage | 14:00–15:30, forage near East Houses |
 | Evening feeding | 16:00–17:15, gardens and piers | 15:30–16:30, shoreline and streets |
-| Regroup | 17:15–17:40, short local flights | 16:30–17:45, gather on high perches and fly together over downtown during the final hour before sunset |
-| Return and settle | 17:40–18:10, hedges and building cavities | 17:45–18:30, travel to the communal forest roost and settle |
+| Regroup | 17:15–17:40, short local flights | 16:30–17:45, fly together over downtown |
+| Return and settle | 17:40–18:10, return to East Roost | 17:45–18:30, travel to the Memorial Gardens pine roost and settle |
 | Sleep | 18:10 until the next wake window | 18:30 until the next wake window |
 
 **7.5 — Continuity and validation.** Show each flock's current activity, destination, decision reason and next transition in the Editor. Test starting at noon, crossing midnight, pausing, advancing time, changing daylight hours and reloading a save. Resolve the current activity after a time jump without replaying missed transitions. Verify morning dispersal, midday rest, evening feeding and overnight roost occupancy over several days.

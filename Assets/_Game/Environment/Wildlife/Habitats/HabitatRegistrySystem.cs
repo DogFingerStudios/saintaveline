@@ -1,4 +1,4 @@
-// AI: HabitatSearch estimates trips and ranks sites by territory, occupancy and shelter preference. HabitatRegistrySystem tracks capacity and lets travelers reject inaccessible sites.
+// AI: HabitatSearch estimates trips and ranks sites by kind, territory, occupancy and shelter preference. HabitatRegistrySystem tracks capacity and lets travelers reject inaccessible sites.
 using System.Collections.Generic;
 using Unity.Entities;
 using Unity.Mathematics;
@@ -21,12 +21,30 @@ namespace SaintAveline.Wildlife
         public Entity Home;
         public Entity Avoid;
         public bool PreferVacant;
+        public HabitatKind PreferredHabitat;
         public HabitatUse PreferredUses;
 
         public void PreferAlternative(Entity site, HabitatUse previous)
         {
             Avoid = site;
             PreferredUses = Uses & ~previous;
+        }
+
+        // AI: Prefer home, then scheduled habitat, vacancy and alternative activities. Distance breaks ties.
+        public int Rank(Entity site, in WildlifeHabitat area, bool vacant)
+        {
+            if (site == Avoid)
+            {
+                return 0;
+            }
+            if (site == Home && (Uses == HabitatUse.Sleep || PreferredHabitat == HabitatKind.Roost))
+            {
+                return int.MaxValue;
+            }
+            int kind = PreferredHabitat != HabitatKind.Any && area.Kind == PreferredHabitat ? 8 : 0;
+            int occupancy = PreferVacant && vacant ? 4 : 0;
+            int activity = (area.Activities & PreferredUses) != 0 ? 2 : 1;
+            return kind + occupancy + activity;
         }
 
         // AI: Return a cost in metres. A lower cost is better.
@@ -97,7 +115,7 @@ namespace SaintAveline.Wildlife
         {
             return _sites.TryGetValue(claim.Site, out var area) && claim.Slots == search.Slots &&
                 area.Center.Equals(claim.Area.Center) && area.Radius == claim.Area.Radius &&
-                area.Activities == claim.Area.Activities && Accepts(claim.Site, area, search, claim);
+                area.Kind == claim.Area.Kind && area.Activities == claim.Area.Activities && Accepts(claim.Site, area, search, claim);
         }
 
         public float Distance(in HabitatSearch search, in HabitatReservation claim)
@@ -147,16 +165,8 @@ namespace SaintAveline.Wildlife
                 {
                     continue;
                 }
-                if (id == search.Home && search.Uses == HabitatUse.Sleep && id != search.Avoid)
-                {
-                    best = id;
-                    break;
-                }
-                int rank = id == search.Avoid ? 0 : (pair.Value.Activities & search.PreferredUses) != 0 ? 2 : 1;
-                if (search.PreferVacant && id != search.Avoid && Reserved(id) == (id == claim.Site ? claim.Slots : 0))
-                {
-                    rank += 4;
-                }
+                bool vacant = Reserved(id) == (id == claim.Site ? claim.Slots : 0);
+                int rank = search.Rank(id, pair.Value, vacant);
                 float candidate = search.Cost(pair.Value);
                 if (rank > priority || (rank == priority && (candidate < cost || (candidate == cost && id.Index < best.Index))))
                 {

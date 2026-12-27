@@ -1,4 +1,4 @@
-// AI: AnimalVisualPool reuses population visuals and groups them under the scene wildlife root when present.
+// AI: AnimalVisualPool scales call timing and reuses population visuals and groups them under the scene wildlife root when present.
 using System.Collections.Generic;
 using Unity.Transforms;
 using UnityEngine;
@@ -87,7 +87,7 @@ namespace SaintAveline.Wildlife
             return true;
         }
 
-        public bool Present(float deltaTime)
+        public bool Present(float deltaTime, float callRate = 1)
         {
             if (!_prepared)
             {
@@ -95,7 +95,7 @@ namespace SaintAveline.Wildlife
             }
 
             _prepared = false;
-            _calls.Tick(_species, _slots, _placed, _root, deltaTime);
+            _calls.Tick(_species, _slots, _placed, _root, deltaTime * callRate);
             ReportPopulation();
             return true;
         }

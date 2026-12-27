@@ -1,4 +1,4 @@
-// AI: BirdHabitatSystem updates individual needs and plans independent group trips for critical needs and upcoming routines.
+// AI: BirdHabitatSystem updates individual needs and plans trips to scheduled habitats for critical needs and upcoming routines.
 using System.Collections.Generic;
 using SaintAveline.Wildlife;
 using Unity.Entities;
@@ -127,12 +127,14 @@ namespace SaintAveline.Birds
         {
             var window = group.Plan.Window;
             var until = AnimalScheduleSystem.SecondsUntil;
-            if (!group.Plan.Enabled || until == null || window.Next == HabitatUse.None || window.Next == window.Current)
+            bool unchanged = window.Next == window.Current && window.NextHabitat == window.PreferredHabitat;
+            if (!group.Plan.Enabled || until == null || window.Next == HabitatUse.None || unchanged)
             {
                 return false;
             }
             var next = group.Search(search.Origin, area.Count, window.Next);
             next.ShelterPreference = window.NextShelterPreference;
+            next.PreferredHabitat = window.NextHabitat;
             float distance = _registry.Distance(next, claim);
             float remaining = until(window.MinutesLeft);
             if (!math.isfinite(distance) || !math.isfinite(remaining))
@@ -141,6 +143,11 @@ namespace SaintAveline.Birds
             }
             float lead = distance / math.max(0.1f, area.Speed.x) +
                 math.max(area.Visits.StaySeconds.y, window.MinimumStaySeconds);
+            // AI: Reserve part of each short routine for its own activity before departing for the next one.
+            if (window.PreferredHabitat != HabitatKind.Any && window.MinutesElapsed < window.MinutesLeft)
+            {
+                return false;
+            }
             if (remaining > lead && (plan.Early != window.Next || remaining > plan.LeadSeconds))
             {
                 return false;
@@ -172,11 +179,14 @@ namespace SaintAveline.Birds
                 requested = true;
             }
             // AI: Gather above one compatible staging site. Urgent needs and commands still take priority.
-            bool staging = plan.Phase == DispersalPhase.Gathering && !requested;
+            var target = group.Plan.Window.PreferredHabitat;
+            search.PreferredHabitat = requested ? HabitatKind.Any : target;
+            bool staging = !requested && (plan.Phase == DispersalPhase.Gathering || target == HabitatKind.Staging);
             if (staging)
             {
                 var stage = group.Search(origin, area.Count, HabitatUse.Perch | HabitatUse.Rest);
                 stage.Avoid = group.Home;
+                stage.PreferredHabitat = HabitatKind.Staging;
                 staging = _registry.Find(stage, claim) != Entity.Null;
                 if (staging)
                 {
@@ -191,6 +201,11 @@ namespace SaintAveline.Birds
                 plan.Early = HabitatUse.None;
             }
             bool valid = _registry.Valid(search, claim);
+            if (valid && search.PreferredHabitat != HabitatKind.Any &&
+                (claim.Area.Kind != search.PreferredHabitat || search.PreferredHabitat == HabitatKind.Roost))
+            {
+                valid = _registry.Find(search, claim) == claim.Site;
+            }
             bool rotate = !requested && !group.Plan.Enabled && group.Decision.Automatic;
             if (valid && (staging || early || requested || now < plan.ReconsiderAt || (!rotate && plan.Visited)))
             {

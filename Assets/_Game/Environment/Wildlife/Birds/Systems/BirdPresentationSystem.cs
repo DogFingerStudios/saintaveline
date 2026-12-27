@@ -1,3 +1,4 @@
+// AI: BirdPresentationSystem reuses population visuals and adjusts call frequency for the current routine.
 using SaintAveline.Wildlife;
 using System.Collections.Generic;
 using Unity.Entities;
@@ -35,10 +36,12 @@ namespace SaintAveline.Birds
                 }
             }
 
+            var groups = SystemAPI.GetComponentLookup<AnimalGroup>(true);
             _removed.Clear();
             foreach (var entry in _pools)
             {
-                if (!entry.Value.Present(deltaTime))
+                float rate = groups.TryGetComponent(entry.Key, out var group) ? group.Plan.Window.CallRate : 0;
+                if (!entry.Value.Present(deltaTime, rate > 0 ? rate : 1))
                 {
                     entry.Value.Clear();
                     _removed.Add(entry.Key);

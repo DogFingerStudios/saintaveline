@@ -1,4 +1,4 @@
-// AI: AnimalSchedule resolves daily goals including bird bathing against the island clock without changing habitats or routes.
+// AI: AnimalSchedule resolves daily goals, preferred sites and call rates against the island clock without changing habitats or routes.
 using System;
 using UnityEngine;
 
@@ -38,6 +38,9 @@ namespace SaintAveline.Wildlife
         [Range(0, 100)] public int DaylightPercent;
         public int OffsetMinutes;
         public ScheduleActivity Activity;
+        public HabitatKind PreferredHabitat;
+        [Range(0, 3), Tooltip("Call frequency multiplier. Zero uses normal timing.")]
+        public float CallRate;
         [Range(-1, 1), Tooltip("Positive favors shelter. Negative favors exposed sites. Zero keeps normal ranking.")]
         public float ShelterPreference;
         [Min(0)] public float MinimumStaySeconds;
@@ -59,6 +62,10 @@ namespace SaintAveline.Wildlife
     {
         public HabitatUse Current;
         public HabitatUse Next;
+        public HabitatKind PreferredHabitat;
+        public HabitatKind NextHabitat;
+        public float CallRate;
+        public int MinutesElapsed;
         public float NextShelterPreference;
         public int MinutesLeft;
         public float ShelterPreference;
@@ -103,6 +110,9 @@ namespace SaintAveline.Wildlife
                 {
                     bestAge = age;
                     window.Current = use;
+                    window.MinutesElapsed = age;
+                    window.PreferredHabitat = entry.PreferredHabitat;
+                    window.CallRate = entry.CallRate > 0 ? entry.CallRate : 1;
                     window.ShelterPreference = entry.ShelterPreference;
                     window.MinimumStaySeconds = entry.MinimumStaySeconds;
                 }
@@ -110,6 +120,7 @@ namespace SaintAveline.Wildlife
                 if (window.MinutesLeft == 0 || remaining <= window.MinutesLeft)
                 {
                     window.Next = use;
+                    window.NextHabitat = entry.PreferredHabitat;
                     window.NextShelterPreference = entry.ShelterPreference;
                     window.MinutesLeft = remaining;
                 }

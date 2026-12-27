@@ -1,10 +1,15 @@
-// AI: Define habitat activities including dry bathing, territory membership, species permissions and reservation data.
+// AI: Define habitat activities and site preferences, territory membership, species permissions and reservation data.
 using System;
 using Unity.Entities;
 using Unity.Mathematics;
 
 namespace SaintAveline.Wildlife
 {
+    public enum HabitatKind
+    {
+        Any, Waterfront, Garden, Downtown, Residential, Staging, Roost
+    }
+
     [Flags]
     public enum HabitatUse
     {
@@ -27,6 +32,7 @@ namespace SaintAveline.Wildlife
         public int Capacity;
         public float Shelter;
         public HabitatUse Activities;
+        public HabitatKind Kind;
         public bool AllSpecies;
 
         public bool Contains(float3 position)

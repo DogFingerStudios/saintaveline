@@ -1,5 +1,6 @@
 %YAML 1.1
 %TAG !u! tag:unity3d.com,2011:
+# AI: Define sparrow movement, routine, individual needs and calls.
 --- !u!114 &11400000
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -12,6 +13,15 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 5d8c0310a0b2e47b6916130df112318d, type: 3}
   m_Name: Sparrow
   m_EditorClassIdentifier: 
+  _defaultSchedule: {fileID: 11400000, guid: 39a6b4564d1c4988875c6206bb8841de, type: 2}
+  _needs:
+    HungerPerMinute: 0.023
+    ThirstPerMinute: 0.016
+    FatiguePerMinute: 0.034
+    Exertion: 1
+    Critical: 0.8
+    Satisfied: 0.25
+    RecoverySeconds: 15
   _visualPrefab: {fileID: 100002, guid: 91a2894f442b48d89962fb33c5ba0698, type: 3}
   _altitude: {x: 3, y: 55}
   _speed: {x: 3, y: 6}
