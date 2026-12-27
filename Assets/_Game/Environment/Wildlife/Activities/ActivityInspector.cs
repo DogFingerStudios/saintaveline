@@ -122,7 +122,8 @@ namespace SaintAveline.Wildlife
             var claim = manager.GetComponentData<HabitatReservation>(id);
             var traveler = manager.GetComponentObject<GroundTraveler>(id);
             string progress = traveler.CurrentActivity != HabitatUse.None ? traveler.CurrentActivity.ToString() :
-                claim.Site != Entity.Null ? "Traveling" : "Waiting — " + (traveler.WaitingReason ?? "Looking for a site");
+                traveler.Traveling ? "Traveling" :
+                claim.Open && claim.Site != Entity.Null ? "Standing up" : "Waiting — " + (traveler.WaitingReason ?? "Looking for a site");
             Report(manager.GetComponentData<Animal>(id).Slot, progress, Site(manager, claim.Site),
                 traveler.ActivityOverride?.ToString() ?? "None");
         }

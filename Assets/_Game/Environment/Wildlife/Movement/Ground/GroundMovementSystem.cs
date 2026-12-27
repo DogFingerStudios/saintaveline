@@ -1,4 +1,4 @@
-// AI: GroundMovementSystem updates individual travelers. GroundTraveler manages reservations, posture, visits and retries.
+// AI: GroundMovementSystem updates individual travelers. GroundTraveler coordinates activity and movement states with ECS claims.
 using Unity.Entities;
 using Unity.Mathematics;
 using Unity.Transforms;
@@ -17,7 +17,7 @@ namespace SaintAveline.Wildlife
         void Stop();
     }
 
-    internal sealed class GroundTraveler : IComponentData
+    internal sealed partial class GroundTraveler : IComponentData
     {
         private IGroundRoute _route;
         private readonly GroundPosture _posture;
@@ -32,6 +32,7 @@ namespace SaintAveline.Wildlife
         private uint _sequence;
         public string WaitingReason { get; private set; }
 
+        internal AnimalActivityState Activity => AnimalActivityState.For(_visit.Current);
         public HabitatUse CurrentActivity => _visit.Current;
 
         public GroundTraveler()
@@ -53,7 +54,7 @@ namespace SaintAveline.Wildlife
             UpdateVisit(registry, group, member, ref claim, ref pose, dt);
             if (HasPosture)
             {
-                _posture.Advance(CurrentActivity, dt);
+                _posture.Advance(Activity.PostureTarget, dt);
             }
         }
 
@@ -65,10 +66,25 @@ namespace SaintAveline.Wildlife
             }
         }
 
-        private void BeginVisit(HabitatUse choices, float duration)
+        private AnimalActivityState Choose(HabitatUse choices)
         {
-            _visit.Begin(ActivityDecision.Choose(choices, _sequence++));
-            _visit.Arrive(duration);
+            return AnimalActivityState.For(ActivityDecision.Choose(choices, _sequence));
+        }
+
+        private void BeginVisit(AnimalActivityState next, float duration)
+        {
+            EndVisit(0);
+            _sequence++;
+            next.Enter(ref _visit, duration);
+        }
+
+        private void EndVisit(float delay)
+        {
+            if (_visit.Active)
+            {
+                Activity.Exit(ref _visit);
+            }
+            _visit.Wait(delay);
         }
 
         private void UpdateVisit(HabitatRegistrySystem registry, in AnimalGroup group, in GroupMember member,
@@ -79,8 +95,7 @@ namespace SaintAveline.Wildlife
             var search = group.Search(pose.Position, 1, ActivityOverride);
             if (!_route.Ready)
             {
-                WaitingReason = "Off the NavMesh";
-                _route.ReportWait(registry, search.Uses, claim, WaitingReason);
+                Report(registry, search.Uses, claim, "Off the NavMesh");
                 Cancel(registry, ref claim);
                 return;
             }
@@ -90,33 +105,31 @@ namespace SaintAveline.Wildlife
                 // AI: Hold the resting place through wake-up. A new rest request can reverse the transition.
                 if (claim.Open && claim.Site != Entity.Null && claim.Area.Contains(pose.Position))
                 {
-                    if (GroundPosture.Reclines(search.Uses) && registry.Valid(search, claim))
+                    var next = Choose(search.Uses & claim.Area.Activities);
+                    if (next.CanStay(search.Uses) && registry.Valid(search, claim))
                     {
                         _uses = search.Uses;
-                        BeginVisit(search.Uses & claim.Area.Activities, duration);
+                        BeginVisit(next, duration);
                         return;
                     }
                     if (NeedsToStand)
                     {
-                        _visit.Complete(0);
+                        EndVisit(0);
                         return;
                     }
                 }
-                Cancel(registry, ref claim);
+                Cancel(registry, ref claim, 0);
                 _uses = search.Uses;
-                _visit.Wait(0);
                 WaitingReason = null;
             }
             if (_uses == HabitatUse.None)
             {
-                WaitingReason = "No permitted activity";
-                _route.ReportWait(registry, search.Uses, claim, WaitingReason);
+                Report(registry, search.Uses, claim, "No permitted activity");
                 return;
             }
             if (claim.Site != Entity.Null && !registry.Valid(search, claim))
             {
-                WaitingReason = "Site unavailable";
-                _route.ReportWait(registry, search.Uses, claim, WaitingReason);
+                Report(registry, search.Uses, claim, "Site unavailable");
                 Cancel(registry, ref claim);
                 return;
             }
@@ -124,73 +137,41 @@ namespace SaintAveline.Wildlife
             {
                 if (claim.Area.Contains(pose.Position))
                 {
-                    if ((HasPosture && !_posture.Settled) || !_visit.Advance(dt))
+                    if (!Activity.Finished(ref _visit, _posture, dt))
                     {
                         return;
                     }
                     // AI: Renew a fixed resting visit in place when there is no alternative site.
                     search.PreferAlternative(claim.Site, claim.Area.Activities);
-                    if (GroundPosture.Reclines(_uses) && registry.Find(search, claim) == claim.Site)
+                    if (Activity.CanStay(_uses) && registry.Find(search, claim) == claim.Site)
                     {
-                        BeginVisit(_uses & claim.Area.Activities, duration);
+                        BeginVisit(Choose(_uses & claim.Area.Activities), duration);
                         return;
                     }
                 }
-                _visit.Complete(0);
+                EndVisit(0);
                 _previous = claim.Site;
                 _previousUses = claim.Area.Activities;
                 registry.Release(ref claim);
             }
-            // AI: Reserve starts the NavMesh agent immediately. Finish waking before issuing a route.
-            if (NeedsToStand)
-            {
-                return;
-            }
-            if (claim.Site == Entity.Null)
-            {
-                if (!_visit.Ready(dt))
-                {
-                    return;
-                }
-                search.PreferAlternative(_previous, _previousUses);
-                // AI: Favor nearby group members while leaving the actual path to the navigation agent.
-                search.Origin += member.Steering.Social + member.Steering.Separation;
-                if (!registry.Reserve(search, ref claim, _route))
-                {
-                    WaitingReason = registry.Explain(search);
-                    _route.ReportWait(registry, search.Uses, claim, WaitingReason);
-                    _visit.Wait(2);
-                    return;
-                }
-                WaitingReason = null;
-                claim.Open = false;
-            }
-            if (_route.Arrived(claim.Area))
-            {
-                _route.Stop();
-                claim.Open = true;
-                BeginVisit(search.Uses & claim.Area.Activities, duration);
-                return;
-            }
-            if (!_route.Advancing(dt))
-            {
-                WaitingReason = "Path blocked";
-                _route.ReportWait(registry, search.Uses, claim, WaitingReason);
-                Cancel(registry, ref claim);
-                return;
-            }
-            _route.Steer(member.Steering, dt);
+            _movement.Tick(this, registry, search, member.Steering, ref claim, duration, dt);
         }
 
-        private void Cancel(HabitatRegistrySystem registry, ref HabitatReservation claim)
+        private void Report(HabitatRegistrySystem registry, HabitatUse uses, in HabitatReservation claim, string reason)
+        {
+            WaitingReason = reason;
+            _route.ReportWait(registry, uses, claim, reason);
+        }
+
+        private void Cancel(HabitatRegistrySystem registry, ref HabitatReservation claim, float delay = 2)
         {
             if (claim.Site != Entity.Null)
             {
                 _previous = claim.Site;
-                _route.Stop();
                 registry.Release(ref claim);
             }
-            _visit.Complete(2);
+            StopTravel();
+            EndVisit(delay);
         }
     }
 

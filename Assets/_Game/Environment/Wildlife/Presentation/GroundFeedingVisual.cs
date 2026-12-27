@@ -1,4 +1,4 @@
-// AI: GroundFeedingVisual synchronizes travel clips and hoof timing with agent speed and blends feeding and rest.
+// AI: GroundFeedingVisual maps ground animation weights to Unity clips and exposes stride timing to the hoof solver.
 using UnityEngine;
 using UnityEngine.AI;
 using UnityEngine.Animations;
@@ -24,11 +24,9 @@ namespace SaintAveline.Wildlife
         private PlayableGraph _graph;
         private AnimationMixerPlayable _mixer;
         private AnimationClipPlayable _eating;
-        private float _feeding;
-        private float _moving;
-        private float _speed;
-        public float Phase { get; private set; }
-        public float TrotWeight { get; private set; }
+        private GroundAnimationBlend _blend;
+        public float Phase => _blend.Phase;
+        public float TrotWeight => _blend.Trot;
         public float TrotStride => _trotStride;
 
         private void OnEnable()
@@ -44,15 +42,14 @@ namespace SaintAveline.Wildlife
                 return;
             }
 
-            _moving = _feeding = _speed = TrotWeight = 0;
-            Phase = Mathf.Repeat(transform.position.x, 1);
+            _blend = new GroundAnimationBlend(Mathf.Repeat(transform.position.x, 1));
             _graph = PlayableGraph.Create(name);
             _mixer = AnimationMixerPlayable.Create(_graph, 5);
             _mixer.ConnectInput(0, AnimationClipPlayable.Create(_graph, _idle), 0, 1);
             _walkCycle = ConnectCycle(1, _walk);
             _runCycle = ConnectCycle(4, _run ? _run : _walk);
             _eating = AnimationClipPlayable.Create(_graph, _feed);
-            _eating.SetTime(Mathf.Repeat(transform.position.x, 1) * _feed.length);
+            _eating.SetTime(Phase * _feed.length);
             _mixer.ConnectInput(2, _eating, 0);
             // AI: Keep the idle clip's hoof lifts and head turns out of the folded pose.
             var quiet = AnimationClipPlayable.Create(_graph, _idle);
@@ -82,15 +79,8 @@ namespace SaintAveline.Wildlife
             {
                 return;
             }
-            bool feeding = (_animal.CurrentActivity & HabitatUse.Feed) != 0;
-            _feeding = Mathf.MoveTowards(_feeding, feeding ? 1 : 0, 4 * dt);
-            _moving = Mathf.MoveTowards(_moving, Mathf.Clamp01(speed / 0.35f), 4 * dt);
-            _speed = Mathf.Lerp(_speed, speed, 1 - Mathf.Exp(-dt / 0.08f));
-            float fast = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(species.WalkSpeed, species.TrotSpeed, _speed));
-            float run = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(species.TrotSpeed, species.RunSpeed, _speed));
-            // AI: Travel distance advances one continuous cycle through all gait changes.
-            float stride = Mathf.Lerp(Mathf.Lerp(_walkStride, _trotStride, fast), _runStride, run);
-            Phase = Mathf.Repeat(Phase + speed * dt / stride, 1);
+            float quiet = _posture ? _posture.Stillness : 0;
+            _blend.Advance(species, speed, _animal.FeedWeight, quiet, _walkStride, _trotStride, _runStride, dt);
             _walkCycle.SetTime(Phase * _walk.length);
             _runCycle.SetTime(Phase * _runCycle.GetAnimationClip().length);
             // AI: Repeat the single eating cycle without modifying the imported clip.
@@ -98,20 +88,17 @@ namespace SaintAveline.Wildlife
             {
                 _eating.SetTime(_eating.GetTime() % _feed.length);
             }
-            float quiet = _posture ? _posture.Stillness : 0;
-            float awake = (1 - quiet) * (1 - _feeding);
-            float travel = _moving * awake;
-            TrotWeight = travel * (fast - run);
-            _mixer.SetInputWeight(0, awake - travel);
-            _mixer.SetInputWeight(1, travel * (1 - run));
-            _mixer.SetInputWeight(4, travel * run);
-            _mixer.SetInputWeight(2, _feeding * (1 - quiet));
-            _mixer.SetInputWeight(3, quiet);
+            _mixer.SetInputWeight(0, _blend.Idle);
+            // AI: Trot uses the walk clip for the torso. The hoof solver supplies the diagonal steps.
+            _mixer.SetInputWeight(1, _blend.Walk + _blend.Trot);
+            _mixer.SetInputWeight(2, _blend.Feed);
+            _mixer.SetInputWeight(3, _blend.Quiet);
+            _mixer.SetInputWeight(4, _blend.Run);
         }
 
         private void OnDisable()
         {
-            TrotWeight = 0;
+            _blend = default;
             if (_graph.IsValid())
             {
                 _graph.Destroy();

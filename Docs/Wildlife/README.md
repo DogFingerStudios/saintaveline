@@ -1,4 +1,4 @@
-<!-- AI: Configure wildlife gaits, habitats, hoof placement and reversible rest poses. -->
+<!-- AI: Configure wildlife and explain how ground activity, movement and animation states interact. -->
 # Saint Aveline wildlife
 
 ## Where to find things
@@ -126,6 +126,20 @@ In Play Mode, select **Downtown Goats → Herd Authoring**. Set **Activity** to 
 Set **Walk Speed**, **Trot Speed** and **Run Speed** in increasing order on the **Goat** species asset. These are target speeds. Herd spacing, acceleration, turns and braking affect actual speed. The animation follows measured speed through each transition.
 
 On **GrazingGoat → Ground Feeding Visual**, stride is the distance traveled per full cycle. Increase it for fewer steps per meter. Set **Quadruped Foot Placement → Trot Lift** to adjust swing height (default 0.12 m). The diagonal trot needs active hoof placement and ground contact. A missing Run clip falls back to Walk. Keep root motion off. No NavMesh rebake is required.
+
+### Phases 6.3.1–6.3.3 — Ground animal states
+
+Keep using **Herd Authoring → Activity** to select a destination and **Travel Gait** to set the pace. The Inspector shows **Traveling** while following a route. A goat that holds its sleeping site while it wakes shows **Standing up**. The activity timer starts counting once the goat settles.
+
+| Layer | Responsibility |
+| --- | --- |
+| [AnimalActivityState](../../Assets/_Game/Environment/Wildlife/Activities/AnimalActivityState.cs) | Idle, feeding, resting and sleeping share the visit timer contract. Sleeping inherits the resting rules and adds head lowering. |
+| [GroundMovementState](../../Assets/_Game/Environment/Wildlife/Movement/Ground/GroundMovementState.cs) | Stationary waits for the animal to stand and for a site to become available. Traveling steers, detects blocked routes and stops on arrival. |
+| [GroundAnimationBlend](../../Assets/_Game/Environment/Wildlife/Presentation/GroundAnimationBlend.cs) | Combines measured speed, feeding weight and posture into a stride phase and clip weights. Ground Feeding Visual applies them to the existing clips. |
+
+For example, selecting **Sleep** while feeding ends the feeding visit. The goat travels upright, stops at the sleeping site, folds its legs and lowers its head. Selecting **Rest** at a compatible site raises the head in place. Selecting **Feed** starts the return trip after the goat stands.
+
+**Extending the system.** Keep shared states free of animal-specific data. Each traveler owns its visit timer and route. ECS tracks the reservation. Each visual owns its blend values. To add a ground activity, update the command and permission mappings, register the state in `AnimalActivityState.For` and define its visit and pose rules. Add a movement state only for a new way to travel. Birds retain their ECS flight and activity systems.
 
 ### Phase 6.1.4 — Shared navigation
 

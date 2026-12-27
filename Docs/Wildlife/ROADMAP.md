@@ -1,4 +1,4 @@
-<!-- AI: Track wildlife phases, quadruped gaits and posture transitions and pending gameplay checks. -->
+<!-- AI: Track wildlife phases, ground animal state architecture and pending gameplay checks. -->
 # Wildlife simulation roadmap
 
 ## Phase overview
@@ -30,6 +30,9 @@
 | ☑ | 6.2.1 | Blend between standing, kneeling and lying down across quadruped species |
 | ☑ | 6.2.2 | Fold the legs for rest and sleep, lower the head for sleep and stand up on waking |
 | ☑ | 6.3 | Walking, trotting and running gaits with smooth transitions |
+| ☑ | 6.3.1 | Share ground activity states for idle, feeding, resting and sleeping |
+| ☑ | 6.3.2 | Separate stationary and traveling states from activity decisions |
+| ☑ | 6.3.3 | Separate gait and posture blending from Unity clip playback |
 | ☐ | 6.4 | **Next** — Extend goat grazing with procedural movement and loose herding |
 | ☐ | 6.5 | Integrate 8–12 goats at the fishing village beach. Test routes to dunes, rocky slopes, shade and fresh water. |
 | ☐ | 7 | Daily routines for wildlife |
@@ -182,6 +185,14 @@ The [shared goat prefab](../../Assets/_Game/Environment/Wildlife/Goats/GrazingGo
 - [x] Blend the existing walk and run clips by measured speed. Advance the stride cycle by distance traveled.
 - [x] Use the terrain solver for alternating diagonal hoof pairs during a trot. See [gait settings](README.md#phase-63--walk-trot-and-run).
 - [ ] In Play Mode, change pace on the Pier 2 route. Check corners, slopes, tile crossings, arrival and wake-up.
+
+### Phases 6.3.1–6.3.3 — Ground animal states
+
+- [x] Share activity implementations. Keep visit and retry timers per animal. Derive sleeping from resting.
+- [x] Separate route handling from visits. Preserve site ownership through interrupted wake-ups.
+- [x] Extract animation weights and stride timing. Reuse the existing visual component, clips and hoof solver.
+- [x] Check simulated trips, blocked routes, posture reversals and 20,000 frames of animation weights.
+- [ ] Verify the [ground animal states](README.md#phases-631633--ground-animal-states) in Play Mode with the downtown herd and a single activity override.
 
 ## Future animal support
 

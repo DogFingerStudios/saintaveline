@@ -29,6 +29,7 @@ namespace SaintAveline.Wildlife
         private NavMeshRoute _route;
         private GroundTraveler _traveler;
 
+        internal float FeedWeight => _traveler?.Activity.FeedWeight ?? 0;
         public HabitatUse CurrentActivity => _traveler?.CurrentActivity ?? HabitatUse.None;
 
         private void OnEnable()
