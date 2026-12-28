@@ -1,5 +1,26 @@
-<!-- AI: Configure traversal detection, wildlife hits, threats and alarms, restore species routines, flock dispersal, wildlife needs, schedules, territories, activities, movement and animation. -->
+<!-- AI: Run the wildlife test range and configure traversal detection, wildlife hits, threats and alarms, restore species routines, flock dispersal, wildlife needs, schedules, territories, activities, movement and animation. -->
 # Saint Aveline wildlife
+
+## Wildlife test range
+
+Open [WildlifeTesting.unity](../../Assets/_Game/Scenes/WildlifeTesting.unity) **by itself** in Unity 6000.3. Expand **== WILDLIFE ==** and open the **WildlifeTestingEntities** SubScene for editing if you want to select individual spawners. Enter Play Mode. Allow the SubScene to load and the birds to land. The parent scene supplies the player, solid 100 × 100 m floor, crosshair and fixed daylight. No island scene, clock or NavMesh bake is needed.
+
+The player starts in third person with the pistol equipped. Use **WASD** to move, **Shift** to sprint, **C** or **Left Ctrl** to crouch, **Space** to jump and **Backquote** to change camera. Hold the right mouse button to aim in third person, click the left button to fire and press **T** to reload. The scene enables **Gameplay Only** on Input Manager to skip menu shortcuts. The island player prefab is unchanged.
+
+### Directing the flocks
+
+Select **Test Sparrows** (eight birds, initially feeding) or **Test Crows** (four birds, initially resting). Change **Bird Spawner Authoring → Activity** in Play Mode. Use manual commands because the range has no day/night controller. **Flight Only** keeps the flock airborne. The **Altitude Override** limits normal flight to 2.5–5 m here. Leave both values at zero on other spawners to inherit the species range.
+
+| Floating label | Activity commands | Distance from spawn to center |
+| --- | --- | ---: |
+| Feed + Hop | Feed, Hop | 20 m ahead |
+| Rest + Preen | Rest, Preen | 21 m to the left |
+| Sleep + Perch | Sleep, Perch | 21 m to the right |
+| Drink + Bathe | Drink, Bathe | 20 m to the left |
+
+The rings mark the actual 6 m habitat radii. Both flocks can use any site. The drinking area and roost use the same flat surface as the other sites. To move a destination, edit its Transform in the [test SubScene](../../Assets/_Game/Testing/Wildlife/WildlifeTestingEntities.unity). **Wildlife Range** reads the baked centers, radii and names for the rings and camera-facing labels. Adjust **Label Height** on **== WILDLIFE ==**.
+
+For combat tests, watch **Flock hits** and **Inspect member**. A near miss can scatter both flocks. Only a hit increments damage. Move back to spawn and let the birds recover before the next approach. Stop and restart Play Mode for a fresh population. The flocks use the game's species assets, so editing those assets also affects the island.
 
 ## Where to find things
 

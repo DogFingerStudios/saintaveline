@@ -1,4 +1,4 @@
-<!-- AI: Track shared detectability, species perception, individual hits, wildlife threats, alarms, routine continuity, species routines, flock dispersal, individual needs, schedules and pending gameplay checks. -->
+<!-- AI: Track the wildlife test range, shared detectability, species perception, individual hits, wildlife threats, alarms, routine continuity, species routines, flock dispersal, individual needs, schedules and pending gameplay checks. -->
 # Wildlife simulation roadmap
 
 ## Phase overview
@@ -49,6 +49,10 @@
 | ☐ | 8.0.5 | Add suspicion, alert behavior and gradual recovery |
 | ☐ | 8.0.6 | Adjust movement noise by surface and footstep timing |
 | ☑ | 8.1 | Detect player pistol hits on individual birds in flight, on a perch or on the ground |
+| ☑ | 8.1.0.1 | Standalone daylight test range with the game player, camera controls, crosshair and equipped pistol |
+| ☑ | 8.1.0.2 | Dedicated ECS SubScene with nearby sparrows, crows, four labeled habitats and visible boundaries |
+| ☐ | 8.1.0.3 | Add optional test controls, fear toggle, hitbox visualization and reset |
+| ☐ | 8.1.0.4 | Add test goats and a local ground NavMesh |
 | ☐ | 8.1.1 | Extend individual hit detection to ground animals, starting with goats |
 | ☐ | 8.2 | Handle lethal hits, falling, landing, cleanup and surviving flock counts |
 | ☐ | 9 | Weather, food availability and population ecology |
@@ -359,6 +363,12 @@ Phase 5 silences sleeping birds. Phase 7.4 schedules sleep, reduces calls during
 - [x] Bind and release pooled hitboxes. Exclude the Wildlife layer from flight probes and landing checks.
 - [x] Compile player, editor and test assemblies. Check range, reuse, entity versions and 8,000 simulated first-hit combinations in a standalone harness.
 - [ ] Run WildlifeHitTests in Unity Edit Mode. In Play Mode, verify animated hitbox alignment, cover, hit counts, pooled reuse and existing NPC damage.
+
+**8.1.0.1 and 8.1.0.2 — [Wildlife test range](README.md#wildlife-test-range).** Open WildlifeTesting on its own. The parent scene uses the player prefab and a flat prototype floor. WildlifeTestingEntities contains two manually controlled flocks and four shared habitats. Local altitude limits and gameplay-only input are opt-in settings.
+
+- [x] Compile the player, editor and test assemblies. Check scene references, SubScene identity, player overrides and all eight habitat permissions.
+- [x] Check 12 landing reservations and clear exits on a simulated flat surface, with and without hopping.
+- [ ] In Unity Play Mode, verify player startup, camera switching, shooting, label placement, habitat changes and recovery after fleeing.
 
 **8.1.1 — Ground animal hits (proposed).** Reuse `IDamageable`, the ECS damage record and pistol targeting for goats. Verify that only the struck herd member registers damage and that nearby goats can still flee from a miss.
 

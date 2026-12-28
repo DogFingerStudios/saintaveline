@@ -16,6 +16,12 @@ namespace SaintAveline.Birds
         protected override bool Scheduled => _visits.Activity == BirdActivity.Scheduled;
         protected override ActivityDecision Decision => BirdIntent.Policy(_visits.Activity, _allowedActivities);
 
+        [SerializeField, Tooltip("Local flight heights in metres. Leave both at zero to use species settings.")]
+        private Vector2 _altitudeOverride;
+
+        private Vector2 Altitude => _altitudeOverride.x > 0 && _altitudeOverride.y > _altitudeOverride.x
+            ? _altitudeOverride : _species.Altitude;
+
         [SerializeField] private BirdVisitSettings _visits = BirdVisitSettings.Default;
 
         [SerializeField] private bool _useHabitats;
@@ -91,7 +97,7 @@ namespace SaintAveline.Birds
                     Population = group.Population,
                     Species = species,
                     Radius = math.max(1, authoring._radius),
-                    Altitude = species.Altitude,
+                    Altitude = authoring.Altitude,
                     Flight = species.Flight,
                     Visits = visits,
                     Flocking = group.Settings,

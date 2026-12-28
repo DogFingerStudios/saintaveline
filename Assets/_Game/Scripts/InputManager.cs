@@ -1,3 +1,4 @@
+// AI: Dispatch gameplay controls and optional menu shortcuts for the active input state.
 using System;
 using System.Collections.Generic;
 using UnityEngine;
@@ -17,6 +18,9 @@ public enum InputState
 [DefaultExecutionOrder(-1)]
 public class InputManager : MonoBehaviour
 {
+    [SerializeField, Tooltip("Only dispatch gameplay controls in scenes without menu services.")]
+    private bool _gameplayOnly;
+
     public static InputManager Instance { get; private set; }
     public InputState CurrentState { get; private set; } = InputState.Gameplay;
 
@@ -74,6 +78,12 @@ public class InputManager : MonoBehaviour
         if (!Input.GetMouseButton(0))
         {
             _waitForMouseRelease = false;
+        }
+
+        if (_gameplayOnly)
+        {
+            _currentHandler?.Invoke();
+            return;
         }
 
         // AI: Dispatch the modal first so the opening M press cannot also dismiss it.
