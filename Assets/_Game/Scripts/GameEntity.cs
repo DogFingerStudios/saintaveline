@@ -1,8 +1,10 @@
+// AI: Share health, directional damage and interactions for game entities.
+using SaintAveline.Shared;
 using System;
 using System.Reflection;
 using UnityEngine;
 
-public abstract class GameEntity : MonoBehaviour
+public abstract class GameEntity : MonoBehaviour, IDamageable
 {
     [SerializeField] public float Health = 100f;
     [SerializeField] public float MaxHealth = 100f;
@@ -20,6 +22,11 @@ public abstract class GameEntity : MonoBehaviour
     {
         Velocity = (_entityTransform.position - _lastPosition) / Time.deltaTime;
         _lastPosition = _entityTransform.position;
+    }
+
+    public virtual float TakeDamage(float amount, ShotDirection direction)
+    {
+        return TakeDamage(amount);
     }
 
     public abstract float TakeDamage(float amount);

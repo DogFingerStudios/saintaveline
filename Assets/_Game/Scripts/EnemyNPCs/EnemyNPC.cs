@@ -1,3 +1,4 @@
+// AI: EnemyNPC handles nearby gunshots and wildlife alarms during enemy behavior.
 #nullable enable
 
 using UnityEngine;
@@ -35,7 +36,7 @@ public class EnemyNPC : BaseNPC
     {
         base.HandleSound(stim);
 
-        if (!IsTraversing && stim.Kind == StimulusKind.Gunshot)
+        if (!IsTraversing && stim.PromptsInvestigation)
         {
             this.stateMachine.CurrentState?.HandleSound(stim);
         }

@@ -1,0 +1,148 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+# AI: This sparrow routine assigns daylight activities, habitat preferences and call rates.
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 11f1d32772684913b293711b735ceff0, type: 3}
+  m_Name: SparrowDailyRoutine
+  m_EditorClassIdentifier:
+  _groupVariation: 0
+  _individualVariation: 0
+  _entries:
+  - Reference: 1
+    Hour: 0
+    Minute: 0
+    DaylightPercent: 50
+    OffsetMinutes: -20
+    Activity: 1
+    PreferredHabitat: 6
+    CallRate: 1.4
+    ShelterPreference: 1
+    MinimumStaySeconds: 6
+  - Reference: 1
+    Hour: 0
+    Minute: 0
+    DaylightPercent: 50
+    OffsetMinutes: 0
+    Activity: 4
+    PreferredHabitat: 1
+    CallRate: 1
+    ShelterPreference: 0
+    MinimumStaySeconds: 8
+  - Reference: 3
+    Hour: 0
+    Minute: 0
+    DaylightPercent: 21
+    OffsetMinutes: -1
+    Activity: 64
+    PreferredHabitat: 2
+    CallRate: 1
+    ShelterPreference: 0
+    MinimumStaySeconds: 5
+  - Reference: 3
+    Hour: 0
+    Minute: 0
+    DaylightPercent: 25
+    OffsetMinutes: 0
+    Activity: 128
+    PreferredHabitat: 2
+    CallRate: 1
+    ShelterPreference: 0
+    MinimumStaySeconds: 5
+  - Reference: 3
+    Hour: 0
+    Minute: 0
+    DaylightPercent: 28
+    OffsetMinutes: 9
+    Activity: 4
+    PreferredHabitat: 2
+    CallRate: 1
+    ShelterPreference: 0
+    MinimumStaySeconds: 8
+  - Reference: 3
+    Hour: 0
+    Minute: 0
+    DaylightPercent: 42
+    OffsetMinutes: -2
+    Activity: 8
+    PreferredHabitat: 2
+    CallRate: 0.4
+    ShelterPreference: 1
+    MinimumStaySeconds: 15
+  - Reference: 3
+    Hour: 0
+    Minute: 0
+    DaylightPercent: 50
+    OffsetMinutes: 0
+    Activity: 16
+    PreferredHabitat: 2
+    CallRate: 0.25
+    ShelterPreference: 1
+    MinimumStaySeconds: 25
+  - Reference: 3
+    Hour: 0
+    Minute: 0
+    DaylightPercent: 62
+    OffsetMinutes: 4
+    Activity: 128
+    PreferredHabitat: 2
+    CallRate: 1
+    ShelterPreference: 0
+    MinimumStaySeconds: 5
+  - Reference: 3
+    Hour: 0
+    Minute: 0
+    DaylightPercent: 66
+    OffsetMinutes: 5
+    Activity: 4
+    PreferredHabitat: 2
+    CallRate: 1
+    ShelterPreference: 0
+    MinimumStaySeconds: 8
+  - Reference: 2
+    Hour: 0
+    Minute: 0
+    DaylightPercent: 50
+    OffsetMinutes: -120
+    Activity: 4
+    PreferredHabitat: 1
+    CallRate: 1
+    ShelterPreference: 0
+    MinimumStaySeconds: 8
+  - Reference: 2
+    Hour: 0
+    Minute: 0
+    DaylightPercent: 50
+    OffsetMinutes: -45
+    Activity: 1
+    PreferredHabitat: 5
+    CallRate: 1.3
+    ShelterPreference: 0
+    MinimumStaySeconds: 0
+  - Reference: 2
+    Hour: 0
+    Minute: 0
+    DaylightPercent: 50
+    OffsetMinutes: -20
+    Activity: 16
+    PreferredHabitat: 6
+    CallRate: 0.4
+    ShelterPreference: 1
+    MinimumStaySeconds: 10
+  - Reference: 2
+    Hour: 0
+    Minute: 0
+    DaylightPercent: 50
+    OffsetMinutes: 10
+    Activity: 32
+    PreferredHabitat: 6
+    CallRate: 1
+    ShelterPreference: 1
+    MinimumStaySeconds: 0

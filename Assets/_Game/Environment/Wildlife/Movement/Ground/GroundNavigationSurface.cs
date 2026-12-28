@@ -1,0 +1,77 @@
+// AI: GroundNavigationSurface owns one zone and agent pair. It connects loaded neighbors and removes stale links.
+using System.Collections.Generic;
+using Unity.AI.Navigation;
+using UnityEngine;
+using UnityEngine.AI;
+
+namespace SaintAveline.Wildlife
+{
+    [ExecuteAlways, DefaultExecutionOrder(-90), DisallowMultipleComponent, RequireComponent(typeof(NavMeshSurface))]
+    public sealed class GroundNavigationSurface : MonoBehaviour
+    {
+        [SerializeField] private GroundProfile _profile;
+        private static readonly HashSet<GroundNavigationSurface> _loaded = new();
+        private readonly Dictionary<GroundNavigationSurface, List<NavMeshLinkInstance>> _links = new();
+        private NavMeshSurface _surface;
+
+        public GroundProfile Profile => _profile;
+        public NavMeshSurface Surface => _surface ? _surface : _surface = GetComponent<NavMeshSurface>();
+        public Bounds WorldBounds => new Bounds(transform.TransformPoint(Surface.center), Surface.size);
+
+        private void OnEnable()
+        {
+            RefreshLinks();
+        }
+
+        private void OnDisable()
+        {
+            Disconnect();
+        }
+
+        public void Disconnect()
+        {
+            _loaded.Remove(this);
+            foreach (var pair in _links)
+            {
+                foreach (var link in pair.Value)
+                {
+                    if (NavMesh.IsLinkValid(link))
+                    {
+                        NavMesh.RemoveLink(link);
+                    }
+                }
+                pair.Key._links.Remove(this);
+            }
+            _links.Clear();
+        }
+
+        public void RefreshLinks()
+        {
+            Disconnect();
+            if (!isActiveAndEnabled || !_profile || !Surface.isActiveAndEnabled || !Surface.navMeshData)
+            {
+                return;
+            }
+            foreach (var neighbor in _loaded)
+            {
+                if (!neighbor || neighbor.Profile != _profile || neighbor.gameObject.scene != gameObject.scene ||
+                    !neighbor.Surface.isActiveAndEnabled || !neighbor.Surface.navMeshData)
+                {
+                    continue;
+                }
+                var links = ZoneCrossings.Connect(this, neighbor);
+                if (links != null)
+                {
+                    _links.Add(neighbor, links);
+                    neighbor._links.Add(this, links);
+                }
+            }
+            _loaded.Add(this);
+        }
+
+        public static bool IsCrossing(NavMeshAgent agent)
+        {
+            return agent.isOnOffMeshLink && agent.currentOffMeshLinkData.owner as GroundNavigationSurface;
+        }
+    }
+}

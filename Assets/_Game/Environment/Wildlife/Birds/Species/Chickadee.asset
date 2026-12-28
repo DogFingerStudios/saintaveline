@@ -1,0 +1,44 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5d8c0310a0b2e47b6916130df112318d, type: 3}
+  m_Name: Chickadee
+  m_EditorClassIdentifier:
+  _visualPrefab: {fileID: 100002, guid: a8eb6f5bb4a546bcb6b840d902ab14b0, type: 3}
+  _altitude: {x: 3, y: 10}
+  _speed: {x: 3, y: 5}
+  _flight:
+    Acceleration: 4
+    Deceleration: 5
+    TurnRate: 145
+    BankAngle: 45
+    ClimbSpeed: 1.8
+    DescentSpeed: 2.3
+    GlidesPerMinute: 3
+    GlideDuration: {x: 0.5, y: 0.9}
+  _flocking:
+    NeighborRadius: 7
+    PersonalSpace: 0.85
+    Separation: 3
+    Alignment: 1.35
+    Cohesion: 1.2
+    PreferredFlockSize: 12
+    SolitaryChance: 0.1
+    OtherSpeciesAffinity: 0.2
+    Clearance: 0.3
+    LookAhead: 1.3
+  _animationSpeed: 1.12
+  _calls:
+  - {fileID: 8300000, guid: fce07fb9ee1c4e8469eb3dd0106a9214, type: 3}
+  - {fileID: 8300000, guid: caa203e8241140740b1aa36136e06c7c, type: 3}
+  _volume: 0.19
+  _callInterval: {x: 7, y: 16}
+  _audibleRange: 45

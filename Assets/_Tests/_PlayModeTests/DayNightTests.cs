@@ -1,8 +1,29 @@
+// AI: Verify independent clock construction, calendar progression and daylight calculations.
+using SaintAveline.Shared;
 using NUnit.Framework;
 using SaintAveline;
 
 public class DayNightTests
 {
+    [Test]
+    public void IndependentClockDoesNotReplaceOrInvalidateCurrentTime()
+    {
+        var current = GameClock.Current;
+        var revision = GameClock.CurrentRevision;
+        var simulation = new GameClock(24, 7, 360, 1080, 0, 1079);
+        simulation.SetRate(720, 360, 2);
+        Assert.AreEqual(0.75f, simulation.SecondsUntil(2));
+        simulation.Tick(0.75);
+        Assert.AreEqual(1081, simulation.MinuteOfDay);
+        simulation.SetRate(720, 360, 0);
+        simulation.Tick(60);
+        Assert.AreEqual(1081, simulation.MinuteOfDay);
+        Assert.IsTrue(float.IsPositiveInfinity(simulation.SecondsUntil(1)));
+        simulation.Restore(5, 120);
+        Assert.AreSame(current, GameClock.Current);
+        Assert.AreEqual(revision, GameClock.CurrentRevision);
+    }
+
     [Test]
     public void NoonStartUsesClockTimeAndDoesNotReplayMorning()
     {

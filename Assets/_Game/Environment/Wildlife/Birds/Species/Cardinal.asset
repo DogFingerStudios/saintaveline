@@ -1,0 +1,44 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5d8c0310a0b2e47b6916130df112318d, type: 3}
+  m_Name: Cardinal
+  m_EditorClassIdentifier:
+  _visualPrefab: {fileID: 100002, guid: 7b2cfee2bcd14b4cb3fb79d74b829a06, type: 3}
+  _altitude: {x: 4, y: 12}
+  _speed: {x: 3, y: 7}
+  _flight:
+    Acceleration: 3.4
+    Deceleration: 4
+    TurnRate: 115
+    BankAngle: 40
+    ClimbSpeed: 2
+    DescentSpeed: 2.5
+    GlidesPerMinute: 5
+    GlideDuration: {x: 0.7, y: 1.4}
+  _flocking:
+    NeighborRadius: 7
+    PersonalSpace: 1.3
+    Separation: 3
+    Alignment: 0.9
+    Cohesion: 0.85
+    PreferredFlockSize: 5
+    SolitaryChance: 0.45
+    OtherSpeciesAffinity: -0.35
+    Clearance: 0.4
+    LookAhead: 1.4
+  _animationSpeed: 0.9
+  _calls:
+  - {fileID: 8300000, guid: 148e954901f21104a960804e72ae599b, type: 3}
+  - {fileID: 8300000, guid: 88cd66932850c6c4fbbb742ec868491b, type: 3}
+  _volume: 0.23
+  _callInterval: {x: 10, y: 24}
+  _audibleRange: 65

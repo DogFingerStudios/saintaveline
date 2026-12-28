@@ -1,0 +1,94 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+# AI: Configure species movement, routines, awareness and threat responses.
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8da77ca6500d40ef99455130a5dc3eaf, type: 3}
+  m_Name: Goat
+  m_EditorClassIdentifier: 
+  _health: 60
+  _cleanupSeconds: 8
+  _threats:
+    PlayerRadius: 6
+    SightMultiplier: 0.9
+    FieldOfView: 320
+    EyeHeight: 0.85
+    HearingMultiplier: 1
+    ConfirmSeconds: 2
+    ForgetSeconds: 4
+    StartleSeconds: 0.35
+    EscapeDistance: 17
+    SpreadDegrees: 12
+    EscapeSeconds: 5
+    RecoverySeconds: 7
+    AlarmRadius: 32
+  _alarmCalls:
+  - {fileID: 8300000, guid: 52ab35ffb7f04527a031e299156f5401, type: 3}
+  _needs:
+    HungerPerMinute: 0.09
+    ThirstPerMinute: 0.12
+    FatiguePerMinute: 0.07
+    Exertion: 1
+    Critical: 0.8
+    Satisfied: 0.25
+    RecoverySeconds: 15
+  _defaultSchedule: {fileID: 11400000, guid: ea71bdd48f6d41d79e2f3ec8025a54c2, type: 2}
+  _animationSpeed: 1
+  _calls: []
+  _volume: 0.25
+  _callInterval: {x: 8, y: 20}
+  _replyChance: 0.35
+  _audibleRange: 65
+  _profile: {fileID: 11400000, guid: c4799767e5194c71ba95d226ede0411e, type: 2}
+  _preferences:
+  - Area: 3
+    Cost: 1
+    Prohibited: 0
+  - Area: 4
+    Cost: 2
+    Prohibited: 0
+  - Area: 5
+    Cost: 1
+    Prohibited: 0
+  - Area: 6
+    Cost: 1.5
+    Prohibited: 0
+  - Area: 7
+    Cost: 3
+    Prohibited: 0
+  - Area: 8
+    Cost: 1.5
+    Prohibited: 0
+  - Area: 9
+    Cost: 4
+    Prohibited: 0
+  - Area: 10
+    Cost: 1
+    Prohibited: 1
+  _walkSpeed: 1.2
+  _trotSpeed: 2.6
+  _runSpeed: 5.2
+  _acceleration: 2.8
+  _turnSpeed: 150
+  _grazing:
+    StepSpeed: 0.65
+    StepDistance: 0.95
+    BiteSeconds: 3.5
+  _groupSettings:
+    NeighborRadius: 14
+    PersonalSpace: 1.4
+    Separation: 2.5
+    Alignment: 0.35
+    Cohesion: 0.85
+    PreferredFlockSize: 6
+    SolitaryChance: 0
+    OtherSpeciesAffinity: 0
+    Clearance: 0.46
+    LookAhead: 1.2

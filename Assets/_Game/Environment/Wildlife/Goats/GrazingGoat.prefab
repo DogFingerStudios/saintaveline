@@ -1,0 +1,152 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+# AI: Connect the imported goat to navigation, body hitboxes, animation, hoof placement and rest poses.
+--- !u!1 &100000
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 100001}
+  - component: {fileID: 100002}
+  - component: {fileID: 100003}
+  - component: {fileID: 100004}
+  - component: {fileID: 100005}
+  m_Layer: 0
+  m_Name: GrazingGoat
+  m_TagString: Untagged
+  m_IsActive: 1
+--- !u!4 &100001
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 100000}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_Children:
+  - {fileID: 200001}
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!195 &100002
+NavMeshAgent:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 100000}
+  m_Enabled: 1
+  m_AgentTypeID: 151602913
+  m_Radius: 0.46
+  m_Speed: 1.2
+  m_Acceleration: 2.8
+  avoidancePriority: 50
+  m_AngularSpeed: 150
+  m_StoppingDistance: 0.22
+  m_AutoTraverseOffMeshLink: 0
+  m_AutoBraking: 1
+  m_AutoRepath: 0
+  m_Height: 1.35
+  m_BaseOffset: 0
+  m_WalkableMask: 1017
+  m_ObstacleAvoidanceType: 4
+--- !u!114 &100003
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 100000}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: abe14dd989734ab18612fc6afbdf655f, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+  _species: {fileID: 11400000, guid: ce4b3fde8fa744df89cd5bbe5c30ff85, type: 2}
+  _hitRegions:
+  - Bone: Goat_Spine_01SHJnt
+    Center: {x: 0.051, y: 0, z: -0.081}
+    Radius: 0.205
+  - Bone: Goat_Spine_03SHJnt
+    Center: {x: 0.051, y: 0, z: 0.079}
+    Radius: 0.22
+  - Bone: Goat_Spine_TopSHJnt
+    Center: {x: 0.046, y: 0, z: 0.077}
+    Radius: 0.195
+  - Bone: Goat_Neck_01SHJnt
+    Center: {x: -0.087, y: 0, z: -0.015}
+    Radius: 0.144
+  - Bone: Goat_Neck_TopSHJnt
+    Center: {x: -0.064, y: 0, z: 0.079}
+    Radius: 0.154
+  _activities: 4
+  _staySeconds: 16
+  _sampleDistance: 1
+--- !u!114 &100004
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 100000}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8d790d437a454d2ea8954cda807fcba8, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+  _idle: {fileID: 7400000, guid: a82c9f77ef4370340a9fae2125ee9b1f, type: 3}
+  _walk: {fileID: 7400000, guid: cab7a5414d10c0f4b801d170b81dfb7c, type: 3}
+  _run: {fileID: 7400000, guid: a4a370f5f8a8c6f4d8e5705d512cb747, type: 3}
+  _feed: {fileID: 7400000, guid: 112fd01a504002049a86a3147015e5ae, type: 3}
+--- !u!114 &100005
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 100000}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4e7e5ac2b5e442e29dd091e84f5e6e80, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+  _foldSeconds: 1.6
+  _headSeconds: 0.8
+  _restHeight: 0.433
+  _sleepAngle: 64
+  _groundLayers:
+    serializedVersion: 2
+    m_Bits: 9
+  _probeRange: 0.35
+  _liftHeight: 0.065
+  _plantRadius: 0.12
+  _bodyTravel: 0.18
+  _blendSeconds: 0.08
+  _weight: 1
+--- !u!1001 &200000
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 100001}
+    m_Modifications:
+    - target: {fileID: 95577106892738504, guid: feec0bb87b2350742a84cf58423fc0bb, type: 3}
+      propertyPath: m_Controller
+      value:
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: feec0bb87b2350742a84cf58423fc0bb, type: 3}
+--- !u!4 &200001 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 4051920020979922, guid: feec0bb87b2350742a84cf58423fc0bb, type: 3}
+  m_PrefabInstance: {fileID: 200000}
+  m_PrefabAsset: {fileID: 0}

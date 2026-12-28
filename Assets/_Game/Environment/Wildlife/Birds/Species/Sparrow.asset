@@ -1,0 +1,71 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+# AI: Configure species movement, routines, awareness and threat responses.
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5d8c0310a0b2e47b6916130df112318d, type: 3}
+  m_Name: Sparrow
+  m_EditorClassIdentifier: 
+  _defaultSchedule: {fileID: 11400000, guid: 39a6b4564d1c4988875c6206bb8841de, type: 2}
+  _needs:
+    HungerPerMinute: 0.023
+    ThirstPerMinute: 0.016
+    FatiguePerMinute: 0.034
+    Exertion: 1
+    Critical: 0.8
+    Satisfied: 0.25
+    RecoverySeconds: 15
+  _visualPrefab: {fileID: 100002, guid: 91a2894f442b48d89962fb33c5ba0698, type: 3}
+  _altitude: {x: 3, y: 55}
+  _speed: {x: 3, y: 6}
+  _flight:
+    Acceleration: 3.5
+    Deceleration: 4.5
+    TurnRate: 125
+    BankAngle: 42
+    ClimbSpeed: 2
+    DescentSpeed: 2.5
+    GlidesPerMinute: 5
+    GlideDuration: {x: 0.6, y: 1.1}
+  _movementMode: 0
+  _obstacleAvoidance: 1
+  _flocking:
+    NeighborRadius: 9
+    PersonalSpace: 1
+    Separation: 3
+    Alignment: 1.5
+    Cohesion: 1.25
+    PreferredFlockSize: 24
+    SolitaryChance: 0.05
+    OtherSpeciesAffinity: -0.55
+    Clearance: 0.35
+    LookAhead: 1.4
+  _animationSpeed: 1
+  _threats:
+    PlayerRadius: 8
+    SightMultiplier: 1
+    FieldOfView: 300
+    EyeHeight: 0.1
+    HearingMultiplier: 1
+    ConfirmSeconds: 1.2
+    ForgetSeconds: 2
+    StartleSeconds: 0
+    EscapeDistance: 19
+    SpreadDegrees: 75
+    EscapeSeconds: 4
+    RecoverySeconds: 3
+    AlarmRadius: 20
+  _calls:
+  - {fileID: 8300000, guid: ba9e76e40d5f827458e3d17460e6232c, type: 3}
+  - {fileID: 8300000, guid: cdd2bf3db646249429213541df377729, type: 3}
+  _volume: 0.22
+  _callInterval: {x: 8, y: 18}
+  _replyChance: 0.35
+  _audibleRange: 55

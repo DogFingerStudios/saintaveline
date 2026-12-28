@@ -1,15 +1,10 @@
+// AI: Manage pistol recoil, reloading, audio and tracer effects for shared firearm shots.
 #nullable enable
-// using Mono.Cecil.Cil;
-using System;
 using System.Collections;
 using UnityEngine;
-using UnityEngine.Assertions;
 
 public class Pistol1Entity : GunEntity
 {
-    // TODO: improve the way that NPCs "hear" gunshots
-    //public static event Action<Vector3> OnGunFired = null!;
-
     private Quaternion _defaultRotation;
     private Coroutine? _attackCoroutine;
     private PistolItemData? _pistolItemData;
@@ -19,7 +14,6 @@ public class Pistol1Entity : GunEntity
 
     [SerializeField] private Transform _magazine = null!;
     private Vector3 _magazineRest;
-    private int _shotMask;
     private LineRenderer _lineRenderer = null!;
     
     private Transform? _firePoint;
@@ -35,7 +29,8 @@ public class Pistol1Entity : GunEntity
     public float ReloadProgress { get; private set; }
     public Vector3 LocalMuzzle => _pistolItemData!.FirePoint;
     public Vector3 MagazineGrip => _magazine.localPosition + new Vector3(-0.05f, 0f, -0.105f);
-    private Vector3 Muzzle => _firePoint!.position;
+    protected override Transform FirePoint => _firePoint!;
+    protected override float Range => _pistolItemData!.FireRange;
     public bool IsFiring => !_canFire;
     public bool IsRaised { get; private set; }
     public float Recoil { get; private set; }
@@ -130,13 +125,16 @@ public class Pistol1Entity : GunEntity
     {
         _defaultRotation = transform.localRotation;
         _equippedScale = transform.localScale;
-        if (_hitCollider) _hitCollider.enabled = false;
+        base.OnEquipped();
+        if (_hitCollider)
+        {
+            _hitCollider.enabled = false;
+        }
     }
 
     protected override void Awake()
     {
         base.Awake();
-        _shotMask = LayerMask.GetMask("Default", "EnemyNPC", "FriendlyNPC", "NavFloor");
 
         if (this.ItemData == null)
         {
@@ -191,7 +189,7 @@ public class Pistol1Entity : GunEntity
     protected override void OnStartAttack()
     {
         // AI: Hitscan weapons leave their pickup collider disabled while firing.
-        Shoot();
+        StartCoroutine(FireRayEffect(Fire(_pistolItemData!.DamageScore)));
         _audioSource?.Play();
     }
 
@@ -232,76 +230,6 @@ public class Pistol1Entity : GunEntity
         OnEndAttack();
         _canFire = true;
         _attackCoroutine = null;
-    }
-
-    public bool MuzzleBlocked(Vector3 origin)
-    {
-        return Physics.Linecast(origin, Muzzle, _shotMask, QueryTriggerInteraction.Ignore);
-    }
-
-    public Vector3 CrosshairTarget(Camera camera)
-    {
-        Ray ray = camera.ViewportPointToRay(new Vector3(0.5f, 0.5f, 0f));
-        float distance = _pistolItemData!.FireRange + Vector3.Distance(ray.origin, Muzzle);
-        return Physics.Raycast(ray, out var hit, distance, _shotMask, QueryTriggerInteraction.Ignore)
-            ? hit.point : ray.GetPoint(distance);
-    }
-
-    private void Shoot()
-    {
-        var owner = OwnerEntity as CharacterEntity;
-        Assert.IsNotNull(owner);
-        float range = _pistolItemData!.FireRange;
-        RaycastHit hit;
-        bool struck;
-        Vector3 end;
-        if (owner is PlayerEntity player)
-        {
-            Camera camera = Camera.main;
-            Vector3 target = CrosshairTarget(camera);
-            Vector3 eye = player.GetComponent<PlayerAnimation>().ViewPivot.position;
-            Vector3 direction = (target - Muzzle).normalized;
-            // AI: A long barrel may already protrude through cover. Test the path to it first.
-            struck = Physics.Linecast(eye, Muzzle, out hit, _shotMask, QueryTriggerInteraction.Ignore);
-            if (!struck && Vector3.Dot(direction, camera.transform.forward) <= 0f)
-            {
-                // AI: At point-blank range the crosshair can hit cover closer than the muzzle.
-                // AI: Stop at that cover instead of firing backwards or through it.
-                if (Vector3.Dot(target - eye, camera.transform.forward) > 0f)
-                {
-                    struck = Physics.Linecast(eye, target + (target - eye).normalized * 0.01f,
-                        out hit, _shotMask, QueryTriggerInteraction.Ignore);
-                }
-                end = Muzzle;
-            }
-            else
-            {
-                if (!struck)
-                {
-                    struck = Physics.Raycast(Muzzle, direction, out hit, range, _shotMask, QueryTriggerInteraction.Ignore);
-                }
-                end = Muzzle + direction * range;
-            }
-        }
-        else
-        {
-            var npc = (BaseNPC)owner!;
-            Vector3 direction = npc.DirectionToTarget(true);
-            int mask = (1 << npc.Target.gameObject.layer) | (1 << LayerMask.NameToLayer("Default"));
-            struck = Physics.Raycast(Muzzle, direction, out hit, range, mask);
-            end = Muzzle + direction * range;
-        }
-
-        if (struck)
-        {
-            end = hit.point;
-            var entity = hit.collider.GetComponentInParent<GameEntity>();
-            if (entity && entity != owner)
-            {
-                entity.TakeDamage(_pistolItemData.DamageScore);
-            }
-        }
-        StartCoroutine(FireRayEffect(end));
     }
 
     IEnumerator FireRayEffect(Vector3 hitPoint)

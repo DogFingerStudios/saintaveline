@@ -1,4 +1,6 @@
+// AI: Provide shared character inventory, health and overridable weapon aim.
 #nullable enable
+using SaintAveline.Combat;
 
 using UnityEngine;
 using System;
@@ -12,7 +14,7 @@ using UnityEngine.AI;
 // character, the class `PlayerEntity` inherits from this class, and is attached
 // to the root player GameObject.
 // For NPCs, the class BaseNPC inherits from this class.
-public class CharacterEntity : GameEntity
+public class CharacterEntity : GameEntity, IAimProvider
 {
     [SerializeField] public string Name = null!;
 
@@ -365,6 +367,14 @@ public class CharacterEntity : GameEntity
         if (Health < 0) Health = 0;
         RaiseOnHealthChanged(Health);
         return Health;
+    }
+
+    public Transform Shooter => transform;
+
+    public virtual ShotAim Aim(Vector3 muzzle, float range)
+    {
+        Vector3 direction = DirectionToTarget(true);
+        return new ShotAim(muzzle, muzzle + direction * range, direction);
     }
 
     public virtual Vector3 DirectionToTarget(bool addFuzziness = false)

@@ -1,0 +1,44 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5d8c0310a0b2e47b6916130df112318d, type: 3}
+  m_Name: Robin
+  m_EditorClassIdentifier:
+  _visualPrefab: {fileID: 100002, guid: 171089507ac443babab48f4f533bf73d, type: 3}
+  _altitude: {x: 4, y: 11}
+  _speed: {x: 3, y: 7}
+  _flight:
+    Acceleration: 3
+    Deceleration: 4
+    TurnRate: 110
+    BankAngle: 38
+    ClimbSpeed: 2
+    DescentSpeed: 2.6
+    GlidesPerMinute: 5
+    GlideDuration: {x: 0.8, y: 1.6}
+  _flocking:
+    NeighborRadius: 6
+    PersonalSpace: 1.4
+    Separation: 3
+    Alignment: 0.7
+    Cohesion: 0.6
+    PreferredFlockSize: 4
+    SolitaryChance: 0.65
+    OtherSpeciesAffinity: -0.45
+    Clearance: 0.4
+    LookAhead: 1.4
+  _animationSpeed: 0.94
+  _calls:
+  - {fileID: 8300000, guid: a2c080251f6238942b88f8fb392b20ee, type: 3}
+  - {fileID: 8300000, guid: 5c959748375d8b94a8a0c18cdfd02c9f, type: 3}
+  _volume: 0.24
+  _callInterval: {x: 10, y: 21}
+  _audibleRange: 60
