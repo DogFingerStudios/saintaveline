@@ -21,6 +21,10 @@ namespace SaintAveline.Wildlife
         }
 
         protected abstract void CollectPopulations();
+        protected virtual void ResetPopulation(Entity owner, in T settings)
+        {
+        }
+
         protected abstract void Initialize(Entity owner, in T settings, NativeArray<Entity> animals);
 
         protected override void OnCreate()
@@ -75,6 +79,7 @@ namespace SaintAveline.Wildlife
             foreach (Entity owner in _changed)
             {
                 T settings = _populations[owner];
+                ResetPopulation(owner, settings);
                 AnimalPopulation population = settings.Population;
                 if (population.Count == 0)
                 {

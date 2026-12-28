@@ -1,4 +1,4 @@
-// AI: FlockRoute gives a temporary flock its own guide and capacity without creating a second population.
+// AI: FlockRoute gives a temporary flock its own guide and survivor capacity without creating a second population.
 using SaintAveline.Wildlife;
 using Unity.Entities;
 using Unity.Mathematics;
@@ -10,6 +10,9 @@ namespace SaintAveline.Birds
         public Entity Owner;
         public int Index;
         public int Count;
+        // AI: The owner retains totals for removed birds across route changes.
+        public int Deaths;
+        public AnimalDamage LostDamage;
         public DispersalPhase Phase;
         public bool Dispersed => Phase == DispersalPhase.Dispersed;
         public bool Draining;

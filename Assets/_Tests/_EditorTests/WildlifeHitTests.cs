@@ -1,5 +1,8 @@
-// AI: Verify goat hit regions, wildlife range, physical cover, first hits and versioned entity bindings in an isolated test world.
+// AI: Verify bird death and cleanup, goat hit regions, wildlife range, physical cover, first hits and versioned entity bindings in an isolated test world.
 using SaintAveline.Shared;
+using SaintAveline.Birds;
+using Unity.Mathematics;
+using Unity.Transforms;
 using NUnit.Framework;
 using SaintAveline.Wildlife;
 using Unity.Entities;
@@ -34,6 +37,78 @@ public sealed class WildlifeHitTests
         WeaponTrace.Unequip(_root.transform);
         Object.DestroyImmediate(_root);
         _world.Dispose();
+    }
+
+    [TestCase(true)]
+    [TestCase(false)]
+    public void LethalHitReleasesOneSlotAndCleansUpOnlyTheVictim(bool perched)
+    {
+        var system = _world.CreateSystemManaged<BirdDeathSystem>();
+        var species = ScriptableObject.CreateInstance<BirdSpecies>();
+        try
+        {
+            var owner = Manager.CreateEntity(typeof(BirdSpawner), typeof(FlockRoute), typeof(HabitatReservation));
+            Manager.SetComponentData(owner, new BirdSpawner
+            {
+                Species = species,
+                Population = new AnimalPopulation { Count = 20 }
+            });
+            Manager.SetComponentData(owner, new FlockRoute { Owner = owner, Count = 20 });
+            Manager.SetComponentData(owner, new HabitatReservation { Managed = true, Site = owner, Slots = 20 });
+            var floor = new GameObject("Landing surface").AddComponent<BoxCollider>();
+            floor.transform.SetParent(_root.transform, false);
+            floor.transform.localPosition = Vector3.down * 0.5f;
+            floor.size = new Vector3(20, 1, 20);
+            Physics.SyncTransforms();
+            for (int slot = 0; slot < 20; slot++)
+            {
+                var id = slot == 0 ? _first : Manager.CreateEntity(typeof(AnimalDamage));
+                Manager.AddComponentData(id, new Animal { Population = owner, Slot = slot });
+                Manager.AddComponentData(id, LocalTransform.FromPosition(_origin + Vector3.up * (perched ? 0 : 2)));
+                Manager.AddComponentData(id, new BirdVisit { TravelVelocity = new float3(2, 0, 0) });
+                Manager.AddComponent<BirdVelocity>(id);
+                Manager.AddComponent<BirdSteering>(id);
+                Manager.AddComponent<BirdPerched>(id);
+                Manager.AddComponent<BirdHopping>(id);
+                Manager.SetComponentEnabled<BirdSteering>(id, false);
+                Manager.SetComponentEnabled<BirdHopping>(id, false);
+                Manager.SetComponentEnabled<BirdPerched>(id, perched);
+            }
+            Manager.SetComponentData(_first, new AnimalDamage { MaxHealth = 40 });
+            _world.SetTime(new Unity.Core.TimeData(1, 0.05f));
+            Assert.AreEqual(20, _body.TakeDamage(20));
+            system.Update();
+            Assert.IsTrue(Manager.HasComponent<BirdVelocity>(_first));
+            Assert.AreEqual(0, _body.TakeDamage(20));
+            Assert.IsFalse(_body.GetComponent<Collider>().enabled);
+            system.Update();
+            Assert.AreEqual(perched, Manager.GetComponentData<BirdFall>(_first).Settled);
+            Assert.AreEqual(19, Manager.GetComponentData<HabitatReservation>(owner).Slots);
+            Assert.AreEqual(19, Manager.GetComponentData<FlockRoute>(owner).Count);
+            Assert.AreEqual(20, Manager.GetComponentData<BirdSpawner>(owner).Count);
+            Assert.AreEqual(2, Manager.GetComponentData<FlockRoute>(owner).LostDamage.Hits);
+            using var survivors = Manager.CreateEntityQuery(typeof(BirdVelocity));
+            Assert.AreEqual(19, survivors.CalculateEntityCount());
+            for (int i = 0; i < 20; i++)
+            {
+                system.Update();
+            }
+            Assert.IsTrue(Manager.GetComponentData<BirdFall>(_first).Settled);
+            if (!perched)
+            {
+                Assert.Greater(Manager.GetComponentData<LocalTransform>(_first).Position.x, 1);
+            }
+            for (int i = 0; i < 180; i++)
+            {
+                system.Update();
+            }
+            Assert.IsFalse(Manager.Exists(_first));
+            Assert.AreEqual(19, survivors.CalculateEntityCount());
+        }
+        finally
+        {
+            Object.DestroyImmediate(species);
+        }
     }
 
     [Test]

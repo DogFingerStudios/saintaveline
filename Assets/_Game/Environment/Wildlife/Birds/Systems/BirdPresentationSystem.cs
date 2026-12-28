@@ -36,6 +36,15 @@ namespace SaintAveline.Birds
                 }
             }
 
+            foreach (var (bird, pose) in SystemAPI.Query<RefRO<Animal>, RefRO<LocalTransform>>().WithAll<BirdFall>())
+            {
+                if (_pools.TryGetValue(bird.ValueRO.Population, out var pool) &&
+                    pool.TryPlaceBody(bird.ValueRO.Slot, pose.ValueRO, out var visual))
+                {
+                    visual.Freeze();
+                }
+            }
+
             var groups = SystemAPI.GetComponentLookup<AnimalGroup>(true);
             _removed.Clear();
             foreach (var entry in _pools)

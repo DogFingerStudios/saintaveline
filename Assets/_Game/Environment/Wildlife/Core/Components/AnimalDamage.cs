@@ -1,11 +1,14 @@
-// AI: Retain hits on the animal entity across visual reuse.
+// AI: Track optional health and retain hits on the animal entity across visual reuse.
 using Unity.Entities;
 
 namespace SaintAveline.Wildlife
 {
     public struct AnimalDamage : IComponentData
     {
+        public float MaxHealth;
         public int Hits;
+        public float Remaining => MaxHealth > 0 ? System.Math.Max(0, MaxHealth - Total) : float.NaN;
+        public bool Lethal => Remaining == 0;
         public float Total;
     }
 }

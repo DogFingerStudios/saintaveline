@@ -57,12 +57,14 @@ namespace SaintAveline.Birds
         public quaternion Heading;
         public quaternion InitialRotation;
         public float Spacing;
+        public float3 TravelVelocity;
 
         public void Begin(in LocalTransform pose, float3 direction)
         {
             Origin = pose.Position;
             InitialRotation = pose.Rotation;
             Heading = quaternion.LookRotationSafe(direction, math.up());
+            TravelVelocity = default;
             Elapsed = 0;
         }
 
@@ -83,6 +85,7 @@ namespace SaintAveline.Birds
         {
             Elapsed += dt;
             float t = math.saturate(Elapsed / Duration);
+            TravelVelocity = (Spot - Origin) * (1.5f * (1 - t * t) / Duration);
             pose.Position = math.lerp(Origin, Spot, t * (1.5f - 0.5f * t * t));
             pose.Rotation = math.slerp(InitialRotation, Heading, math.saturate(Elapsed * 3));
             Pose = Duration - Elapsed < 0.35f ? BirdPose.Land : BirdPose.Flap;
@@ -91,6 +94,7 @@ namespace SaintAveline.Birds
 
         public void Hop(float elapsed, ref LocalTransform pose)
         {
+            TravelVelocity = default;
             Pose = BirdPose.Idle;
             // AI: Alternate between two checked footholds. Never walk off a narrow perch.
             bool returning = elapsed % 4 >= 2;
@@ -105,6 +109,7 @@ namespace SaintAveline.Birds
             }
             if (t > 0 && t < 1)
             {
+                TravelVelocity = ((returning ? Spot - HopEnd : HopEnd - Spot) + math.up() * (0.48f * (1 - 2 * t))) / 0.55f;
                 Pose = BirdPose.Hop;
             }
         }
@@ -113,6 +118,7 @@ namespace SaintAveline.Birds
         {
             Origin = pose.Position;
             InitialRotation = pose.Rotation;
+            TravelVelocity = default;
             Elapsed = 0;
             Duration = TravelTime(Origin, Exit, area.Speed.y, area.Flight.ClimbSpeed);
             Pose = BirdPose.Flap;
@@ -122,6 +128,7 @@ namespace SaintAveline.Birds
         {
             Elapsed += dt;
             float t = math.saturate(Elapsed / Duration);
+            TravelVelocity = (Exit - Origin) * (1.5f * t * (2 - t) / Duration);
             pose.Position = math.lerp(Origin, Exit, t * t * (1.5f - 0.5f * t));
             pose.Rotation = math.slerp(InitialRotation, Heading, math.saturate(Elapsed * 3));
             return t >= 1;

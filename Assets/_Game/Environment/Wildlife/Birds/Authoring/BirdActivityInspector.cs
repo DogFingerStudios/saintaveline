@@ -1,4 +1,4 @@
-// AI: BirdActivityInspector reports route decisions, individual needs and edits scheduled and manual flock commands outside play and live ECS commands during play.
+// AI: BirdActivityInspector reports survivor totals, route decisions, individual needs and edits scheduled and manual flock commands outside play and live ECS commands during play.
 #if UNITY_EDITOR
 using System.Collections.Generic;
 using SaintAveline.Wildlife;
@@ -14,7 +14,14 @@ namespace SaintAveline.Birds
     public sealed class BirdActivityInspector : ActivityInspector
     {
         private Entity _owner;
-        protected override string HitLabel => "Flock hits";
+        protected override void ShowHits(EntityManager manager, Entity owner, int hits, int struck, int count)
+        {
+            var route = manager.GetComponentData<FlockRoute>(owner);
+            int configured = manager.GetComponentData<BirdSpawner>(owner).Count;
+            EditorGUILayout.LabelField("Survivors", $"{configured - route.Deaths} of {configured}   Deaths {route.Deaths}");
+            EditorGUILayout.LabelField("Flock hits", $"{route.LostDamage.Hits + hits} hits on {route.Deaths + struck} birds");
+        }
+
         private readonly Dictionary<Entity, (HabitatReservation Claim, string Site, string Reason)> _routes = new();
 
         public override void OnInspectorGUI()

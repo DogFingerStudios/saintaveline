@@ -10,6 +10,7 @@ namespace SaintAveline.Wildlife
     public sealed class AnimalVisualPool<T> where T : AnimalVisual
     {
         private readonly List<T> _slots = new List<T>();
+        private readonly List<T> _callers = new List<T>();
         private readonly AnimalCalls _calls = new AnimalCalls();
         private GameObject _root;
         private AnimalSpecies _species;
@@ -77,7 +78,7 @@ namespace SaintAveline.Wildlife
             }
         }
 
-        public bool TryPlace(World world, Entity entity, int slot, in LocalTransform pose, out T visual)
+        private bool TryPosition(int slot, in LocalTransform pose, out T visual)
         {
             visual = null;
             if (!_prepared || slot < 0 || slot >= _active)
@@ -86,8 +87,27 @@ namespace SaintAveline.Wildlife
             }
             visual = _slots[slot];
             visual.transform.SetPositionAndRotation(pose.Position, pose.Rotation);
+            return true;
+        }
+
+        public bool TryPlace(World world, Entity entity, int slot, in LocalTransform pose, out T visual)
+        {
+            if (!TryPosition(slot, pose, out visual))
+            {
+                return false;
+            }
             visual.Bind(world, entity, _placement);
             _placed++;
+            return true;
+        }
+
+        public bool TryPlaceBody(int slot, in LocalTransform pose, out T visual)
+        {
+            if (!TryPosition(slot, pose, out visual))
+            {
+                return false;
+            }
+            visual.Retire(_placement);
             return true;
         }
 
@@ -99,14 +119,21 @@ namespace SaintAveline.Wildlife
             }
 
             _prepared = false;
+            var callers = _slots;
             if (_placed != _active)
             {
+                _callers.Clear();
+                callers = _callers;
                 for (int i = 0; i < _active; i++)
                 {
                     _slots[i].ReleaseIfMissing(_placement);
+                    if (_slots[i].Living)
+                    {
+                        callers.Add(_slots[i]);
+                    }
                 }
             }
-            _calls.Tick(_species, _slots, _placed, _root, deltaTime * callRate);
+            _calls.Tick(_species, callers, _placed, _root, deltaTime * callRate);
             ReportPopulation();
             return true;
         }
@@ -123,6 +150,10 @@ namespace SaintAveline.Wildlife
             int active = 0;
             for (int i = 0; i < _active; i++)
             {
+                if (!_slots[i].Living)
+                {
+                    continue;
+                }
                 foreach (var renderer in _slots[i].GetComponentsInChildren<Renderer>())
                 {
                     if (renderer.enabled && renderer.sharedMaterial)
@@ -133,7 +164,7 @@ namespace SaintAveline.Wildlife
                 }
             }
             string report = $"[Wildlife] {_species.name} {_placed}/{_active} entities, {active} active renderers.";
-            if (active != _active || _placed != _active)
+            if (active != _placed)
             {
                 Debug.LogWarning(report, _root);
             }
@@ -151,6 +182,7 @@ namespace SaintAveline.Wildlife
                 Object.Destroy(_root);
             }
             _slots.Clear();
+            _callers.Clear();
             _active = 0;
             _reportedCount = -1;
             _root = null;

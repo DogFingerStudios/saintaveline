@@ -66,6 +66,11 @@ namespace SaintAveline.Birds
             };
         }
 
+        internal void Freeze()
+        {
+            _animator.speed = 0;
+        }
+
         internal void Apply(BirdPose pose, in BirdVelocity flight, float deltaTime)
         {
             if (_pose != pose)

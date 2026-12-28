@@ -1,4 +1,5 @@
 // AI: BirdHabitatSystem uses scheduled targets and changes group membership only after visits finish and releases the old reservations together.
+using System.Collections.Generic;
 using SaintAveline.Wildlife;
 using Unity.Entities;
 
@@ -6,6 +7,8 @@ namespace SaintAveline.Birds
 {
     public partial class BirdHabitatSystem
     {
+        private readonly HashSet<Entity> _reassigned = new HashSet<Entity>();
+
         private void UpdateMembership()
         {
             var groups = SystemAPI.GetComponentLookup<AnimalGroup>(true);
@@ -13,7 +16,7 @@ namespace SaintAveline.Birds
             var claims = SystemAPI.GetComponentLookup<HabitatReservation>();
             var plans = SystemAPI.GetComponentLookup<BirdHabitatPlan>();
             var guides = SystemAPI.GetComponentLookup<FlockGuide>();
-            bool changed = false;
+            _reassigned.Clear();
             foreach (var (state, parts, owner) in SystemAPI.Query<RefRW<FlockDispersal>, DynamicBuffer<FlockPart>>().WithEntityAccess())
             {
                 var group = groups[owner];
@@ -27,7 +30,6 @@ namespace SaintAveline.Birds
                 bool split = next == DispersalPhase.Dispersed;
                 bool reassign = split != routes[owner].Dispersed;
                 bool drain = reassign && Visiting(parts);
-                int count = split ? parts.Length : 1;
                 for (int i = 0; i < parts.Length; i++)
                 {
                     Entity id = parts[i].Route;
@@ -43,7 +45,7 @@ namespace SaintAveline.Birds
                         _registry.Release(ref claim);
                         guides[id] = default;
                         plans[id] = default;
-                        route.Count = DailyDispersal.Members(group.Population.Count, count, i);
+                        route.Count = 0;
                     }
                     route.Phase = drain ? state.ValueRO.Phase : next;
                     routes[id] = route;
@@ -52,10 +54,13 @@ namespace SaintAveline.Birds
                 if (!drain)
                 {
                     state.ValueRW.Phase = next;
-                    changed |= reassign;
+                    if (reassign)
+                    {
+                        _reassigned.Add(owner);
+                    }
                 }
             }
-            if (changed)
+            if (_reassigned.Count > 0)
             {
                 AssignMembers();
             }
@@ -76,12 +81,13 @@ namespace SaintAveline.Birds
         private void AssignMembers()
         {
             var routes = SystemAPI.GetBufferLookup<FlockPart>(true);
+            var capacities = SystemAPI.GetComponentLookup<FlockRoute>();
             var states = SystemAPI.GetComponentLookup<FlockDispersal>(true);
             foreach (var (animal, member) in SystemAPI.Query<RefRW<Animal>, RefRW<GroupMember>>()
                 .WithAll<BirdIntent>().WithPresent<GroupMember>())
             {
                 Entity owner = animal.ValueRO.Population;
-                if (!routes.TryGetBuffer(owner, out var parts))
+                if (!_reassigned.Contains(owner) || !routes.TryGetBuffer(owner, out var parts))
                 {
                     continue;
                 }
@@ -89,6 +95,8 @@ namespace SaintAveline.Birds
                     ? parts[animal.ValueRO.Slot % parts.Length].Route : Entity.Null;
                 animal.ValueRW.TemporaryGroup = id;
                 member.ValueRW.Sample.TemporaryGroup = id;
+                // AI: Count surviving slots, including perched members with steering disabled.
+                capacities.GetRefRW(animal.ValueRO.Group).ValueRW.Count++;
             }
         }
     }

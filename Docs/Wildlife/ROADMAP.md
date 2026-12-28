@@ -1,4 +1,4 @@
-<!-- AI: Track the wildlife test range, shared detectability, species perception, individual hits, wildlife threats, alarms, routine continuity, species routines, flock dispersal, individual needs, schedules and pending gameplay checks. -->
+<!-- AI: Track the wildlife test range, shared detectability, species perception, bird mortality, individual hits, wildlife threats, alarms, routine continuity, species routines, flock dispersal, individual needs, schedules and pending gameplay checks. -->
 # Wildlife simulation roadmap
 
 ## Phase overview
@@ -54,7 +54,7 @@
 | ☑ | 8.1.0.3 | Home range controls, flock size and activity, fear toggle, live damage, hitbox and detection overlays, flock reset |
 | ☑ | 8.1.0.4 | Test goats, four labeled habitats, herd controls and a local Medium Quadruped NavMesh |
 | ☑ | 8.1.1 | Track individual goat hits with animated body regions, herd totals and per-member damage |
-| ☐ | 8.2 | Handle lethal hits, falling, landing, cleanup and surviving flock counts |
+| ☑ | 8.2 | Bird health, lethal hits, gravity, landing, pooled cleanup and surviving flock counts |
 | ☐ | 9 | Weather, food availability and population ecology |
 | ☐ | 10 | Simulation LODs, scheduled updates for distant birds and rendering optimization |
 | ☐ | 11 | Large-scale performance testing and tuning |
@@ -388,9 +388,13 @@ Phase 5 silences sleeping birds. Phase 7.4 schedules sleep, reduces calls during
 - [x] Compile player, editor and test assemblies. Check the five bone references and imported pose, multi-region binding, reuse, range and 8,000 simulated cover and first-hit combinations.
 - [ ] Run WildlifeHitTests in Unity Edit Mode. In Play Mode, check moving and sleeping poses, one hit per shot, cover, herd reactions and reset.
 
-**8.2 — Death and population tracking.** On a lethal hit, stop the bird's calls, movement and visits. Release its landing spot and reduce habitat occupancy by one. Carry its velocity into a gravity-driven fall, settle on contact and return the visual to the pool after cleanup. Track survivors separately from the configured spawn count. Keep the remaining birds alive without rebuilding the flock.
+**8.2 — [Bird death and cleanup](README.md#phase-82--bird-death-and-cleanup).** Health and cleanup time belong to each bird species. A lethal hit retires only the victim. Ground animal mortality remains outside this phase.
 
-**Phase 8.2 acceptance checks.** Shoot a feeding bird and a flying bird. Verify cover blocks shots, a miss startles nearby birds without damaging them, and one lethal hit reduces a flock of 20 to 19. Check that reused visuals cannot damage an earlier occupant.
+- [x] Release hitboxes, activity, calls and habitat capacity. Preserve survivors through flock splits and regrouping.
+- [x] Carry flight and visit velocity into a gravity-driven fall, settle the body and reuse its visual after cleanup.
+- [x] Show survivors separately from spawn count. Preserve hit totals until the population resets.
+- [x] Compile runtime and test assemblies. Check lethal and repeat hits, 72 simulated falls and cleanup timers, and existing weapon and flight regressions.
+- [ ] Run WildlifeHitTests in Unity Edit Mode. In Play Mode verify 20 to 19 survivors, feeding and flight hits, cover, near misses, split and rejoin counts, cleanup and reuse.
 
 ### Later schedule integration
 

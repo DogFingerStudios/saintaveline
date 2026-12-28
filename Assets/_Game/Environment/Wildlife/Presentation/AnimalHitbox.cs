@@ -1,4 +1,4 @@
-// AI: Bind one pooled body collider to a versioned animal entity and deliver damage to that entity only.
+// AI: Bind one body collider to a versioned animal entity and deliver damage to that entity only.
 using SaintAveline.Shared;
 using Unity.Entities;
 using UnityEngine;
@@ -65,10 +65,17 @@ namespace SaintAveline.Wildlife
                 return float.NaN;
             }
             var damage = manager.GetComponentData<AnimalDamage>(_entity);
-            damage.Hits++;
-            damage.Total += amount;
-            manager.SetComponentData(_entity, damage);
-            return float.NaN;
+            if (!damage.Lethal)
+            {
+                damage.Hits++;
+                damage.Total += amount;
+                manager.SetComponentData(_entity, damage);
+            }
+            if (damage.Lethal)
+            {
+                Unbind();
+            }
+            return damage.Remaining;
         }
     }
 }

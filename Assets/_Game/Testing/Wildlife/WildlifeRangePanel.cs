@@ -16,17 +16,19 @@ namespace SaintAveline.Testing
             protected readonly AnimalGroup _initial;
             public Entity Owner { get; protected set; }
             public readonly string Name;
-            public readonly int Maximum;
+            private readonly int _maximum;
+            public virtual int Limit(EntityManager manager, IReadOnlyList<RangeGroup> groups) => _maximum;
 
             protected RangeGroup(EntityManager manager, Entity owner, int maximum)
             {
                 Owner = owner;
                 _initial = manager.GetComponentData<AnimalGroup>(owner);
                 Name = _initial.Species.Value.name;
-                Maximum = maximum;
+                _maximum = maximum;
             }
 
             public virtual string Details => string.Empty;
+            public virtual AnimalDamage LostDamage(EntityManager manager) => default;
             public abstract void DrawCommands(EntityManager manager, AnimalGroup group);
             public abstract void Resize(World world, AnimalGroup group, int count);
 
@@ -38,7 +40,26 @@ namespace SaintAveline.Testing
 
         private sealed class RangeFlock : RangeGroup
         {
-            public RangeFlock(EntityManager manager, Entity owner) : base(manager, owner, 12)
+            public override AnimalDamage LostDamage(EntityManager manager)
+            {
+                return manager.GetComponentData<FlockRoute>(Owner).LostDamage;
+            }
+
+            // AI: The range shares four 24-place bird habitats. Reserve room for the other flock on reset.
+            public override int Limit(EntityManager manager, IReadOnlyList<RangeGroup> groups)
+            {
+                int available = base.Limit(manager, groups);
+                foreach (var group in groups)
+                {
+                    if (group.Owner != Owner && manager.HasComponent<BirdSpawner>(group.Owner))
+                    {
+                        available -= manager.GetComponentData<BirdSpawner>(group.Owner).Count;
+                    }
+                }
+                return available;
+            }
+
+            public RangeFlock(EntityManager manager, Entity owner) : base(manager, owner, 24)
             {
             }
 
@@ -62,22 +83,7 @@ namespace SaintAveline.Testing
                 manager.SetComponentData(Owner, settings);
                 manager.SetComponentData(Owner, group);
 
-                // AI: Each range flock uses one route. Release its old capacity even when resetting to zero.
-                var route = manager.GetComponentData<FlockRoute>(Owner);
-                route.Count = count;
-                manager.SetComponentData(Owner, route);
-                var claim = manager.GetComponentData<HabitatReservation>(Owner);
-                world.GetExistingSystemManaged<HabitatRegistrySystem>().Release(ref claim);
-                manager.SetComponentData(Owner, claim);
-                if (manager.HasComponent<BirdHabitatPlan>(Owner))
-                {
-                    manager.SetComponentData(Owner, default(BirdHabitatPlan));
-                }
                 world.GetExistingSystemManaged<WildlifeThreatSystem>().ResetAlarm(Owner);
-                if (manager.HasComponent<FlockGuide>(Owner))
-                {
-                    manager.SetComponentData(Owner, default(FlockGuide));
-                }
                 world.GetExistingSystemManaged<BirdSpawnSystem>().RequestRespawn(Owner);
             }
         }
@@ -191,9 +197,11 @@ namespace SaintAveline.Testing
             }
             _selected = Mathf.Min(_selected, _groups.Count - 1);
             var selected = _groups[_selected];
-            int hits = 0;
+            var lost = selected.LostDamage(manager);
+            int hits = lost.Hits;
+            int firstSlot = int.MaxValue;
             int count = 0;
-            float total = 0;
+            float total = lost.Total;
             using var members = _members.ToEntityArray(Allocator.Temp);
             foreach (var id in members)
             {
@@ -206,8 +214,9 @@ namespace SaintAveline.Testing
                 var damage = manager.GetComponentData<AnimalDamage>(id);
                 hits += damage.Hits;
                 total += damage.Total;
-                if (animal.Slot == 0)
+                if (animal.Slot < firstSlot)
                 {
+                    firstSlot = animal.Slot;
                     _subject = id;
                 }
             }
@@ -255,7 +264,7 @@ namespace SaintAveline.Testing
                 var ranges = _threats.PlayerRanges(manager.GetComponentData<AnimalThreat>(_subject));
                 Overlay(position, ranges.x, Color.cyan, Quaternion.identity, 0.05f);
                 Overlay(position, ranges.y, Color.magenta, Quaternion.identity, 0.09f);
-                _distances = $"#1   Cyan sight {ranges.x:0.0} m    Pink hearing {ranges.y:0.0} m";
+                _distances = $"Cyan sight {ranges.x:0.0} m    Pink hearing {ranges.y:0.0} m";
             }
             for (int i = _used; i < _overlays.Count; i++)
             {
@@ -306,12 +315,13 @@ namespace SaintAveline.Testing
             }
             var group = manager.GetComponentData<AnimalGroup>(selected.Owner);
             int count = group.Population.Count;
-            GUI.Label(new Rect(24, 132, 160, 24), $"Population    {count}");
+            int maximum = selected.Limit(manager, _groups);
+            GUI.Label(new Rect(24, 132, 160, 24), $"Spawn count    {count} / {maximum}");
             if (GUI.Button(new Rect(190, 126, 60, 28), "−") && count > 0)
             {
                 selected.Resize(_world, group, count - 1);
             }
-            if (GUI.Button(new Rect(254, 126, 60, 28), "+") && count < selected.Maximum)
+            if (GUI.Button(new Rect(254, 126, 60, 28), "+") && count < maximum)
             {
                 selected.Resize(_world, group, count + 1);
             }

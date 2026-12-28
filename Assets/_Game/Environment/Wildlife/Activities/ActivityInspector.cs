@@ -63,8 +63,9 @@ namespace SaintAveline.Wildlife
             _counts[activity] = count + 1;
             _destinations.TryGetValue(destination, out int visitors);
             _destinations[destination] = visitors + 1;
+            string health = damage.MaxHealth > 0 ? $"   Health {damage.Remaining:0.##}/{damage.MaxHealth:0.##}" : "";
             _members.Add((slot, $"Member {slot + 1} — {activity}\nDestination — {destination}\nOverride — {individual}\nDecision — {needs.Reason}" +
-                $"\nHunger {needs.Hunger:P0}   Thirst {needs.Thirst:P0}   Fatigue {needs.Fatigue:P0}\nHits {damage.Hits}   Damage {damage.Total:0.##}"));
+                $"\nHunger {needs.Hunger:P0}   Thirst {needs.Thirst:P0}   Fatigue {needs.Fatigue:P0}\nHits {damage.Hits}   Damage {damage.Total:0.##}{health}"));
         }
 
         protected abstract void ReadMembers(EntityManager manager, Entity owner);
@@ -108,6 +109,11 @@ namespace SaintAveline.Wildlife
             EditorGUILayout.LabelField("Time remaining", $"{window.MinutesLeft} game min, {eta}", EditorStyles.wordWrappedLabel);
         }
 
+        protected virtual void ShowHits(EntityManager manager, Entity owner, int hits, int struck, int count)
+        {
+            EditorGUILayout.LabelField(HitLabel, $"{hits} hits on {struck} of {count} members");
+        }
+
         protected void Status(EntityManager manager, Entity owner)
         {
             if (!manager.Exists(owner))
@@ -134,7 +140,7 @@ namespace SaintAveline.Wildlife
             EditorGUILayout.Space();
             EditorGUILayout.LabelField("Current Activity", EditorStyles.boldLabel);
             EditorGUILayout.LabelField("Members", _members.Count.ToString());
-            EditorGUILayout.LabelField(HitLabel, $"{_hits} hits on {_struck} of {_members.Count} members");
+            ShowHits(manager, owner, _hits, _struck, _members.Count);
             foreach (var pair in _counts)
             {
                 EditorGUILayout.LabelField($"{pair.Value}  {pair.Key}", EditorStyles.wordWrappedLabel);

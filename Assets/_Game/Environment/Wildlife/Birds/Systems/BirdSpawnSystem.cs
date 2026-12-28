@@ -1,4 +1,4 @@
-// AI: BirdSpawnSystem initializes individual needs and flight components and registers social birds with their group.
+// AI: BirdSpawnSystem resets survivor counts and initializes health, individual needs and flight components and registers social birds with their group.
 using SaintAveline.Wildlife;
 using Unity.Collections;
 using Unity.Entities;
@@ -16,6 +16,40 @@ namespace SaintAveline.Birds
             foreach (var (settings, owner) in SystemAPI.Query<RefRO<BirdSpawner>>().WithEntityAccess())
             {
                 Track(owner, settings.ValueRO);
+            }
+        }
+
+        protected override void ResetPopulation(Entity owner, in BirdSpawner settings)
+        {
+            var manager = EntityManager;
+            ResetRoute(owner, owner, settings.Count);
+            if (manager.HasComponent<FlockDispersal>(owner))
+            {
+                var state = manager.GetComponentData<FlockDispersal>(owner);
+                state.Phase = default;
+                manager.SetComponentData(owner, state);
+                var parts = manager.GetBuffer<FlockPart>(owner, true);
+                for (int i = 1; i < parts.Length; i++)
+                {
+                    ResetRoute(parts[i].Route, owner, 0);
+                }
+            }
+        }
+
+        private void ResetRoute(Entity id, Entity owner, int count)
+        {
+            var manager = EntityManager;
+            var index = manager.GetComponentData<FlockRoute>(id).Index;
+            manager.SetComponentData(id, new FlockRoute { Owner = owner, Count = count, Index = index });
+            var claim = manager.GetComponentData<HabitatReservation>(id);
+            manager.SetComponentData(id, new HabitatReservation { Managed = claim.Managed });
+            if (manager.HasComponent<BirdHabitatPlan>(id))
+            {
+                manager.SetComponentData(id, default(BirdHabitatPlan));
+            }
+            if (manager.HasComponent<FlockGuide>(id))
+            {
+                manager.SetComponentData(id, default(FlockGuide));
             }
         }
 
@@ -47,6 +81,7 @@ namespace SaintAveline.Birds
                     }
                     flight = BirdVelocity.Create(settings, random.NextUInt(1, uint.MaxValue));
                 }
+                manager.SetComponentData(birds[i], new AnimalDamage { MaxHealth = species ? species.Health : 20 });
                 manager.SetComponentData(birds[i], reaction);
                 manager.SetComponentData(birds[i], flight);
                 manager.SetComponentData(birds[i], LocalTransform.FromPositionRotation(settings.Center + flight.Offset, flight.Rotation));

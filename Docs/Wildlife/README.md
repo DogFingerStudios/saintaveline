@@ -1,4 +1,4 @@
-<!-- AI: Run the wildlife test range and configure traversal detection, wildlife hits, threats and alarms, restore species routines, flock dispersal, wildlife needs, schedules, territories, activities, movement and animation. -->
+<!-- AI: Run the wildlife test range and configure traversal detection, bird health and cleanup, wildlife hits, threats and alarms, restore species routines, flock dispersal, wildlife needs, schedules, territories, activities, movement and animation. -->
 # Saint Aveline wildlife
 
 ## Wildlife test range
@@ -34,16 +34,16 @@ The range builds one temporary **Medium Quadruped** NavMesh from the 100 × 100 
 
 ### Range controls
 
-Press **Home** in the Game view to release the cursor and open the panel. The simulation continues. Press **Home** again to return to the player. The compact display shows the selected group’s count and total hits and damage. For goats it also shows the herd command and gait. Hits do not kill animals yet.
+Press **Home** in the Game view to release the cursor and open the panel. The simulation continues. Press **Home** again to return to the player. The compact display shows the selected group’s count and total hits and damage. For goats it also shows the herd command and gait. A standard pistol hit kills a bird at the default settings. Goats still record damage without dying.
 
 | Control | Effect |
 | --- | --- |
 | Sparrow or Crow | Select the flock for population, activity, counters and detection rings. Activity uses the same live command as the Inspector. |
 | Goat | Select the herd for activity, travel gait, hit counters and detection rings. See [individual goat hits](#phase-811--individual-goat-hits). |
-| Population − / + | Choose 0–8 goats or 0–12 birds per flock. Resizing a flock clears its hits. Set other groups to zero to isolate one species. |
+| Population − / + | Choose 0–8 goats. The two flocks share 24 spawn places. Resizing one flock replaces it and clears its hits and deaths. Set the other flock to zero to use all 24 places. |
 | Fear | On by default. Turn it off to clear threat reactions for all three groups and suppress new reactions to movement, gunfire and alarms. Birds and goats continue their activities and take hits. |
 | Hitboxes | Yellow outlines follow active body triggers on birds and goats. Equip the pistol and move into range. An outline does not guarantee a clear shot. |
-| Detection | Cyan shows sight and pink shows hearing around member 1 of the selected group. The horizontal rings show the current player detection distances, even with fear off. Actual checks use 3D distance. A zero radius has no ring. |
+| Detection | Cyan shows sight and pink shows hearing around the lowest surviving slot in the selected group. The horizontal rings show the current player detection distances, even with fear off. Actual checks use 3D distance. A zero radius has no ring. |
 | Reset all wildlife | Restore eight feeding sparrows, four resting crows and four feeding goats with their original gait. Clear damage and release old reservations. Keep the player, ammo, fear setting and overlays unchanged. |
 
 For a repeatable shot, turn **Fear** off, enable **Hitboxes**, select **Sparrow** and choose **Feed**. Close the panel, wait for landing and aim at the center of a yellow outline. Compare the counter after a miss and a direct hit.
@@ -224,7 +224,7 @@ In **Window → General → Test Runner → EditMode**, run **WildlifeRoutineTes
 
 ## Phases 8, 8.0.1 and 8.0.2 — Threats and alarms
 
-**Try it at Pier 2.** Enable a flock in the Birds SubScene before entering Play Mode. Set the flock or Downtown Goats to **Feed**. Approach slowly, or fire the pistol away from the group. Select **Inspect member** to see **Startled**, **Fleeing** or **Regrouping**. Leave the area to let the animals settle. A gunshot can interrupt sleep even when it misses. The pistol records individual hits. Death and falling are pending.
+**Try it at Pier 2.** Enable a flock in the Birds SubScene before entering Play Mode. Set the flock or Downtown Goats to **Feed**. Approach slowly, or fire the pistol away from the group. Select **Inspect member** to see **Startled**, **Fleeing** or **Regrouping**. Leave the area to let the animals settle. A gunshot can interrupt sleep even when it misses. Hits affect individual animals. See [bird death and cleanup](#phase-82--bird-death-and-cleanup).
 
 ### Tune a species
 
@@ -281,16 +281,16 @@ Moving rows assume full speed. To measure direct detection, use one animal or se
 
 ## Phase 8.1 — Individual bird hits
 
-**Check a hit.** Enable a flock in the Birds SubScene. Enter Play Mode, equip the pistol and select the flock's **Bird Spawner Authoring** component. Aim at a bird's torso. **Flock hits** shows total hits and the number of distinct birds hit. Use **Inspect member** to see each bird's **Hits** and **Damage**. A miss can still startle birds. Only a direct hit increases the counters.
+**Check a hit.** Enable a flock in the Birds SubScene. Enter Play Mode, equip the pistol and select the flock's **Bird Spawner Authoring** component. Aim at a bird's torso. **Flock hits** shows total hits and the number of distinct birds hit. Use **Inspect member** to see a surviving bird’s **Hits**, **Damage** and **Health**. A miss can still startle birds. Only a direct hit increases the counters.
 
-The current pistol asset uses **Fire Range** of 500 m and **Damage Score** of 20. Two hits on the same bird should show two hits on one bird and 40 damage. Damage belongs to the ECS entity for its lifetime. Replacing the population or leaving Play Mode resets it. Phase 8.2 will add lethal hits, falling and cleanup.
+The current pistol asset uses **Fire Range** of 500 m and **Damage Score** of 20. With **Health** set to 40 before spawning, the first hit leaves 20 health and the second kills the bird. Replacing the population or leaving Play Mode resets the totals.
 
 ### How targeting works
 
 - Each pooled visual in range of the equipped player pistol gets one **Wildlife body** trigger. It follows the spine during flight, landing, feeding, perching and sleep. Wings and tail have no separate hitboxes.
 - The camera selects the closest solid surface or wildlife body. The pistol checks the path from the eye to the muzzle, then traces from the muzzle. Solid cover wins ties. Ordinary triggers are ignored.
 - **Wildlife** uses layer 11. Keep that layer reserved for wildlife hitboxes. The spawner excludes it from obstacle and landing masks during baking. No NavMesh rebake is required.
-- The hitbox disables and drops its entity binding when the visual leaves range, returns to the pool or the pistol is unequipped. The next placement binds the current world and versioned entity. The pistol calls `IDamageable.TakeDamage` from `SaintAveline.Shared`. Game entities use their existing implementations. AnimalHitbox records hits on the animal's ECS entity and returns `float.NaN` until wildlife tracks health.
+- The hitbox disables and drops its entity binding when the visual leaves range, returns to the pool or the pistol is unequipped. The next placement binds the current world and versioned entity. The pistol calls `IDamageable.TakeDamage` from `SaintAveline.Shared`. Game entities use their existing implementations. AnimalHitbox records hits on the animal's ECS entity and returns the remaining health. Animals without a health threshold return `float.NaN`.
 
 **For new rigs**, BirdVisual uses the distance between the Bip01 Spine and Bip01 Neck bones to size the body. Rigs without both bones use a fallback sphere of radius 0.08 m above the visual origin. Inspect the trigger in Scene view during Play Mode before using a new rig.
 
@@ -303,6 +303,21 @@ Select **== WILDLIFE == → Test Goats → Herd Authoring**. **Herd hits** shows
 - Three torso regions, one neck region and one head region follow the skeleton. Legs, horns and tail have no separate regions. The pistol applies one damage value to the nearest hit, even where regions overlap.
 - Changing activity, gait or weapon preserves the record. Removing a member discards its record. Adding it back creates a fresh entity. **Reset all wildlife** clears the range counters.
 - To adjust the rig, edit **Ground Animal → Hit Regions** on [GrazingGoat.prefab](../../Assets/_Game/Environment/Wildlife/Goats/GrazingGoat.prefab). **Bone** is the exact transform name, **Center** is relative to that bone and **Radius** is in metres. Restart Play Mode after edits. A missing bone logs a warning. If no regions resolve, the animal gets one sphere based on its NavMeshAgent dimensions.
+
+## Phase 8.2 — Bird death and cleanup
+
+**Try it in WildlifeTesting.** Press **Home**, select **Sparrow**, leave four crows and increase **Spawn count** to 20. Disable **Fear**, enable **Hitboxes** and select **Feed**. Close the panel and shoot a feeding bird. The live count drops to 19. **Spawn count** stays at 20. Select **Flight Only** to test an airborne hit.
+
+| Bird Species setting | Default | Effect |
+| --- | ---: | --- |
+| Health | 20 | Damage needed to kill one bird. Each bird copies this value at spawn. |
+| Cleanup Seconds | 8 | Time the body remains after contact. Zero removes it on the next simulation update after landing. |
+
+Edit the species asset before Play Mode. The range and island share these assets. **Bird Spawner Authoring → Survivors** shows living birds, configured count and deaths. **Flock hits** and the range totals include removed birds. **Inspect member** lists survivors only. **Reset all wildlife** restores the starting populations and clears bodies and counters.
+
+- A lethal hit disables the hitbox. The bird stops calling, steering and visiting habitats. It releases its landing spot and one reserved place. Surviving birds keep their entities, needs and damage.
+- A perched bird settles where it was hit. An airborne bird retains its velocity, falls under gravity and settles on contact with a supporting surface. The visual freezes in its last pose and rolls onto its side. A fall without support times out after 20 seconds.
+- Cleanup returns the visual to the pool. Splitting and rejoining count surviving members. An empty flock stays empty until reset, a population rebuild or scene reload. Deaths are local to the running population.
 
 ## Ground travel
 
