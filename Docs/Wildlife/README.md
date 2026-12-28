@@ -1,4 +1,4 @@
-<!-- AI: Configure wildlife hits, threats and alarms, restore species routines, flock dispersal, wildlife needs, schedules, territories, activities, movement and animation. -->
+<!-- AI: Configure traversal detection, wildlife hits, threats and alarms, restore species routines, flock dispersal, wildlife needs, schedules, territories, activities, movement and animation. -->
 # Saint Aveline wildlife
 
 ## Where to find things
@@ -185,8 +185,9 @@ Select the species asset in **Wildlife → Birds → Species** or **Wildlife →
 
 | Setting | Sparrow | Crow | Goat | Effect |
 | --- | ---: | ---: | ---: | --- |
-| Player Radius | 8 | 11 | 6 | Direct 3D distance to the player. Zero disables proximity detection. |
-| Hearing Multiplier | 1 | 1.25 | 1 | Multiplies the gunshot or explosion range. Zero disables direct sound detection. |
+| Player Radius | 8 | 11 | 6 | Base range for vision and movement noise. Zero disables both. |
+| Sight Multiplier | 1 | 1.1 | 0.9 | Scales visual range. Zero disables sight. |
+| Hearing Multiplier | 1 | 1.25 | 1 | Scales movement noise, gunshot and explosion ranges. Zero disables direct hearing. |
 | Startle Seconds | 0 | 0 | 0.35 | Initial pause before a ground animal runs. Birds begin takeoff immediately. |
 | Escape Distance | 19 | 30 | 17 | Preferred distance to an escape target. |
 | Spread Degrees | 75 | 18 | 12 | Maximum deviation to either side of the direction away from danger. |
@@ -203,6 +204,33 @@ A new shot renews escape without another startle pause. A player still within ra
 One witness per group can call every three seconds. Only nearby members of that group respond. They cannot pass the alarm along. Up to eight alarm voices can play at once. Assign **Alarm Calls** on the species asset to use dedicated clips. An empty list uses existing **Calls** at a slightly higher pitch. The goat uses a synthesized placeholder, **GoatAlarm.wav**. Replace it through **Alarm Calls**. **Volume** controls playback. Muting clips leaves the group response enabled.
 
 When the player approaches, a nearby idle or patrolling enemy can investigate the caller's position. Hearing range is capped by both **Alarm Radius** and **Audible Range**. Gunfire and explosions use their original sound events for NPCs. Detection uses distance and does not test walls or line of sight.
+
+## Phase 8.0.3 — Traversal and species perception
+
+**Tune the player.** Select the player and expand **FPS Movement → Traversal detectability**. Each state has visibility and noise settings at rest and in motion. Values are multipliers. A value of zero makes that channel undetectable. The state blends the settings using measured speed as a fraction of its full speed. Holding a movement key against a wall does not produce full movement noise.
+
+| State | Visibility at rest → moving | Noise at rest → moving |
+| --- | ---: | ---: |
+| Walking | 0.4 → 1 | 0 → 0.5 |
+| Crouching | 0.15 → 0.5 | 0 → 0.2 |
+| Sprinting | 0.4 → 1.2 | 0 → 1.5 |
+| Climbing | 0.7 → 1 | 0 → 0.7 |
+| Airborne | 1 → 1.2 | 0 → 0 |
+
+Ground and airborne states use horizontal speed. Climbing uses actual travel along the ladder relative to normal climbing speed. The player emits no continuous noise while airborne by default. Surface and footstep effects are planned for Phase 8.0.6.
+
+**Tune the observer.** On the species asset, open **Threats**. Sight range equals Player Radius × Sight Multiplier × Visibility. Movement hearing range equals Player Radius × Hearing Multiplier × Noise. Either sense can trigger escape. Distances are measured in 3D from the player transform to the animal. Walls and facing direction come in Phase 8.0.4.
+
+| Player motion | Sparrow | Crow | Goat |
+| --- | ---: | ---: | ---: |
+| Crouched and still | 1.2 m | 1.82 m | 0.81 m |
+| Crouch walking | 4 m | 6.05 m | 2.7 m |
+| Walking | 8 m | 12.1 m | 5.4 m |
+| Sprinting | 12 m | 20.63 m | 9 m |
+
+Moving rows assume full speed. To measure direct detection, use one animal or set **Alarm Radius** to zero before Play Mode. Otherwise, nearby group members may flee after another animal warns them. Start outside detection range for each attempt and let the animal recover. Gunshots and explosions still use their own ranges multiplied by Hearing Multiplier, regardless of player stance.
+
+**Extend detection.** The shared `IDetectable` interface exposes a read-only `DetectionSignature`. FPSMovement selects a `TraversalState` and supplies measured speed. The threat system samples the signature once per update and evaluates it for each animal. Add a traversal profile or override `Sample` for custom behavior. No observer changes are required. Only the player is registered for continuous detection in this phase.
 
 ## Phase 8.1 — Individual bird hits
 

@@ -1,7 +1,9 @@
+// AI: Control player traversal and publish the active state's signature from measured movement.
+using SaintAveline.Shared;
 using UnityEngine;
 
 [RequireComponent(typeof(CharacterController))]
-public class FPSMovement : MonoBehaviour, ITraversalLeader
+public class FPSMovement : MonoBehaviour, ITraversalLeader, IDetectable
 {
     [Header("Movement Settings")]
     public float moveSpeed = 5f;       // Walking speed
@@ -10,6 +12,25 @@ public class FPSMovement : MonoBehaviour, ITraversalLeader
     public float crouchSpeedFactor = 0.5f; // Crouch speed factor
     public bool isCrouching = false; // Is the player crouching?
     public float jumpHeight = 2f;      // Jump power
+
+    [Header("Traversal detectability")]
+    [SerializeField] private TraversalState _walking = new TraversalState(0.4f, 1f, 0.5f);
+    [SerializeField] private TraversalState _crouching = new TraversalState(0.15f, 0.5f, 0.2f);
+    [SerializeField] private TraversalState _sprinting = new TraversalState(0.4f, 1.2f, 1.5f);
+    [SerializeField] private TraversalState _climbing = new TraversalState(0.7f, 1f, 0.7f);
+    [SerializeField] private TraversalState _airborne = new TraversalState(1f, 1.2f, 0f);
+
+    private TraversalState _traversal;
+    private float _travelSpeed;
+    private float _fullSpeed;
+    public DetectionSignature Signature => _traversal.Sample(_travelSpeed, _fullSpeed);
+
+    private void SetTraversal(TraversalState state, float speed, float fullSpeed)
+    {
+        _traversal = state;
+        _travelSpeed = speed;
+        _fullSpeed = fullSpeed;
+    }
 
     [Header("Mouse Look Settings")]
     public float mouseSensitivity = 2f; // Look sensitivity
@@ -59,6 +80,7 @@ public class FPSMovement : MonoBehaviour, ITraversalLeader
 
     private void Awake()
     {
+        SetTraversal(_walking, 0, moveSpeed);
         _controller = GetComponent<CharacterController>();
 
         Climber = new LadderClimber(_controller);
@@ -114,11 +136,13 @@ public class FPSMovement : MonoBehaviour, ITraversalLeader
             VerticalSpeed = 0f;
             PlanarVelocity = Vector3.zero;
             Sprinting = false;
+            SetTraversal(_climbing, 0, ladder.Speed(false, false));
         }
     }
 
     private void OnDisable()
     {
+        SetTraversal(_walking, 0, moveSpeed);
         if (Climber != null && Climber.Attached)
         {
             _character.StowEquippedItem();
@@ -152,7 +176,10 @@ public class FPSMovement : MonoBehaviour, ITraversalLeader
                 : Mathf.Clamp(LookYaw + dx, -_firstPersonYaw, _firstPersonYaw);
             _xRotation = Mathf.Clamp(_xRotation - dy, -_ladderPitch, _ladderPitch);
         }
+        Vector3 before = transform.position;
+        float normalSpeed = Climber.Rail.Speed(false, false);
         Climber.Tick(input, speed, Time.deltaTime);
+        SetTraversal(_climbing, Vector3.Distance(before, transform.position) / Time.deltaTime, normalSpeed);
         if (!Climber.Attached)
         {
             LookYaw = 0f;
@@ -168,6 +195,7 @@ public class FPSMovement : MonoBehaviour, ITraversalLeader
     void Update()
     {
         PlanarVelocity = Vector3.zero;
+        _travelSpeed = 0;
         if (Cursor.lockState != CursorLockMode.Locked || Time.deltaTime <= 0f)
         {
             return;
@@ -202,13 +230,16 @@ public class FPSMovement : MonoBehaviour, ITraversalLeader
         // AI: Resolve stance first so a low ceiling also prevents sprinting after key release.
         SetCrouching(Input.GetKey(KeyCode.LeftControl) || Input.GetKey(_alternateCrouchKey));
         Sprinting = !isCrouching && Input.GetKey(KeyCode.LeftShift);
+        var traversal = _walking;
         var localMoveSpeed = moveSpeed;
         if (isCrouching)
         {
+            traversal = _crouching;
             localMoveSpeed *= crouchSpeedFactor;
         }
         else if (Sprinting)
         {
+            traversal = _sprinting;
 #if UNITY_EDITOR
             if (Input.GetKey(KeyCode.Tab))
             {
@@ -257,7 +288,9 @@ public class FPSMovement : MonoBehaviour, ITraversalLeader
 
         VerticalSpeed += gravity * Time.deltaTime;
         CollisionFlags flags = _controller.Move(Vector3.up * (VerticalSpeed * Time.deltaTime));
-        if (_controller.isGrounded && !jumpingOff)
+        bool grounded = _controller.isGrounded && !jumpingOff;
+        SetTraversal(grounded ? traversal : _airborne, PlanarVelocity.magnitude, localMoveSpeed);
+        if (grounded)
         {
             _jumpTime = 0f;
             VerticalSpeed = Input.GetButtonDown("Jump") ? Mathf.Sqrt(jumpHeight * -2f * gravity) : -2f;

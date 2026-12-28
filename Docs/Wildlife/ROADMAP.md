@@ -1,4 +1,4 @@
-<!-- AI: Track individual hits, wildlife threats, alarms, routine continuity, species routines, flock dispersal, individual needs, schedules and pending gameplay checks. -->
+<!-- AI: Track shared detectability, species perception, individual hits, wildlife threats, alarms, routine continuity, species routines, flock dispersal, individual needs, schedules and pending gameplay checks. -->
 # Wildlife simulation roadmap
 
 ## Phase overview
@@ -44,8 +44,13 @@
 | ☑ | 8 | Interrupt activities for nearby threats, escape and resume the current plan |
 | ☑ | 8.0.1 | Configure detection, escape and recovery per species |
 | ☑ | 8.0.2 | Relay local group alarms, play spatial calls and alert nearby enemy patrols |
+| ☑ | 8.0.3 | Shared detectability, traversal signatures and species vision and hearing |
+| ☐ | 8.0.4 | **Next** — Check field of view, line of sight and concealment |
+| ☐ | 8.0.5 | Add suspicion, alert behavior and gradual recovery |
+| ☐ | 8.0.6 | Adjust movement noise by surface and footstep timing |
 | ☑ | 8.1 | Detect player pistol hits on individual birds in flight, on a perch or on the ground |
-| ☐ | 8.2 | **Next** — Handle lethal hits, falling, landing, cleanup and surviving flock counts |
+| ☐ | 8.1.1 | Extend individual hit detection to ground animals, starting with goats |
+| ☐ | 8.2 | Handle lethal hits, falling, landing, cleanup and surviving flock counts |
 | ☐ | 9 | Weather, food availability and population ecology |
 | ☐ | 10 | Simulation LODs, scheduled updates for distant birds and rendering optimization |
 | ☐ | 11 | Large-scale performance testing and tuning |
@@ -319,7 +324,7 @@ Phase 5 silences sleeping birds. Phase 7.4 schedules sleep, reduces calls during
 - [ ] Run **WildlifeRoutineTests** in Unity. The isolated Editor could not start the Package Manager IPC service. Standalone checks used an ECS test double and .NET JSON serialization.
 - [ ] In Play Mode, load a checkpoint after restarting the scene. Verify visual continuity, individual needs and physical roost occupancy across multiple days.
 
-### Phase 8 — Gunfire and wildlife
+### Phase 8 — Wildlife perception, threats and damage
 
 **8 — Threat response.** Gunshots, explosion stimuli and player proximity interrupt visits and travel. Birds use checked departure routes and flight steering. Ground animals stand and run on the NavMesh. Renewed threats interrupt recovery. Animals resume the current schedule or manual command.
 
@@ -331,11 +336,31 @@ Phase 5 silences sleeping birds. Phase 7.4 schedules sleep, reduces calls during
 - [ ] Run the Edit Mode suite and check sleeping animals, shoreline escape, alarm range, NPC investigation and schedule changes in Play Mode.
 - [ ] Review the synthesized goat alarm in the scene and replace it when a suitable recording is available.
 
+#### Species perception
+
+**8.0.3 — Shared detectability and species senses.** [Traversal settings and detection distances](README.md#phase-803--traversal-and-species-perception) describe how the player supplies visibility and noise and how each observer determines whether it can see or hear the player.
+
+- [x] Add `IDetectable` and the immutable `DetectionSignature` to `SaintAveline.Shared`. Detection remains independent of damage and optional on game entities.
+- [x] Publish walking, sprinting, crouching, climbing and airborne signatures from measured speed. Profiles support stationary noise. Observers have no dependency on movement flags or traversal types.
+- [x] Sample the player once per threat update. Evaluate sight and movement hearing separately. Preserve immediate gunshots, explosions, group alarms, escape and recovery.
+- [x] Compile player, editor and test assemblies. Add Edit Mode coverage for a new crawling state, species differences and independent senses. Run standalone threshold checks for three species, five profiles and 101 speeds.
+- [ ] Run WildlifeRoutineTests in Unity. Verify approach distances, ladder noise, low-ceiling crouch, blocked movement and alarm propagation in Play Mode.
+
+**8.0.4 — Vision and concealment.** Apply species field of view, target visibility and solid obstruction checks. Reject distant targets first. Stagger nearby checks and batch line-of-sight queries. Verify that a wall blocks sight while loud movement can still alert an animal.
+
+**8.0.5 — Suspicion and alertness.** Store awareness per animal in ECS. Weak cues build suspicion. An alert goat can pause grazing and look toward the source. Let awareness decay when cues stop. Confirmed danger triggers the existing threat response. Gunshots bypass the suspicion delay.
+
+**8.0.6 — Movement noise.** Reuse footstep contacts and surface information to modify the traversal state's noise. Keep sound detection independent of audio playback volume. Verify that quiet steps on dirt and running on wood produce different detection distances.
+
+#### Individual damage and survival
+
 **8.1 — Individual hits.** [Pistol targeting and hit counters](README.md#phase-81--individual-bird-hits) use one body trigger per in-range bird. AnimalHitbox implements the shared `IDamageable` interface and records hits on the current ECS entity. Existing cover, muzzle and nearest-hit rules apply.
 
 - [x] Bind and release pooled hitboxes. Exclude the Wildlife layer from flight probes and landing checks.
 - [x] Compile player, editor and test assemblies. Check range, reuse, entity versions and 8,000 simulated first-hit combinations in a standalone harness.
 - [ ] Run WildlifeHitTests in Unity Edit Mode. In Play Mode, verify animated hitbox alignment, cover, hit counts, pooled reuse and existing NPC damage.
+
+**8.1.1 — Ground animal hits (proposed).** Reuse `IDamageable`, the ECS damage record and pistol targeting for goats. Verify that only the struck herd member registers damage and that nearby goats can still flee from a miss.
 
 **8.2 — Death and population tracking.** On a lethal hit, stop the bird's calls, movement and visits. Release its landing spot and reduce habitat occupancy by one. Carry its velocity into a gravity-driven fall, settle on contact and return the visual to the pool after cleanup. Track survivors separately from the configured spawn count. Keep the remaining birds alive without rebuilding the flock.
 

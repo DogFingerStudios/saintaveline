@@ -1,4 +1,5 @@
 // AI: Store species response settings and interrupt an animal's routine until it is safe to return.
+using SaintAveline.Shared;
 using Unity.Entities;
 using Unity.Mathematics;
 using UnityEngine;
@@ -9,6 +10,7 @@ namespace SaintAveline.Wildlife
     public struct ThreatSettings
     {
         [Min(0)] public float PlayerRadius;
+        [Min(0)] public float SightMultiplier;
         [Min(0)] public float HearingMultiplier;
         [Min(0)] public float StartleSeconds;
         [Min(1)] public float EscapeDistance;
@@ -19,7 +21,7 @@ namespace SaintAveline.Wildlife
 
         public static ThreatSettings Default => new ThreatSettings
         {
-            PlayerRadius = 7, HearingMultiplier = 1, EscapeDistance = 22,
+            PlayerRadius = 7, SightMultiplier = 1, HearingMultiplier = 1, EscapeDistance = 22,
             SpreadDegrees = 45, EscapeSeconds = 4, RecoverySeconds = 4, AlarmRadius = 24
         };
     }
@@ -35,6 +37,13 @@ namespace SaintAveline.Wildlife
         public bool Startled => _remaining > Settings.EscapeSeconds + Settings.RecoverySeconds;
         public bool Escaping => _remaining > Settings.RecoverySeconds;
         public string Status => Startled ? "Startled" : Escaping ? "Fleeing" : "Regrouping";
+
+        public bool Detects(float distanceSquared, in DetectionSignature signature)
+        {
+            float sight = Settings.PlayerRadius * Settings.SightMultiplier * signature.Visibility;
+            return (sight > 0 && distanceSquared <= sight * sight) ||
+                Hears(distanceSquared, Settings.PlayerRadius * signature.Noise);
+        }
 
         public bool Hears(float distanceSquared, float range)
         {

@@ -3,6 +3,7 @@ using System.IO;
 using NUnit.Framework;
 using SaintAveline;
 using SaintAveline.Wildlife;
+using SaintAveline.Shared;
 using Unity.Entities;
 using Unity.Mathematics;
 using Unity.Transforms;
@@ -38,6 +39,46 @@ public sealed class WildlifeRoutineTests
         AnimalScheduleSystem.Clock = _previousClock;
         World.DefaultGameObjectInjectionWorld = _previousWorld;
         _world.Dispose();
+    }
+
+    private sealed class CrawlState : TraversalState
+    {
+        public CrawlState() : base(0.1f, 0.25f, 0.1f)
+        {
+        }
+    }
+
+    [Test]
+    public void NewTraversalUsesMeasuredSpeedAndSpeciesSenses()
+    {
+        var crawl = new CrawlState();
+        var sparrow = new AnimalThreat { Settings = AssetDatabase.LoadAssetAtPath<AnimalSpecies>(
+            _root + "Birds/Species/Sparrow.asset").Threats };
+        var crow = new AnimalThreat { Settings = AssetDatabase.LoadAssetAtPath<AnimalSpecies>(
+            _root + "Birds/Species/Crow.asset").Threats };
+        var moving = crawl.Sample(1, 1);
+        Assert.IsFalse(sparrow.Detects(2.5f * 2.5f, moving));
+        Assert.IsTrue(crow.Detects(2.5f * 2.5f, moving));
+        Assert.IsFalse(crow.Detects(2.5f * 2.5f, crawl.Sample(0.25f, 1)));
+        Assert.AreEqual(0, crawl.Sample(0, 1).Noise);
+    }
+
+    [Test]
+    public void SightAndHearingAreIndependentOfEachOtherAndProximityCanBeDisabled()
+    {
+        var observer = new AnimalThreat { Settings = ThreatSettings.Default };
+        var idle = new TraversalState(0, 0, 1, 1).Sample(0, 1);
+        observer.Settings.SightMultiplier = 0;
+        Assert.IsTrue(observer.Detects(49, idle));
+        Assert.IsFalse(observer.Detects(1, new DetectionSignature(1, 0)));
+        observer.Settings.HearingMultiplier = 0;
+        Assert.IsFalse(observer.Detects(1, idle));
+        observer.Settings.SightMultiplier = 1;
+        Assert.IsTrue(observer.Detects(49, new DetectionSignature(1, 0)));
+        observer.Settings.HearingMultiplier = 1;
+        observer.Settings.PlayerRadius = 0;
+        Assert.IsFalse(observer.Detects(0, new DetectionSignature(1, 1)));
+        Assert.IsTrue(observer.Hears(25, 50));
     }
 
     [Test]

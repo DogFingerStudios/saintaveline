@@ -1,5 +1,6 @@
 // AI: Receive game threats, update individual reactions and relay one local alarm per affected group.
 using System.Collections.Generic;
+using SaintAveline.Shared;
 using Unity.Entities;
 using Unity.Mathematics;
 using Unity.Transforms;
@@ -10,7 +11,20 @@ namespace SaintAveline.Wildlife
     public static class WildlifeSignals
     {
         internal static readonly Queue<float4> Sounds = new Queue<float4>();
-        public static Transform Player { get; set; }
+        private static Transform _player;
+        private static IDetectable _source;
+
+        public static Transform Player
+        {
+            get => _player;
+            set
+            {
+                _player = value;
+                _source = value ? value.GetComponent<IDetectable>() : null;
+            }
+        }
+
+        internal static DetectionSignature PlayerSignature => _source?.Signature ?? new DetectionSignature(1, 0);
         public static System.Action<Vector3, float> OnAlarm { get; set; }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -77,6 +91,7 @@ namespace SaintAveline.Wildlife
 
             var player = WildlifeSignals.Player;
             bool present = player && player.gameObject.activeInHierarchy;
+            var signature = present ? WildlifeSignals.PlayerSignature : default;
             float3 origin = present ? (float3)player.position : default;
             foreach (var (animal, pose, reaction) in SystemAPI.Query<RefRO<Animal>, RefRO<LocalTransform>, RefRW<AnimalThreat>>())
             {
@@ -97,8 +112,7 @@ namespace SaintAveline.Wildlife
                         approach = false;
                     }
                 }
-                if (approach && (!present || state.Escaping || settings.PlayerRadius <= 0 ||
-                    math.distancesq(position, origin) > settings.PlayerRadius * settings.PlayerRadius))
+                if (approach && (!present || state.Escaping || !state.Detects(math.distancesq(position, origin), signature)))
                 {
                     continue;
                 }
