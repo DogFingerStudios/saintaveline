@@ -26,11 +26,11 @@ namespace SaintAveline.Birds
             }
 
             float deltaTime = SystemAPI.Time.DeltaTime;
-            foreach (var (bird, pose, flight, visit) in SystemAPI.Query<RefRO<Animal>, RefRO<LocalTransform>,
-                RefRO<BirdVelocity>, RefRO<BirdVisit>>())
+            foreach (var (bird, pose, flight, visit, entity) in SystemAPI.Query<RefRO<Animal>, RefRO<LocalTransform>,
+                RefRO<BirdVelocity>, RefRO<BirdVisit>>().WithEntityAccess())
             {
                 if (_pools.TryGetValue(bird.ValueRO.Population, out var pool) &&
-                    pool.TryPlace(bird.ValueRO.Slot, pose.ValueRO, out var visual))
+                    pool.TryPlace(World, entity, bird.ValueRO.Slot, pose.ValueRO, out var visual))
                 {
                     visual.Apply(visit.ValueRO.Pose, flight.ValueRO, deltaTime);
                 }

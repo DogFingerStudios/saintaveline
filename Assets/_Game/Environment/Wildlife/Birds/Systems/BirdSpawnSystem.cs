@@ -27,6 +27,7 @@ namespace SaintAveline.Birds
                 manager.AddComponent<BirdProbe>(birds);
             }
             manager.AddComponent<AnimalThreat>(birds);
+            manager.AddComponent<AnimalDamage>(birds);
             var species = settings.Species.Value;
             var reaction = new AnimalThreat { Settings = species ? species.Threats : ThreatSettings.Default };
             var random = new Random(settings.Seed);

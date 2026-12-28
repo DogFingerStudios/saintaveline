@@ -14,6 +14,8 @@ namespace SaintAveline.Birds
     public sealed class BirdActivityInspector : ActivityInspector
     {
         private Entity _owner;
+        private int _hits;
+        private int _struck;
         private readonly Dictionary<Entity, (HabitatReservation Claim, string Site, string Reason)> _routes = new();
 
         public override void OnInspectorGUI()
@@ -74,6 +76,7 @@ namespace SaintAveline.Birds
                     EditorGUILayout.LabelField("Flock groups", $"{count} — {phase}" + (route.Draining ? " (finishing visits)" : ""));
                 }
                 Status(manager, _owner);
+                EditorGUILayout.LabelField("Flock hits", $"{_hits} hits on {_struck} birds");
             }
         }
 
@@ -126,6 +129,8 @@ namespace SaintAveline.Birds
             var group = manager.GetComponentData<AnimalGroup>(owner);
             var area = manager.GetComponentData<BirdSpawner>(owner);
             _routes.Clear();
+            _hits = 0;
+            _struck = 0;
             using var query = manager.CreateEntityQuery(typeof(Animal), typeof(BirdIntent), typeof(LocalTransform));
             using var birds = query.ToEntityArray(Allocator.Temp);
             foreach (var id in birds)
@@ -199,7 +204,11 @@ namespace SaintAveline.Birds
                 {
                     progress = area.Visits.Surfaces.value == 0 ? "Waiting — no landing layers" : "Flying near site";
                 }
-                Report(bird.Slot, Progress(manager, id, progress), site, individual, manager.GetComponentData<AnimalNeeds>(id));
+                var damage = manager.GetComponentData<AnimalDamage>(id);
+                _hits += damage.Hits;
+                _struck += damage.Hits > 0 ? 1 : 0;
+                Report(bird.Slot, Progress(manager, id, progress), site, individual, manager.GetComponentData<AnimalNeeds>(id),
+                    $"\nHits {damage.Hits}   Damage {damage.Total:0.##}");
             }
         }
     }

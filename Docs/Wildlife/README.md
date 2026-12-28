@@ -1,4 +1,4 @@
-<!-- AI: Configure wildlife threats and alarms, restore species routines, flock dispersal, wildlife needs, schedules, territories, activities, movement and animation. -->
+<!-- AI: Configure wildlife hits, threats and alarms, restore species routines, flock dispersal, wildlife needs, schedules, territories, activities, movement and animation. -->
 # Saint Aveline wildlife
 
 ## Where to find things
@@ -177,7 +177,7 @@ In **Window → General → Test Runner → EditMode**, run **WildlifeRoutineTes
 
 ## Phases 8, 8.0.1 and 8.0.2 — Threats and alarms
 
-**Try it at Pier 2.** Enable a flock in the Birds SubScene before entering Play Mode. Set the flock or Downtown Goats to **Feed**. Approach slowly, or fire the pistol away from the group. Select **Inspect member** to see **Startled**, **Fleeing** or **Regrouping**. Leave the area to let the animals settle. A gunshot can interrupt sleep even when it misses. Individual hits and deaths are pending.
+**Try it at Pier 2.** Enable a flock in the Birds SubScene before entering Play Mode. Set the flock or Downtown Goats to **Feed**. Approach slowly, or fire the pistol away from the group. Select **Inspect member** to see **Startled**, **Fleeing** or **Regrouping**. Leave the area to let the animals settle. A gunshot can interrupt sleep even when it misses. The pistol records individual hits. Death and falling are pending.
 
 ### Tune a species
 
@@ -203,6 +203,21 @@ A new shot renews escape without another startle pause. A player still within ra
 One witness per group can call every three seconds. Only nearby members of that group respond. They cannot pass the alarm along. Up to eight alarm voices can play at once. Assign **Alarm Calls** on the species asset to use dedicated clips. An empty list uses existing **Calls** at a slightly higher pitch. The goat uses a synthesized placeholder, **GoatAlarm.wav**. Replace it through **Alarm Calls**. **Volume** controls playback. Muting clips leaves the group response enabled.
 
 When the player approaches, a nearby idle or patrolling enemy can investigate the caller's position. Hearing range is capped by both **Alarm Radius** and **Audible Range**. Gunfire and explosions use their original sound events for NPCs. Detection uses distance and does not test walls or line of sight.
+
+## Phase 8.1 — Individual bird hits
+
+**Check a hit.** Enable a flock in the Birds SubScene. Enter Play Mode, equip the pistol and select the flock's **Bird Spawner Authoring** component. Aim at a bird's torso. **Flock hits** shows total hits and the number of distinct birds hit. Use **Inspect member** to see each bird's **Hits** and **Damage**. A miss can still startle birds. Only a direct hit increases the counters.
+
+The current pistol asset uses **Fire Range** of 500 m and **Damage Score** of 20. Two hits on the same bird should show two hits on one bird and 40 damage. Damage belongs to the ECS entity for its lifetime. Replacing the population or leaving Play Mode resets it. Phase 8.2 will add lethal hits, falling and cleanup.
+
+### How targeting works
+
+- Each pooled visual in range of the equipped player pistol gets one **Wildlife body** trigger. It follows the spine during flight, landing, feeding, perching and sleep. Wings and tail have no separate hitboxes.
+- The camera selects the closest solid surface or wildlife body. The pistol checks the path from the eye to the muzzle, then traces from the muzzle. Solid cover wins ties. Ordinary triggers are ignored.
+- **Wildlife** uses layer 11. Keep that layer reserved for wildlife hitboxes. The spawner excludes it from obstacle and landing masks during baking. No NavMesh rebake is required.
+- The hitbox disables and drops its entity binding when the visual leaves range, returns to the pool or the pistol is unequipped. The next placement binds the current world and versioned entity. The pistol calls `IDamageable.TakeDamage` from `SaintAveline.Shared`. Game entities use their existing implementations. AnimalHitbox records hits on the bird's ECS entity and returns `float.NaN` until wildlife tracks health.
+
+**For new rigs**, BirdVisual uses the distance between the Bip01 Spine and Bip01 Neck bones to size the body. Rigs without both bones use a fallback sphere of radius 0.08 m above the visual origin. Inspect the trigger in Scene view during Play Mode before using a new rig.
 
 ## Ground travel
 

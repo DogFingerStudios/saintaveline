@@ -1,8 +1,10 @@
+// AI: Share health, damage and interactions for game entities.
+using SaintAveline.Shared;
 using System;
 using System.Reflection;
 using UnityEngine;
 
-public abstract class GameEntity : MonoBehaviour
+public abstract class GameEntity : MonoBehaviour, IDamageable
 {
     [SerializeField] public float Health = 100f;
     [SerializeField] public float MaxHealth = 100f;

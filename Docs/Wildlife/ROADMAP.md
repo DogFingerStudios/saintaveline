@@ -1,4 +1,4 @@
-<!-- AI: Track wildlife threats, alarms, routine continuity, species routines, flock dispersal, individual needs, schedules and pending gameplay checks. -->
+<!-- AI: Track individual hits, wildlife threats, alarms, routine continuity, species routines, flock dispersal, individual needs, schedules and pending gameplay checks. -->
 # Wildlife simulation roadmap
 
 ## Phase overview
@@ -44,8 +44,8 @@
 | ☑ | 8 | Interrupt activities for nearby threats, escape and resume the current plan |
 | ☑ | 8.0.1 | Configure detection, escape and recovery per species |
 | ☑ | 8.0.2 | Relay local group alarms, play spatial calls and alert nearby enemy patrols |
-| ☐ | 8.1 | **Next** — Let the player shoot individual birds in flight, on a perch or on the ground |
-| ☐ | 8.2 | Handle lethal hits, falling, landing, cleanup and surviving flock counts |
+| ☑ | 8.1 | Detect player pistol hits on individual birds in flight, on a perch or on the ground |
+| ☐ | 8.2 | **Next** — Handle lethal hits, falling, landing, cleanup and surviving flock counts |
 | ☐ | 9 | Weather, food availability and population ecology |
 | ☐ | 10 | Simulation LODs, scheduled updates for distant birds and rendering optimization |
 | ☐ | 11 | Large-scale performance testing and tuning |
@@ -331,11 +331,15 @@ Phase 5 silences sleeping birds. Phase 7.4 schedules sleep, reduces calls during
 - [ ] Run the Edit Mode suite and check sleeping animals, shoreline escape, alarm range, NPC investigation and schedule changes in Play Mode.
 - [ ] Review the synthesized goat alarm in the scene and replace it when a suitable recording is available.
 
-**8.1 — Individual hits.** Bind a simple body hitbox on each pooled visual within weapon range to its current ECS entity. Clear the binding on reuse. Include the wildlife layer in aiming and shot queries. Exclude it from bird obstacle and landing checks. Preserve muzzle obstruction and first-hit rules. Route damage through a shared damage receiver so the weapon needs no species checks.
+**8.1 — Individual hits.** [Pistol targeting and hit counters](README.md#phase-81--individual-bird-hits) use one body trigger per in-range bird. AnimalHitbox implements the shared `IDamageable` interface and records hits on the current ECS entity. Existing cover, muzzle and nearest-hit rules apply.
+
+- [x] Bind and release pooled hitboxes. Exclude the Wildlife layer from flight probes and landing checks.
+- [x] Compile player, editor and test assemblies. Check range, reuse, entity versions and 8,000 simulated first-hit combinations in a standalone harness.
+- [ ] Run WildlifeHitTests in Unity Edit Mode. In Play Mode, verify animated hitbox alignment, cover, hit counts, pooled reuse and existing NPC damage.
 
 **8.2 — Death and population tracking.** On a lethal hit, stop the bird's calls, movement and visits. Release its landing spot and reduce habitat occupancy by one. Carry its velocity into a gravity-driven fall, settle on contact and return the visual to the pool after cleanup. Track survivors separately from the configured spawn count. Keep the remaining birds alive without rebuilding the flock.
 
-**Acceptance checks.** Shoot a feeding bird and a flying bird. Verify cover blocks shots, a miss startles nearby birds without damaging them, and one lethal hit reduces a flock of 20 to 19. Check that reused visuals cannot damage an earlier occupant.
+**Phase 8.2 acceptance checks.** Shoot a feeding bird and a flying bird. Verify cover blocks shots, a miss startles nearby birds without damaging them, and one lethal hit reduces a flock of 20 to 19. Check that reused visuals cannot damage an earlier occupant.
 
 ### Later schedule integration
 

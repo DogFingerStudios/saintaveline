@@ -50,7 +50,7 @@ namespace SaintAveline.Wildlife
             return threat.Active ? threat.Status : normal;
         }
 
-        protected void Report(int slot, string activity, string destination, string individual, in AnimalNeeds needs)
+        protected void Report(int slot, string activity, string destination, string individual, in AnimalNeeds needs, string detail = "")
         {
             _reasons.TryGetValue(needs.Reason, out int decisions);
             _reasons[needs.Reason] = decisions + 1;
@@ -59,7 +59,7 @@ namespace SaintAveline.Wildlife
             _destinations.TryGetValue(destination, out int visitors);
             _destinations[destination] = visitors + 1;
             _members.Add((slot, $"Member {slot + 1} — {activity}\nDestination — {destination}\nOverride — {individual}\nDecision — {needs.Reason}" +
-                $"\nHunger {needs.Hunger:P0}   Thirst {needs.Thirst:P0}   Fatigue {needs.Fatigue:P0}"));
+                $"\nHunger {needs.Hunger:P0}   Thirst {needs.Thirst:P0}   Fatigue {needs.Fatigue:P0}{detail}"));
         }
 
         protected abstract void ReadMembers(EntityManager manager, Entity owner);

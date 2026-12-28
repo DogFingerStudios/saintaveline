@@ -1,5 +1,6 @@
 fileFormatVersion: 2
 guid: 9f593cbd7bb1be142ae42d4b5131603e
+# AI: Keep the optimized robin rig and expose its animated torso for the body hitbox.
 ModelImporter:
   serializedVersion: 24200
   internalIDToNameTable:
@@ -414,7 +415,9 @@ ModelImporter:
     animationPositionError: 0.5
     animationScaleError: 0.5
     animationWrapMode: 0
-    extraExposedTransformPaths: []
+    extraExposedTransformPaths:
+    - Bip01/Bip01 Pelvis/Bip01 Spine
+    - Bip01/Bip01 Pelvis/Bip01 Spine/Bip01 Neck
     extraUserProperties: []
     clipAnimations: []
     isReadable: 1

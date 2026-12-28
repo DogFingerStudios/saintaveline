@@ -1,5 +1,7 @@
+// AI: Resolve player and NPC pistol shots, cover, recoil and firing effects.
 #nullable enable
-// using Mono.Cecil.Cil;
+using SaintAveline.Shared;
+using SaintAveline.Wildlife;
 using System;
 using System.Collections;
 using UnityEngine;
@@ -106,6 +108,7 @@ public class Pistol1Entity : GunEntity
 
     public override void OnUnEquipped(bool resetOwner)
     {
+        WeaponTrace.Unequip(_firePoint!);
         CancelReload();
         if (_attackCoroutine != null)
         {
@@ -130,7 +133,14 @@ public class Pistol1Entity : GunEntity
     {
         _defaultRotation = transform.localRotation;
         _equippedScale = transform.localScale;
-        if (_hitCollider) _hitCollider.enabled = false;
+        if (OwnerEntity is PlayerEntity)
+        {
+            WeaponTrace.Equip(_firePoint!, _pistolItemData!.FireRange);
+        }
+        if (_hitCollider)
+        {
+            _hitCollider.enabled = false;
+        }
     }
 
     protected override void Awake()
@@ -243,7 +253,7 @@ public class Pistol1Entity : GunEntity
     {
         Ray ray = camera.ViewportPointToRay(new Vector3(0.5f, 0.5f, 0f));
         float distance = _pistolItemData!.FireRange + Vector3.Distance(ray.origin, Muzzle);
-        return Physics.Raycast(ray, out var hit, distance, _shotMask, QueryTriggerInteraction.Ignore)
+        return WeaponTrace.Raycast(ray, out var hit, distance, _shotMask)
             ? hit.point : ray.GetPoint(distance);
     }
 
@@ -257,20 +267,22 @@ public class Pistol1Entity : GunEntity
         Vector3 end;
         if (owner is PlayerEntity player)
         {
+            // AI: Flush animated body transforms once per shot, including frames without a physics tick.
+            Physics.SyncTransforms();
             Camera camera = Camera.main;
             Vector3 target = CrosshairTarget(camera);
             Vector3 eye = player.GetComponent<PlayerAnimation>().ViewPivot.position;
             Vector3 direction = (target - Muzzle).normalized;
             // AI: A long barrel may already protrude through cover. Test the path to it first.
-            struck = Physics.Linecast(eye, Muzzle, out hit, _shotMask, QueryTriggerInteraction.Ignore);
+            struck = WeaponTrace.Linecast(eye, Muzzle, out hit, _shotMask);
             if (!struck && Vector3.Dot(direction, camera.transform.forward) <= 0f)
             {
                 // AI: At point-blank range the crosshair can hit cover closer than the muzzle.
                 // AI: Stop at that cover instead of firing backwards or through it.
                 if (Vector3.Dot(target - eye, camera.transform.forward) > 0f)
                 {
-                    struck = Physics.Linecast(eye, target + (target - eye).normalized * 0.01f,
-                        out hit, _shotMask, QueryTriggerInteraction.Ignore);
+                    struck = WeaponTrace.Linecast(eye, target + (target - eye).normalized * 0.01f,
+                        out hit, _shotMask);
                 }
                 end = Muzzle;
             }
@@ -278,7 +290,7 @@ public class Pistol1Entity : GunEntity
             {
                 if (!struck)
                 {
-                    struck = Physics.Raycast(Muzzle, direction, out hit, range, _shotMask, QueryTriggerInteraction.Ignore);
+                    struck = WeaponTrace.Raycast(new Ray(Muzzle, direction), out hit, range, _shotMask);
                 }
                 end = Muzzle + direction * range;
             }
@@ -295,8 +307,8 @@ public class Pistol1Entity : GunEntity
         if (struck)
         {
             end = hit.point;
-            var entity = hit.collider.GetComponentInParent<GameEntity>();
-            if (entity && entity != owner)
+            var entity = hit.collider.GetComponentInParent<IDamageable>();
+            if (entity != null && !ReferenceEquals(entity, owner))
             {
                 entity.TakeDamage(_pistolItemData.DamageScore);
             }

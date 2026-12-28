@@ -1,5 +1,6 @@
 // AI: AnimalVisualPool scales call timing and reuses population visuals and groups them under the scene wildlife root when present.
 using System.Collections.Generic;
+using Unity.Entities;
 using Unity.Transforms;
 using UnityEngine;
 
@@ -15,6 +16,7 @@ namespace SaintAveline.Wildlife
         private T _prefab;
         private int _active;
         private int _placed;
+        private uint _placement;
         private int _reportedCount = -1;
         private bool _prepared;
         private float _animationSpeed;
@@ -47,6 +49,7 @@ namespace SaintAveline.Wildlife
             }
             _prepared = true;
             _placed = 0;
+            _placement++;
             while (_active > settings.Count)
             {
                 _slots[--_active].gameObject.SetActive(false);
@@ -74,7 +77,7 @@ namespace SaintAveline.Wildlife
             }
         }
 
-        public bool TryPlace(int slot, in LocalTransform pose, out T visual)
+        public bool TryPlace(World world, Entity entity, int slot, in LocalTransform pose, out T visual)
         {
             visual = null;
             if (!_prepared || slot < 0 || slot >= _active)
@@ -83,6 +86,7 @@ namespace SaintAveline.Wildlife
             }
             visual = _slots[slot];
             visual.transform.SetPositionAndRotation(pose.Position, pose.Rotation);
+            visual.Bind(world, entity, _placement);
             _placed++;
             return true;
         }
@@ -95,6 +99,13 @@ namespace SaintAveline.Wildlife
             }
 
             _prepared = false;
+            if (_placed != _active)
+            {
+                for (int i = 0; i < _active; i++)
+                {
+                    _slots[i].ReleaseIfMissing(_placement);
+                }
+            }
             _calls.Tick(_species, _slots, _placed, _root, deltaTime * callRate);
             ReportPopulation();
             return true;

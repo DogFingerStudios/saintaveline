@@ -1,3 +1,4 @@
+// AI: Animate pooled birds and attach a body hitbox to the existing bird skeleton.
 using SaintAveline.Wildlife;
 using UnityEngine;
 
@@ -29,6 +30,20 @@ namespace SaintAveline.Birds
             _animator = GetComponentInChildren<Animator>();
             _animator.applyRootMotion = false;
             _animator.cullingMode = AnimatorCullingMode.CullUpdateTransforms;
+        }
+
+        protected override AnimalHitbox CreateHitbox()
+        {
+            var bones = _animator.GetComponentsInChildren<Transform>();
+            var spine = System.Array.Find(bones, bone => bone.name == "Bip01 Spine");
+            var neck = System.Array.Find(bones, bone => bone.name == "Bip01 Neck");
+            if (spine && neck)
+            {
+                float length = Vector3.Distance(spine.position, neck.position);
+                return AnimalHitbox.Create(spine, Vector3.Lerp(spine.position, neck.position, 0.45f),
+                    Mathf.Max(0.045f, length * 0.7f));
+            }
+            return AnimalHitbox.Create(transform, transform.position + transform.up * 0.08f, 0.08f);
         }
 
         public override void SetAnimationSpeed(float speed)
