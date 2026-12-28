@@ -1,6 +1,6 @@
 %YAML 1.1
 %TAG !u! tag:unity3d.com,2011:
-# AI: Define crow movement, routine, individual needs and calls.
+# AI: Define crow movement, routine, individual needs, vision and calls.
 --- !u!114 &11400000
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -49,6 +49,8 @@ MonoBehaviour:
   _threats:
     PlayerRadius: 11
     SightMultiplier: 1.1
+    FieldOfView: 280
+    EyeHeight: 0.22
     HearingMultiplier: 1.25
     StartleSeconds: 0
     EscapeDistance: 30

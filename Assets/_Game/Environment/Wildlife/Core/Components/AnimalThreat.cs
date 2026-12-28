@@ -1,4 +1,4 @@
-// AI: Store species response settings and interrupt an animal's routine until it is safe to return.
+// AI: Evaluate species vision and hearing and interrupt an animal's routine until it is safe to return.
 using SaintAveline.Shared;
 using Unity.Entities;
 using Unity.Mathematics;
@@ -11,6 +11,8 @@ namespace SaintAveline.Wildlife
     {
         [Min(0)] public float PlayerRadius;
         [Min(0)] public float SightMultiplier;
+        [Range(1, 360)] public float FieldOfView;
+        [Min(0)] public float EyeHeight;
         [Min(0)] public float HearingMultiplier;
         [Min(0)] public float StartleSeconds;
         [Min(1)] public float EscapeDistance;
@@ -21,7 +23,7 @@ namespace SaintAveline.Wildlife
 
         public static ThreatSettings Default => new ThreatSettings
         {
-            PlayerRadius = 7, SightMultiplier = 1, HearingMultiplier = 1, EscapeDistance = 22,
+            FieldOfView = 270, EyeHeight = 0.2f, PlayerRadius = 7, SightMultiplier = 1, HearingMultiplier = 1, EscapeDistance = 22,
             SpreadDegrees = 45, EscapeSeconds = 4, RecoverySeconds = 4, AlarmRadius = 24
         };
     }
@@ -47,6 +49,14 @@ namespace SaintAveline.Wildlife
         {
             return new float2(Settings.PlayerRadius * Settings.SightMultiplier * signature.Visibility,
                 Settings.PlayerRadius * signature.Noise * Settings.HearingMultiplier);
+        }
+
+        public bool Faces(float3 forward, float3 offset)
+        {
+            float lengths = math.lengthsq(forward.xz) * math.lengthsq(offset.xz);
+            return lengths < 1e-10f || Settings.FieldOfView >= 360 ||
+                math.dot(forward.xz, offset.xz) >= math.sqrt(lengths) *
+                math.cos(math.radians(Settings.FieldOfView * 0.5f)) - 1e-6f;
         }
 
         public bool Detects(float distanceSquared, in DetectionSignature signature)

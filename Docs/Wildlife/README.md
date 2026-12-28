@@ -1,4 +1,4 @@
-<!-- AI: Run the wildlife test range and configure traversal detection, shared animal health, impact reactions and cleanup, wildlife hits, threats and alarms, restore species routines, flock dispersal, wildlife needs, schedules, territories, activities, movement and animation. -->
+<!-- AI: Run the wildlife test range and configure traversal detection, sight and cover, shared animal health, impact reactions and cleanup, wildlife hits, threats and alarms, restore species routines, flock dispersal, wildlife needs, schedules, territories, activities, movement and animation. -->
 # Saint Aveline wildlife
 
 ## Wildlife test range
@@ -43,7 +43,7 @@ Press **Home** in the Game view to release the cursor and open the panel. The si
 | Population − / + | Choose 0–8 goats. The two flocks share 24 spawn places. Resizing one flock replaces it and clears its hits and deaths. Set the other flock to zero to use all 24 places. |
 | Fear | On by default. Turn it off to clear threat reactions for all three groups and suppress new reactions to movement, gunfire and alarms. Birds and goats continue their activities and take hits. |
 | Hitboxes | Yellow outlines follow active body triggers on birds and goats. Equip the pistol and move into range. An outline does not guarantee a clear shot. |
-| Detection | Cyan shows sight and pink shows hearing around the lowest surviving slot in the selected group. The horizontal rings show the current player detection distances, even with fear off. Actual checks use 3D distance. A zero radius has no ring. |
+| Detection | The cyan sector shows the lowest surviving member’s viewing angle and maximum sight range after soft cover. The pink ring shows movement hearing. Both work with Fear off. Walls do not clip the overlay. Zero ranges are hidden. |
 | Reset all wildlife | Restore eight feeding sparrows, four resting crows and four feeding goats with their original gait. Clear damage and release old reservations. Keep the player, ammo, fear setting and overlays unchanged. |
 
 For a repeatable shot, turn **Fear** off, enable **Hitboxes**, select **Sparrow** and choose **Feed**. Close the panel, wait for landing and aim at the center of a yellow outline. Compare the counter after a miss and a direct hit.
@@ -234,6 +234,8 @@ Select the species asset in **Wildlife → Birds → Species** or **Wildlife →
 | --- | ---: | ---: | ---: | --- |
 | Player Radius | 8 | 11 | 6 | Base range for vision and movement noise. Zero disables both. |
 | Sight Multiplier | 1 | 1.1 | 0.9 | Scales visual range. Zero disables sight. |
+| Field Of View | 300° | 280° | 320° | Total horizontal viewing angle about the animal’s forward axis. Use 360° for all directions. |
+| Eye Height | 0.10 m | 0.22 m | 0.85 m | Vertical offset from the simulated position to the start of each sight ray. |
 | Hearing Multiplier | 1 | 1.25 | 1 | Scales movement noise, gunshot and explosion ranges. Zero disables direct hearing. |
 | Startle Seconds | 0 | 0 | 0.35 | Initial pause before a ground animal runs. Birds begin takeoff immediately. |
 | Escape Distance | 19 | 30 | 17 | Preferred distance to an escape target. |
@@ -250,7 +252,7 @@ A new shot renews escape without another startle pause. A player still within ra
 
 One witness per group can call every three seconds. Only nearby members of that group respond. They cannot pass the alarm along. Up to eight alarm voices can play at once. Assign **Alarm Calls** on the species asset to use dedicated clips. An empty list uses existing **Calls** at a slightly higher pitch. The goat uses a synthesized placeholder, **GoatAlarm.wav**. Replace it through **Alarm Calls**. **Volume** controls playback. Muting clips leaves the group response enabled.
 
-When the player approaches, a nearby idle or patrolling enemy can investigate the caller's position. Hearing range is capped by both **Alarm Radius** and **Audible Range**. Gunfire and explosions use their original sound events for NPCs. Detection uses distance and does not test walls or line of sight.
+When the player approaches, a nearby idle or patrolling enemy can investigate the caller's position. Hearing range is capped by both **Alarm Radius** and **Audible Range**. Gunfire and explosions use their original sound events for NPCs. Sound travels through walls in this phase.
 
 ## Phase 8.0.3 — Traversal and species perception
 
@@ -266,7 +268,7 @@ When the player approaches, a nearby idle or patrolling enemy can investigate th
 
 Ground and airborne states use horizontal speed. Climbing uses actual travel along the ladder relative to normal climbing speed. The player emits no continuous noise while airborne by default. Surface and footstep effects are planned for Phase 8.0.6.
 
-**Tune the observer.** On the species asset, open **Threats**. Sight range equals Player Radius × Sight Multiplier × Visibility. Movement hearing range equals Player Radius × Hearing Multiplier × Noise. Either sense can trigger escape. Distances are measured in 3D from the player transform to the animal. Walls and facing direction come in Phase 8.0.4.
+**Tune the observer.** On the species asset, open **Threats**. Sight range equals Player Radius × Sight Multiplier × Visibility. Movement hearing range equals Player Radius × Hearing Multiplier × Noise. Either sense can trigger escape. Distances are measured in 3D from the player transform to the animal. The table gives maximum direct detection distances in the open, facing the player.
 
 | Player motion | Sparrow | Crow | Goat |
 | --- | ---: | ---: | ---: |
@@ -278,6 +280,24 @@ Ground and airborne states use horizontal speed. Climbing uses actual travel alo
 Moving rows assume full speed. To measure direct detection, use one animal or set **Alarm Radius** to zero before Play Mode. Otherwise, nearby group members may flee after another animal warns them. Start outside detection range for each attempt and let the animal recover. Gunshots and explosions still use their own ranges multiplied by Hearing Multiplier, regardless of player stance.
 
 **Extend detection.** The shared `IDetectable` interface exposes a read-only `DetectionSignature`. FPSMovement selects a `TraversalState` and supplies measured speed. The threat system samples the signature once per update and evaluates it for each animal. Add a traversal profile or override `Sample` for custom behavior. No observer changes are required. Only the player is registered for continuous detection in this phase.
+
+## Phase 8.0.4 — Vision and concealment
+
+Under **Threats**, tune **Field Of View** and **Eye Height** on each species asset before Play Mode. The angle follows the simulated body heading. Eye height stays fixed when the animal lowers its head. Hearing works in every direction, including behind walls.
+
+Each animal gets a sight check every third simulation update. The system skips animals outside sight range or facing away, then batches rays to the center and upper part of the player's Character Controller. Both points lower when the player crouches.
+
+| Clear points | Sight range |
+| --- | --- |
+| Both | Full range |
+| One | Half range |
+| Neither | No direct sight |
+
+Use solid colliders for walls, terrain and trunks. Sight ignores triggers and the Player, Wildlife, Water and Ignore Raycast layers.
+
+**Add soft cover** by placing an empty GameObject in a shrub or tall grass. Add **Wildlife Concealment**. Position, rotate and scale the green wire box around the hiding area. No collider is required. When the player's capsule center is inside, **Visibility Multiplier** scales sight range. The default is 0.5. Zero hides the player from sight. Overlapping boxes use the lowest multiplier. A box between the player and animal has no effect unless it contains the player. Existing decorative vegetation has no automatic concealment.
+
+**Test vision** in WildlifeTesting with **Home → Detection** and **Fear** on. Use one animal, temporarily set its **Hearing Multiplier** to zero before Play Mode and reset between trials. Compare front and rear approaches, then repeat with a solid cube between you and the animal. Restore hearing to test movement behind the wall. Group alarms can still warn animals that cannot see the player.
 
 ## Phase 8.1 — Individual bird hits
 

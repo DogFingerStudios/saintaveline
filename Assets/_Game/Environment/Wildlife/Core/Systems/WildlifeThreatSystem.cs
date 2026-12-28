@@ -1,4 +1,4 @@
-// AI: Receive game threats, update individual reactions and relay one local alarm per affected group.
+// AI: Combine independent hearing and staggered sight checks, update individual reactions and relay one local alarm per affected group.
 using System.Collections.Generic;
 using SaintAveline.Shared;
 using Unity.Entities;
@@ -20,10 +20,12 @@ namespace SaintAveline.Wildlife
             set
             {
                 _player = value;
+                Controller = value ? value.GetComponent<CharacterController>() : null;
                 _source = value ? value.GetComponent<IDetectable>() : null;
             }
         }
 
+        internal static CharacterController Controller { get; private set; }
         internal static DetectionSignature PlayerSignature => _source?.Signature ?? new DetectionSignature(1, 0);
         public static System.Action<Vector3, float> OnAlarm { get; set; }
 
@@ -61,6 +63,8 @@ namespace SaintAveline.Wildlife
             public Entity Owner;
         }
 
+        private readonly WildlifeSight _sight = new WildlifeSight();
+        private readonly List<Entity> _seen = new List<Entity>();
         private readonly Dictionary<Entity, Alarm> _alarms = new Dictionary<Entity, Alarm>();
         private readonly Dictionary<Entity, double> _cooldowns = new Dictionary<Entity, double>();
         private readonly List<Entity> _expired = new List<Entity>();
@@ -76,7 +80,13 @@ namespace SaintAveline.Wildlife
 
         public float2 PlayerRanges(in AnimalThreat animal)
         {
-            return animal.DetectionRanges(WildlifeSignals.PlayerSignature);
+            var ranges = animal.DetectionRanges(WildlifeSignals.PlayerSignature);
+            var player = WildlifeSignals.Player;
+            if (player)
+            {
+                ranges.x *= WildlifeConcealment.VisibilityAt(WildlifeSight.Body(player.position, WildlifeSignals.Controller).center);
+            }
+            return ranges;
         }
 
         protected override void OnUpdate()
@@ -116,12 +126,12 @@ namespace SaintAveline.Wildlife
             bool present = player && player.gameObject.activeInHierarchy;
             var signature = present ? WildlifeSignals.PlayerSignature : default;
             float3 origin = present ? (float3)player.position : default;
-            foreach (var (animal, pose, reaction) in SystemAPI.Query<RefRO<Animal>, RefRO<LocalTransform>, RefRW<AnimalThreat>>())
+            float cover = present ? _sight.Begin(origin, WildlifeSignals.Controller) : 1;
+            foreach (var (animal, pose, reaction, entity) in SystemAPI.Query<RefRO<Animal>, RefRO<LocalTransform>, RefRW<AnimalThreat>>().WithEntityAccess())
             {
                 ref var state = ref reaction.ValueRW;
                 state.Advance(dt);
                 float3 position = pose.ValueRO.Position;
-                var settings = state.Settings;
                 float3 source = origin;
                 bool approach = true;
                 float nearest = float.MaxValue;
@@ -135,20 +145,32 @@ namespace SaintAveline.Wildlife
                         approach = false;
                     }
                 }
-                if (approach && (!present || state.Escaping || !state.Detects(math.distancesq(position, origin), signature)))
+                if (approach)
                 {
-                    continue;
-                }
-                state.Interrupt(position, source, animal.ValueRO.Slot);
-                Entity group = animal.ValueRO.Group;
-                if (settings.AlarmRadius > 0 && !_cooldowns.ContainsKey(group) &&
-                    (!_alarms.TryGetValue(group, out var prior) || (prior.Approach && !approach)))
-                {
-                    _alarms[group] = new Alarm
+                    if (!present || state.Escaping)
                     {
-                        Caller = position, Danger = source, Radius = settings.AlarmRadius,
-                        Owner = animal.ValueRO.Population, Approach = approach
-                    };
+                        continue;
+                    }
+                    float3 offset = origin - position;
+                    float distance = math.lengthsq(offset);
+                    if (!state.Hears(distance, state.Settings.PlayerRadius * signature.Noise))
+                    {
+                        _sight.Consider(entity, state, position, pose.ValueRO.Rotation, offset, distance,
+                            state.DetectionRanges(signature).x * cover);
+                        continue;
+                    }
+                }
+                React(animal.ValueRO, ref state, position, source, approach);
+            }
+            if (present)
+            {
+                _sight.Resolve(World.UpdateAllocator.ToAllocator, _seen);
+                foreach (var id in _seen)
+                {
+                    var state = EntityManager.GetComponentData<AnimalThreat>(id);
+                    React(EntityManager.GetComponentData<Animal>(id), ref state,
+                        EntityManager.GetComponentData<LocalTransform>(id).Position, origin, true);
+                    EntityManager.SetComponentData(id, state);
                 }
             }
             WildlifeSignals.Sounds.Clear();
@@ -183,6 +205,21 @@ namespace SaintAveline.Wildlife
                         }
                     }
                 }
+            }
+        }
+
+        private void React(in Animal animal, ref AnimalThreat state, float3 position, float3 source, bool approach)
+        {
+            state.Interrupt(position, source, animal.Slot);
+            Entity group = animal.Group;
+            if (state.Settings.AlarmRadius > 0 && !_cooldowns.ContainsKey(group) &&
+                (!_alarms.TryGetValue(group, out var prior) || (prior.Approach && !approach)))
+            {
+                _alarms[group] = new Alarm
+                {
+                    Caller = position, Danger = source, Radius = state.Settings.AlarmRadius,
+                    Owner = animal.Population, Approach = approach
+                };
             }
         }
 

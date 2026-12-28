@@ -1,4 +1,4 @@
-// AI: WildlifeRange controls live test groups and draws their damage colliders and player detection ranges.
+// AI: WildlifeRange controls live test groups and draws their damage colliders and sight sectors and hearing ranges.
 using System.Collections.Generic;
 using SaintAveline.Birds;
 using SaintAveline.Wildlife;
@@ -92,6 +92,7 @@ namespace SaintAveline.Testing
             command => command == BirdActivity.FlightOnly ? "Flight Only" : command.ToString());
 
         private readonly List<RangeGroup> _groups = new List<RangeGroup>();
+        private readonly Dictionary<LineRenderer, float> _angles = new Dictionary<LineRenderer, float>();
         private readonly List<LineRenderer> _overlays = new List<LineRenderer>();
         private readonly List<SphereCollider> _bodies = new List<SphereCollider>();
         private EntityQuery _owners;
@@ -217,7 +218,7 @@ namespace SaintAveline.Testing
             _stats = $"{selected.Name} × {count}{selected.Details}   Hits {hits}   Damage {total:0.##}";
         }
 
-        private void Overlay(Vector3 center, float radius, Color color, Quaternion rotation, float width)
+        private void Overlay(Vector3 center, float radius, Color color, Quaternion rotation, float width, float degrees = 360)
         {
             if (radius <= 0)
             {
@@ -228,6 +229,21 @@ namespace SaintAveline.Testing
             ring.transform.SetPositionAndRotation(center, rotation);
             ring.transform.localScale = Vector3.one * radius;
             ring.widthMultiplier = width;
+            if (!_angles.TryGetValue(ring, out float previous))
+            {
+                previous = 360;
+            }
+            if (previous != degrees)
+            {
+                _angles[ring] = degrees;
+                bool sector = degrees < 360;
+                int segments = ring.positionCount - (sector ? 2 : 0);
+                for (int i = 0; i < ring.positionCount; i++)
+                {
+                    float angle = (i / (float)segments - 0.5f) * degrees * Mathf.Deg2Rad;
+                    ring.SetPosition(i, i > segments ? Vector3.zero : new Vector3(Mathf.Sin(angle), 0, Mathf.Cos(angle)));
+                }
+            }
             Tint(ring, color);
             ring.enabled = true;
         }
@@ -254,11 +270,16 @@ namespace SaintAveline.Testing
             if (_ranges && _world.IsCreated && _world.EntityManager.HasComponent<AnimalThreat>(_subject))
             {
                 var manager = _world.EntityManager;
-                Vector3 position = manager.GetComponentData<LocalTransform>(_subject).Position;
-                var ranges = _threats.PlayerRanges(manager.GetComponentData<AnimalThreat>(_subject));
-                Overlay(position, ranges.x, Color.cyan, Quaternion.identity, 0.05f);
+                var pose = manager.GetComponentData<LocalTransform>(_subject);
+                Vector3 position = pose.Position;
+                var observer = manager.GetComponentData<AnimalThreat>(_subject);
+                var ranges = _threats.PlayerRanges(observer);
+                float angle = observer.Settings.FieldOfView;
+                Vector3 forward = pose.Forward();
+                var heading = Quaternion.Euler(0, Mathf.Atan2(forward.x, forward.z) * Mathf.Rad2Deg, 0);
+                Overlay(position, ranges.x, Color.cyan, heading, 0.05f, angle);
                 Overlay(position, ranges.y, Color.magenta, Quaternion.identity, 0.09f);
-                _distances = $"Cyan sight {ranges.x:0.0} m    Pink hearing {ranges.y:0.0} m";
+                _distances = $"Cyan sight {ranges.x:0.0} m / {angle:0}°    Pink hearing {ranges.y:0.0} m";
             }
             for (int i = _used; i < _overlays.Count; i++)
             {

@@ -1,4 +1,4 @@
-<!-- AI: Track the wildlife test range, shared detectability, species perception, wildlife mortality, directional reactions, individual hits, wildlife threats, alarms, routine continuity, species routines, flock dispersal, individual needs, schedules and pending gameplay checks. -->
+<!-- AI: Track the wildlife test range, shared detectability, species perception, sight and concealment, wildlife mortality, directional reactions, individual hits, wildlife threats, alarms, routine continuity, species routines, flock dispersal, individual needs, schedules and pending gameplay checks. -->
 # Wildlife simulation roadmap
 
 ## Phase overview
@@ -45,8 +45,8 @@
 | ☑ | 8.0.1 | Configure detection, escape and recovery per species |
 | ☑ | 8.0.2 | Relay local group alarms, play spatial calls and alert nearby enemy patrols |
 | ☑ | 8.0.3 | Shared detectability, traversal signatures and species vision and hearing |
-| ☐ | 8.0.4 | **Next** — Check field of view, line of sight and concealment |
-| ☐ | 8.0.5 | Add suspicion, alert behavior and gradual recovery |
+| ☑ | 8.0.4 | Species viewing angles, batched sight checks and concealment |
+| ☐ | 8.0.5 | **Next** — Add suspicion, alert behavior and gradual recovery |
 | ☐ | 8.0.6 | Adjust movement noise by surface and footstep timing |
 | ☑ | 8.1 | Detect player pistol hits on individual birds in flight, on a perch or on the ground |
 | ☑ | 8.1.0.1 | Standalone daylight test range with the game player, camera controls, crosshair and equipped pistol |
@@ -352,7 +352,13 @@ Phase 5 silences sleeping birds. Phase 7.4 schedules sleep, reduces calls during
 - [x] Compile player, editor and test assemblies. Add Edit Mode coverage for a new crawling state, species differences and independent senses. Run standalone threshold checks for three species, five profiles and 101 speeds.
 - [ ] Run WildlifeRoutineTests in Unity. Verify approach distances, ladder noise, low-ceiling crouch, blocked movement and alarm propagation in Play Mode.
 
-**8.0.4 — Vision and concealment.** Apply species field of view, target visibility and solid obstruction checks. Reject distant targets first. Stagger nearby checks and batch line-of-sight queries. Verify that a wall blocks sight while loud movement can still alert an animal.
+**8.0.4 — [Vision and concealment](README.md#phase-804--vision-and-concealment).**
+
+- [x] Configure horizontal viewing angle and eye height for sparrows, crows and goats. Show the sight sector and hearing ring in WildlifeTesting.
+- [x] Reject distant and out-of-view targets. Stagger checks across three updates and batch torso and head rays. Keep hearing and group alarms independent.
+- [x] Reduce visibility under partial cover and inside optional Wildlife Concealment boxes.
+- [x] Add Edit Mode cases for facing, walls, partial cover, foliage volumes and independent sound. Run standalone bearing and traversal threshold checks.
+- [ ] Run WildlifeRoutineTests in Unity and check the overlay, wall occlusion, crouching, soft cover and hearing in Play Mode.
 
 **8.0.5 — Suspicion and alertness.** Store awareness per animal in ECS. Weak cues build suspicion. An alert goat can pause grazing and look toward the source. Let awareness decay when cues stop. Confirmed danger triggers the existing threat response. Gunshots bypass the suspicion delay.
 

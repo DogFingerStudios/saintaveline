@@ -1,4 +1,4 @@
-// AI: WildlifeRoutineTests exercises threats, saved routines, silent clock changes and checkpoint recovery in an isolated ECS world.
+// AI: WildlifeRoutineTests exercises vision, concealment, hearing, saved routines, silent clock changes and checkpoint recovery in an isolated ECS world.
 using System.IO;
 using NUnit.Framework;
 using SaintAveline;
@@ -79,6 +79,68 @@ public sealed class WildlifeRoutineTests
         observer.Settings.PlayerRadius = 0;
         Assert.IsFalse(observer.Detects(0, new DetectionSignature(1, 1)));
         Assert.IsTrue(observer.Hears(25, 50));
+    }
+
+    [Test]
+    public void HorizontalSightIgnoresHeightAndExcludesTheBlindSpot()
+    {
+        var observer = new AnimalThreat { Settings = ThreatSettings.Default };
+        observer.Settings.FieldOfView = 90;
+        Assert.IsTrue(observer.Faces(math.forward(), new float3(1, 10, 1)));
+        Assert.IsTrue(observer.Faces(math.forward(), math.up()));
+        Assert.IsFalse(observer.Faces(math.forward(), math.right()));
+        Assert.IsFalse(observer.Faces(math.forward(), -math.forward()));
+        observer.Settings.FieldOfView = 360;
+        Assert.IsTrue(observer.Faces(math.forward(), -math.forward()));
+    }
+
+    [TestCase(5f, 0f, false, true)]
+    [TestCase(5f, 2f, false, false)]
+    [TestCase(5f, 0.73f, false, false)]
+    [TestCase(3f, 0.73f, false, true)]
+    [TestCase(5f, 0f, true, false)]
+    [TestCase(3f, 0f, true, true)]
+    [TestCase(-3f, 0f, false, false)]
+    public void SightRespectsFacingAndCoverWhileSoundRemainsIndependent(
+        float distance, float wallHeight, bool foliage, bool expected)
+    {
+        var previous = WildlifeSignals.Player;
+        var player = new GameObject("Silent player");
+        var wall = new GameObject("Sight blocker");
+        var cover = new GameObject("Soft cover");
+        try
+        {
+            var origin = new Vector3(0, 500, 0);
+            player.transform.position = origin + Vector3.forward * distance;
+            WildlifeSignals.Player = player.transform;
+            cover.transform.position = player.transform.position + Vector3.up * 0.9f;
+            cover.AddComponent<WildlifeConcealment>().enabled = foliage;
+            if (wallHeight > 0)
+            {
+                wall.transform.position = origin + new Vector3(0, wallHeight, distance) * 0.5f;
+                wall.AddComponent<BoxCollider>().size = new Vector3(2, wallHeight, 0.1f);
+            }
+            Physics.SyncTransforms();
+            var threats = _world.CreateSystemManaged<WildlifeThreatSystem>();
+            var id = AddAnimal(_manager.CreateEntity(typeof(AnimalGroup)), 0);
+            _manager.SetComponentData(id, LocalTransform.FromPosition(origin));
+            for (int frame = 0; frame < 3; frame++)
+            {
+                _world.SetTime(new Unity.Core.TimeData(1 + frame * 0.1, 0.1f));
+                threats.Update();
+            }
+            Assert.AreEqual(expected, _manager.GetComponentData<AnimalThreat>(id).Active);
+            WildlifeSignals.Report(player.transform.position, 8);
+            threats.Update();
+            Assert.IsTrue(_manager.GetComponentData<AnimalThreat>(id).Active);
+        }
+        finally
+        {
+            WildlifeSignals.Player = previous;
+            Object.DestroyImmediate(cover);
+            Object.DestroyImmediate(wall);
+            Object.DestroyImmediate(player);
+        }
     }
 
     [Test]
