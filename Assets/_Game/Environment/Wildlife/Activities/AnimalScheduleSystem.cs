@@ -1,4 +1,5 @@
 // AI: AnimalScheduleSystem resolves the current window directly and invalidates cached plans after seeks and loads.
+using SaintAveline.Shared;
 using Unity.Entities;
 
 namespace SaintAveline.Wildlife
@@ -28,7 +29,7 @@ namespace SaintAveline.Wildlife
             {
                 return;
             }
-            var clock = AnimalScheduleSystem.Clock;
+            var clock = GameClock.Current;
             var schedule = Asset.Value;
             if (clock == null || !schedule)
             {
@@ -40,11 +41,11 @@ namespace SaintAveline.Wildlife
             var key = new Unity.Mathematics.int4(
                 (int)clock.MinuteOfDay, clock.MinutesPerDay, clock.Sunrise, clock.Sunset);
             if (_resolved && key.Equals(_minuteKey) && _source.Equals(Asset) && _allowed == decision.Allowed &&
-                _seed == seed && _revision == RoutineTimeline.Revision)
+                _seed == seed && _revision == GameClock.CurrentRevision)
             {
                 return;
             }
-            _revision = RoutineTimeline.Revision;
+            _revision = GameClock.CurrentRevision;
             _source = Asset;
             _seed = seed;
             _allowed = decision.Allowed;
@@ -84,30 +85,15 @@ namespace SaintAveline.Wildlife
                 var schedule = _asset.Value;
                 uint seed = group.Population.Seed;
                 int shift = schedule.MemberOffset(seed, slot);
-                _window = shift == 0 ? plan.Window : schedule.Resolve(AnimalScheduleSystem.Clock, _allowed, seed, shift);
+                _window = shift == 0 ? plan.Window : schedule.Resolve(GameClock.Current, _allowed, seed, shift);
                 return _window;
             }
         }
     }
 
-    // AI: The gameplay clock can invalidate plans without depending on ECS types.
-    public static class RoutineTimeline
-    {
-        public static uint Revision { get; private set; }
-
-        public static void Refresh()
-        {
-            Revision++;
-        }
-
-    }
-
     [UpdateBefore(typeof(HabitatRegistrySystem))]
     public partial class AnimalScheduleSystem : SystemBase
     {
-        public static IAnimalClock Clock { get; set; }
-        public static System.Func<int, float> SecondsUntil { get; set; }
-
         protected override void OnUpdate()
         {
             foreach (var item in SystemAPI.Query<RefRW<AnimalGroup>>())

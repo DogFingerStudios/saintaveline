@@ -1,4 +1,5 @@
-// AI: GameTimeController saves wildlife checkpoints, advances the island clock and shares travel timing and the active clock with wildlife.
+// AI: GameTimeController owns the shared clock, advances game time, raises calendar events and saves routine checkpoints.
+using SaintAveline.Shared;
 using System;
 using UnityEngine;
 
@@ -100,40 +101,33 @@ namespace SaintAveline
                 _clock = CreateClock();
                 _clock.MinutePassed += NotifyMinute;
             }
-            Wildlife.AnimalScheduleSystem.Clock = _clock;
-            Wildlife.AnimalScheduleSystem.SecondsUntil = SecondsUntil;
-            Wildlife.RoutineTimeline.Refresh();
+            ApplyRate();
+            GameClock.Current = _clock;
         }
 
         private void OnDisable()
         {
             if (Instance == this)
             {
-                Wildlife.AnimalScheduleSystem.Clock = null;
-                Wildlife.AnimalScheduleSystem.SecondsUntil = null;
+                if (GameClock.Current == _clock)
+                {
+                    GameClock.Current = null;
+                }
                 Instance = null;
             }
         }
 
-        private float SecondsUntil(int minutes)
+        private void ApplyRate()
         {
-            if (!_timeRunning || _timeScale <= 0)
-            {
-                return float.PositiveInfinity;
-            }
-            double start = _clock.MinuteOfDay;
-            double end = Math.Floor(start) + minutes;
-            return (float)_clock.Duration(start, end, _dayDurationInSeconds, _nightDurationInSeconds) / _timeScale;
+            _clock.SetRate(_dayDurationInSeconds, _nightDurationInSeconds, _timeRunning ? _timeScale : 0);
         }
 
         private void Update()
         {
             _clock.Configure(_hoursPerDay, _daysPerWeek, _sunriseHour * 60 + _sunriseMinute,
                 _sunsetHour * 60 + _sunsetMinute);
-            if (_timeRunning)
-            {
-                _clock.Tick(Time.deltaTime * _timeScale, _dayDurationInSeconds, _nightDurationInSeconds);
-            }
+            ApplyRate();
+            _clock.Tick(Time.deltaTime);
         }
 
         private void NotifyMinute()
@@ -175,7 +169,6 @@ namespace SaintAveline
                 throw new ArgumentOutOfRangeException(nameof(hour));
             }
             _clock.SetMinute(hour * 60 + minute);
-            Wildlife.RoutineTimeline.Refresh();
         }
 
         public string CaptureRoutineCheckpoint()
@@ -202,13 +195,12 @@ namespace SaintAveline
             save.Wildlife.Restore();
             _clock.Restore(save.ElapsedDays, save.Minute);
             _timeRunning = save.Running;
-            Wildlife.RoutineTimeline.Refresh();
+            ApplyRate();
         }
 
         public void AdvanceMinutes(int minutes)
         {
             _clock.AdvanceMinutes(minutes);
-            Wildlife.RoutineTimeline.Refresh();
         }
         public void AdvanceHours(int hours) => AdvanceMinutes(checked(hours * 60));
         public void PauseTime() => SetRunning(false);
@@ -219,7 +211,7 @@ namespace SaintAveline
             if (running != _timeRunning)
             {
                 _timeRunning = running;
-                Wildlife.RoutineTimeline.Refresh();
+                ApplyRate();
             }
         }
     }

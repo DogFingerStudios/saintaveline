@@ -15,7 +15,7 @@ public sealed class WildlifeRoutineTests
     private const string _root = "Assets/_Game/Environment/Wildlife/";
     private World _previousWorld;
     private World _world;
-    private IAnimalClock _previousClock;
+    private GameClock _previousClock;
     private GameClock _clock;
     private AnimalScheduleSystem _system;
     private EntityManager _manager;
@@ -24,19 +24,19 @@ public sealed class WildlifeRoutineTests
     public void SetUp()
     {
         _previousWorld = World.DefaultGameObjectInjectionWorld;
-        _previousClock = AnimalScheduleSystem.Clock;
+        _previousClock = GameClock.Current;
         _world = new World("Wildlife routine tests");
         World.DefaultGameObjectInjectionWorld = _world;
         _manager = _world.EntityManager;
         _system = _world.CreateSystemManaged<AnimalScheduleSystem>();
         _clock = new GameClock(24, 7, 360, 1080, 0, 720);
-        AnimalScheduleSystem.Clock = _clock;
+        GameClock.Current = _clock;
     }
 
     [TearDown]
     public void TearDown()
     {
-        AnimalScheduleSystem.Clock = _previousClock;
+        GameClock.Current = _previousClock;
         World.DefaultGameObjectInjectionWorld = _previousWorld;
         _world.Dispose();
     }

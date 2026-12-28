@@ -1,4 +1,5 @@
 // AI: DailyDispersal divides stable population slots into balanced groups by daylight and scheduled destinations.
+using SaintAveline.Shared;
 using Unity.Mathematics;
 using UnityEngine;
 
@@ -22,7 +23,7 @@ namespace SaintAveline.Wildlife
             return index >= groups ? 0 : count / groups + (index < count % groups ? 1 : 0);
         }
 
-        public DispersalPhase Phase(IAnimalClock clock, in ActivityDecision policy, bool scheduled, HabitatKind target = HabitatKind.Any)
+        public DispersalPhase Phase(GameClock clock, in ActivityDecision policy, bool scheduled, HabitatKind target = HabitatKind.Any)
         {
             if (clock == null || (!scheduled && !policy.Automatic) ||
                 (scheduled && (policy.Choices == HabitatUse.None || policy.Command == HabitatUse.Sleep)))

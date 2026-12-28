@@ -1,4 +1,5 @@
 // AI: BirdHabitatSystem refreshes destinations on time changes, updates individual needs and plans trips to scheduled habitats for critical needs and upcoming routines.
+using SaintAveline.Shared;
 using System.Collections.Generic;
 using SaintAveline.Wildlife;
 using Unity.Entities;
@@ -38,12 +39,12 @@ namespace SaintAveline.Birds
         protected override void OnUpdate()
         {
             double now = SystemAPI.Time.ElapsedTime;
-            bool refresh = _revision != RoutineTimeline.Revision;
+            bool refresh = _revision != GameClock.CurrentRevision;
             if ((!refresh && now < _nextCheck) || SystemAPI.Time.DeltaTime <= 0)
             {
                 return;
             }
-            _revision = RoutineTimeline.Revision;
+            _revision = GameClock.CurrentRevision;
             float dt = _nextCheck == 0 ? SystemAPI.Time.DeltaTime : (float)(now - _nextCheck + 0.5);
             _nextCheck = now + 0.5;
             _visiting.Clear();
@@ -140,9 +141,9 @@ namespace SaintAveline.Birds
             ref BirdHabitatPlan plan, ref HabitatSearch search)
         {
             var window = group.Plan.Window;
-            var until = AnimalScheduleSystem.SecondsUntil;
+            var clock = GameClock.Current;
             bool unchanged = window.Next == window.Current && window.NextHabitat == window.PreferredHabitat;
-            if (!group.Plan.Enabled || until == null || window.Next == HabitatUse.None || unchanged)
+            if (!group.Plan.Enabled || clock == null || window.Next == HabitatUse.None || unchanged)
             {
                 return false;
             }
@@ -150,7 +151,7 @@ namespace SaintAveline.Birds
             next.ShelterPreference = window.NextShelterPreference;
             next.PreferredHabitat = window.NextHabitat;
             float distance = _registry.Distance(next, claim);
-            float remaining = until(window.MinutesLeft);
+            float remaining = clock.SecondsUntil(window.MinutesLeft);
             if (!math.isfinite(distance) || !math.isfinite(remaining))
             {
                 return false;

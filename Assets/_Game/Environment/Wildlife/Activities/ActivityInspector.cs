@@ -1,5 +1,6 @@
 // AI: ActivityInspector shows awareness, transition timing, decision counts, habitat preferences, needs, decisions, grazing steps, damage, live group counts, destinations and individual progress in the Unity Editor.
 #if UNITY_EDITOR
+using SaintAveline.Shared;
 using System.Collections.Generic;
 using Unity.Entities;
 using UnityEditor;
@@ -78,7 +79,7 @@ namespace SaintAveline.Wildlife
             {
                 return;
             }
-            var clock = AnimalScheduleSystem.Clock;
+            var clock = GameClock.Current;
             var asset = plan.Asset.Value;
             if (!asset || clock == null)
             {
@@ -103,7 +104,7 @@ namespace SaintAveline.Wildlife
             string day = next <= now ? " tomorrow" : "";
             string target = window.NextHabitat == HabitatKind.Any ? "" : $" ({window.NextHabitat})";
             EditorGUILayout.LabelField("Next transition", $"{window.Next}{target} at {TimeLabel(next)}{day}", EditorStyles.wordWrappedLabel);
-            float seconds = AnimalScheduleSystem.SecondsUntil?.Invoke(window.MinutesLeft) ?? float.NaN;
+            float seconds = clock.SecondsUntil(window.MinutesLeft);
             string eta = float.IsPositiveInfinity(seconds) ? "clock paused" :
                 float.IsNaN(seconds) ? "clock rate unavailable" : $"{seconds:F0} simulation seconds";
             EditorGUILayout.LabelField("Time remaining", $"{window.MinutesLeft} game min, {eta}", EditorStyles.wordWrappedLabel);

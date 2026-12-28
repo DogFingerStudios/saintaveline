@@ -1,11 +1,76 @@
-// AI: GameClock restores dates silently, calculates travel time and exposes the island calendar and daylight times to wildlife and gameplay systems.
+// AI: GameClock tracks a calendar and playback rate. Only an explicitly registered clock supplies shared game time.
 using System;
 
-namespace SaintAveline
+[assembly: System.Runtime.CompilerServices.InternalsVisibleTo("GameCore")]
+[assembly: System.Runtime.CompilerServices.InternalsVisibleTo("EditorTests")]
+
+namespace SaintAveline.Shared
 {
     // AI: The clock stores a single date counter and a fractional minute within the day.
-    public sealed class GameClock : Wildlife.IAnimalClock
+    public sealed class GameClock
     {
+        private static GameClock _current;
+        private double _daySeconds;
+        private double _nightSeconds;
+        private double _scale;
+
+        public static GameClock Current
+        {
+            get => _current;
+            internal set
+            {
+                if (_current != value)
+                {
+                    _current = value;
+                    CurrentRevision++;
+                }
+            }
+        }
+
+        // AI: Invalidate cached plans on a time jump or rate change, including a seek within the same minute.
+        public static uint CurrentRevision { get; private set; }
+
+        private void Invalidate()
+        {
+            if (Current == this)
+            {
+                CurrentRevision++;
+            }
+        }
+
+        public void SetRate(double daySeconds, double nightSeconds, double scale)
+        {
+            if (!(daySeconds > 0 && nightSeconds > 0 && scale >= 0))
+            {
+                throw new ArgumentOutOfRangeException(nameof(scale));
+            }
+            if (_daySeconds != daySeconds || _nightSeconds != nightSeconds || _scale != scale)
+            {
+                _daySeconds = daySeconds;
+                _nightSeconds = nightSeconds;
+                _scale = scale;
+                Invalidate();
+            }
+        }
+
+        public float SecondsUntil(int minutes)
+        {
+            if (_scale == 0)
+            {
+                return float.PositiveInfinity;
+            }
+            double end = Math.Floor(MinuteOfDay) + minutes;
+            return (float)(Duration(MinuteOfDay, end, _daySeconds, _nightSeconds) / _scale);
+        }
+
+        public void Tick(double seconds)
+        {
+            if (_scale > 0)
+            {
+                Tick(seconds * _scale, _daySeconds, _nightSeconds);
+            }
+        }
+
         public int MinutesPerDay { get; private set; }
         public int Sunrise { get; private set; }
         public int Sunset { get; private set; }
@@ -62,6 +127,7 @@ namespace SaintAveline
             }
             TotalDaysElapsed = elapsedDays;
             MinuteOfDay = minute;
+            Invalidate();
         }
 
         // AI: Split a schedule window at sunrise, sunset and midnight without advancing the clock.
@@ -114,6 +180,7 @@ namespace SaintAveline
                 NextMinute();
             }
             MinuteOfDay = Math.Floor(MinuteOfDay) + fraction;
+            Invalidate();
         }
 
         private void NextMinute()

@@ -1,17 +1,10 @@
 // AI: AnimalSchedule resolves daily goals, preferred sites and call rates against the island clock without changing habitats or routes.
+using SaintAveline.Shared;
 using System;
 using UnityEngine;
 
 namespace SaintAveline.Wildlife
 {
-    public interface IAnimalClock
-    {
-        double MinuteOfDay { get; }
-        int MinutesPerDay { get; }
-        int Sunrise { get; }
-        int Sunset { get; }
-    }
-
     public enum ScheduleTime
     {
         Fixed, Sunrise, Sunset, Daylight
@@ -45,7 +38,7 @@ namespace SaintAveline.Wildlife
         public float ShelterPreference;
         [Min(0)] public float MinimumStaySeconds;
 
-        internal int Start(IAnimalClock clock)
+        internal int Start(GameClock clock)
         {
             int anchor = Reference switch
             {
@@ -90,7 +83,7 @@ namespace SaintAveline.Wildlife
             return _individualVariation == 0 ? 0 : Variation(seed ^ ((uint)slot + 1) * 2654435761u, _individualVariation);
         }
 
-        internal ScheduleWindow Resolve(IAnimalClock clock, HabitatUse allowed, uint seed, int memberOffset)
+        internal ScheduleWindow Resolve(GameClock clock, HabitatUse allowed, uint seed, int memberOffset)
         {
             int day = clock.MinutesPerDay;
             int now = (int)clock.MinuteOfDay;
