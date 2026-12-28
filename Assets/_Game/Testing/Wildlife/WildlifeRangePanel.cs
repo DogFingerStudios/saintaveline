@@ -1,4 +1,4 @@
-// AI: Control each test population’s senses and activities and display its hitboxes and detection ranges.
+// AI: Control each test population’s senses and activities and display individual awareness, hitboxes and detection ranges.
 using System.Collections.Generic;
 using SaintAveline.Birds;
 using SaintAveline.Wildlife;
@@ -144,6 +144,7 @@ namespace SaintAveline.Testing
         private float _nextSample;
         private string _stats;
         private string _distances;
+        private string _awareness;
         private Entity _subject;
 
         private void InitializeControls()
@@ -311,6 +312,7 @@ namespace SaintAveline.Testing
                     Overlay(center, radius, Color.yellow, Quaternion.FromToRotation(Vector3.up, camera.transform.position - center), 0.014f);
                 }
             }
+            _awareness = string.Empty;
             _distances = "Waiting for a member";
             if (_ranges && _world.IsCreated && _world.EntityManager.HasComponent<AnimalThreat>(_subject))
             {
@@ -320,6 +322,7 @@ namespace SaintAveline.Testing
                 var observer = manager.GetComponentData<AnimalThreat>(_subject);
                 var owner = manager.GetComponentData<Animal>(_subject).Population;
                 var ranges = _threats.PlayerRanges(owner, observer);
+                _awareness = observer.Active ? observer.Status : $"{observer.Status}    Awareness {observer.Awareness:0%}";
                 float angle = observer.Settings.FieldOfView;
                 Vector3 forward = pose.Forward();
                 var heading = Quaternion.Euler(0, Mathf.Atan2(forward.x, forward.z) * Mathf.Rad2Deg, 0);
@@ -340,16 +343,17 @@ namespace SaintAveline.Testing
                 return;
             }
             var matrix = GUI.matrix;
-            float scale = Mathf.Min(1, Mathf.Min(Screen.width / 340f, Screen.height / 470f));
+            float scale = Mathf.Min(1, Mathf.Min(Screen.width / 340f, Screen.height / 492f));
             GUI.matrix = Matrix4x4.Scale(new Vector3(scale, scale, 1));
             GUI.color = new Color(0.045f, 0.08f, 0.1f, 0.94f);
-            GUI.DrawTexture(new Rect(12, 12, 316, _open ? 444 : _ranges ? 78 : 56), Texture2D.whiteTexture);
+            GUI.DrawTexture(new Rect(12, 12, 316, _open ? 466 : _ranges ? 100 : 56), Texture2D.whiteTexture);
             GUI.color = Color.white;
             GUI.Label(new Rect(24, 18, 292, 22), $"Home   Wildlife range     •     Fear {(_threats.ReactionsEnabled ? "on" : "off")}");
             GUI.Label(new Rect(24, 40, 292, 22), _stats);
             if (_ranges)
             {
                 GUI.Label(new Rect(24, 62, 292, 22), _distances);
+                GUI.Label(new Rect(24, _open ? 449 : 84, 292, 22), _awareness);
             }
             if (_open && _groups.Count > 0)
             {

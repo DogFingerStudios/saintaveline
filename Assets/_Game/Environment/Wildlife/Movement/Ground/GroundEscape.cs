@@ -1,4 +1,4 @@
-// AI: Interrupt ground visits, stand up and run along a checked NavMesh segment before resuming the current plan.
+// AI: Pause head-down visits for alerts or interrupt ground visits for escape, stand up and run along a checked NavMesh segment before resuming the current plan.
 using Unity.Mathematics;
 using Unity.Transforms;
 
@@ -6,6 +6,7 @@ namespace SaintAveline.Wildlife
 {
     internal sealed partial class GroundTraveler
     {
+        private bool _watching;
         private readonly float _runSpeed;
         private uint _reaction;
         private float _retry;
@@ -14,6 +15,15 @@ namespace SaintAveline.Wildlife
         internal bool React(HabitatRegistrySystem registry, in AnimalThreat threat,
             ref HabitatReservation claim, ref LocalTransform pose, float dt)
         {
+            _watching = threat.Alert && Activity.CanWatch && _route.Ready && !NeedsToStand;
+            if (_watching)
+            {
+                StopTravel();
+                _route.Face(threat.Focus, dt);
+                pose.Position = _route.Position;
+                pose.Rotation = _route.Rotation;
+                return true;
+            }
             if (!threat.Active)
             {
                 if (_reaction != 0)

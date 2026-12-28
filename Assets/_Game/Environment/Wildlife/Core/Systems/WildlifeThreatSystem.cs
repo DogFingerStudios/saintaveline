@@ -1,4 +1,4 @@
-// AI: Filter hearing, sight and alarms by population, then update reactions and relay local group warnings.
+// AI: Accumulate player cues per animal and bypass suspicion for urgent sounds, then update reactions and relay local group warnings.
 using System.Collections.Generic;
 using SaintAveline.Shared;
 using Unity.Entities;
@@ -89,7 +89,6 @@ namespace SaintAveline.Wildlife
         }
 
         private readonly WildlifeSight _sight = new WildlifeSight();
-        private readonly List<Entity> _seen = new List<Entity>();
         private readonly Dictionary<Entity, Alarm> _alarms = new Dictionary<Entity, Alarm>();
         private readonly Dictionary<Entity, double> _cooldowns = new Dictionary<Entity, double>();
         private readonly List<Entity> _expired = new List<Entity>();
@@ -153,7 +152,27 @@ namespace SaintAveline.Wildlife
             float3 origin = present ? (float3)player.position : default;
             float cover = present ? _sight.Begin(origin, WildlifeSignals.Controller) : 1;
             var filters = SystemAPI.GetComponentLookup<WildlifeSenseFilter>(true);
-            foreach (var (animal, pose, reaction, entity) in SystemAPI.Query<RefRO<Animal>, RefRO<LocalTransform>, RefRW<AnimalThreat>>().WithEntityAccess())
+            if (present)
+            {
+                foreach (var (animal, pose, reaction, entity) in SystemAPI.Query<RefRO<Animal>, RefRO<LocalTransform>, RefRW<AnimalThreat>>().WithEntityAccess())
+                {
+                    if (!_sight.Due(entity))
+                    {
+                        continue;
+                    }
+                    ref var observer = ref reaction.ValueRW;
+                    observer.Exposure = 0;
+                    if (!observer.Escaping)
+                    {
+                        filters.TryGetComponent(animal.ValueRO.Population, out var senses);
+                        float3 offset = origin - pose.ValueRO.Position;
+                        _sight.Consider(entity, observer, pose.ValueRO.Position, pose.ValueRO.Rotation, offset,
+                            math.lengthsq(offset), senses.Ranges(observer, signature).x * cover);
+                    }
+                }
+                _sight.Resolve(World.UpdateAllocator.ToAllocator, SystemAPI.GetComponentLookup<AnimalThreat>());
+            }
+            foreach (var (animal, pose, reaction) in SystemAPI.Query<RefRO<Animal>, RefRO<LocalTransform>, RefRW<AnimalThreat>>())
             {
                 ref var state = ref reaction.ValueRW;
                 state.Advance(dt);
@@ -174,32 +193,18 @@ namespace SaintAveline.Wildlife
                 }
                 if (approach)
                 {
-                    if (!present || state.Escaping)
+                    if (!present || filter.MuteSight)
                     {
-                        continue;
+                        state.Exposure = 0;
                     }
-                    float3 offset = origin - position;
-                    float distance = math.lengthsq(offset);
                     var ranges = filter.Ranges(state, signature);
-                    if (ranges.y <= 0 || distance > ranges.y * ranges.y)
+                    float radius = math.max(ranges.y, ranges.x * cover * state.Exposure);
+                    if (state.Escaping || !state.Observe(origin, math.distancesq(origin, position), radius, dt))
                     {
-                        _sight.Consider(entity, state, position, pose.ValueRO.Rotation, offset, distance,
-                            ranges.x * cover);
                         continue;
                     }
                 }
                 React(animal.ValueRO, ref state, position, source, approach);
-            }
-            if (present)
-            {
-                _sight.Resolve(World.UpdateAllocator.ToAllocator, _seen);
-                foreach (var id in _seen)
-                {
-                    var state = EntityManager.GetComponentData<AnimalThreat>(id);
-                    React(EntityManager.GetComponentData<Animal>(id), ref state,
-                        EntityManager.GetComponentData<LocalTransform>(id).Position, origin, true);
-                    EntityManager.SetComponentData(id, state);
-                }
             }
             WildlifeSignals.Sounds.Clear();
             if (_alarms.Count == 0)

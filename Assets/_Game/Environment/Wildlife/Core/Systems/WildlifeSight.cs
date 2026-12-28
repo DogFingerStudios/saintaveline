@@ -1,4 +1,4 @@
-// AI: Batch sight checks to two points on the player's current capsule for nearby, facing observers.
+// AI: Refresh staggered ECS exposure samples with batched rays to two points on the player's current capsule for nearby, facing observers.
 using System.Collections.Generic;
 using Unity.Collections;
 using Unity.Entities;
@@ -10,7 +10,7 @@ namespace SaintAveline.Wildlife
     internal sealed class WildlifeSight
     {
         private const int _solids = DeathSurface.Solids & ~(1 << 6);
-        private readonly List<(Entity Id, bool Partial)> _observers = new List<(Entity, bool)>();
+        private readonly List<Entity> _observers = new List<Entity>();
         private readonly List<RaycastCommand> _rays = new List<RaycastCommand>();
         private float3 _torso;
         private float3 _head;
@@ -33,16 +33,18 @@ namespace SaintAveline.Wildlife
             return WildlifeConcealment.VisibilityAt(body.center);
         }
 
+        public bool Due(Entity entity) => entity.Index % 3 == _phase;
+
         public void Consider(Entity entity, in AnimalThreat threat, float3 position, quaternion rotation,
             float3 offset, float distanceSquared, float radius)
         {
-            if (entity.Index % 3 != _phase || radius <= 0 || distanceSquared > radius * radius ||
+            if (radius <= 0 || distanceSquared > radius * radius ||
                 !threat.Faces(math.forward(rotation), offset))
             {
                 return;
             }
             float3 eye = position + math.up() * threat.Settings.EyeHeight;
-            _observers.Add((entity, distanceSquared <= radius * radius * 0.25f));
+            _observers.Add(entity);
             Aim(eye, _torso);
             Aim(eye, _head);
         }
@@ -54,9 +56,8 @@ namespace SaintAveline.Wildlife
             _rays.Add(new RaycastCommand(eye, math.normalizesafe(delta, math.up()), query, math.length(delta)));
         }
 
-        public void Resolve(Allocator allocator, List<Entity> seen)
+        public void Resolve(Allocator allocator, ComponentLookup<AnimalThreat> threats)
         {
-            seen.Clear();
             if (_rays.Count == 0)
             {
                 return;
@@ -72,11 +73,7 @@ namespace SaintAveline.Wildlife
             {
                 int clear = (hits[2 * i].colliderEntityId == default ? 1 : 0) +
                     (hits[2 * i + 1].colliderEntityId == default ? 1 : 0);
-                var observer = _observers[i];
-                if (clear == 2 || (clear == 1 && observer.Partial))
-                {
-                    seen.Add(observer.Id);
-                }
+                threats.GetRefRW(_observers[i]).ValueRW.Exposure = clear * 0.5f;
             }
         }
     }

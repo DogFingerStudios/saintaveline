@@ -1,4 +1,4 @@
-// AI: Shared movement states handle ground travel and short grazing steps. The traveler owns the route and reservation.
+// AI: Shared movement states handle ground travel, alert pauses and short grazing steps. The traveler owns the route and reservation.
 
 namespace SaintAveline.Wildlife
 {
@@ -9,7 +9,7 @@ namespace SaintAveline.Wildlife
         private GroundMovementState _movement = _stationary;
 
         internal bool Traveling => _movement.Traveling;
-        internal float FeedWeight => Traveling ? 0 : Activity.FeedWeight;
+        internal float FeedWeight => _watching || Traveling ? 0 : Activity.FeedWeight;
 
         internal void Graze(in WildlifeHabitat area, in GroupSteering steering, float dt)
         {

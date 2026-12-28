@@ -1,4 +1,4 @@
-// AI: NavMeshRoute validates travel and grazing paths and tracks movement when Unity cannot report the remaining distance.
+// AI: NavMeshRoute turns stationary animals toward cues, validates travel and grazing paths and tracks movement when Unity cannot report the remaining distance.
 using Unity.Entities;
 using Unity.Mathematics;
 using UnityEngine;
@@ -229,6 +229,17 @@ namespace SaintAveline.Wildlife
             if (!_agent.Raycast(_agent.nextPosition + step, out _))
             {
                 _agent.Move(step);
+            }
+        }
+
+        public void Face(float3 target, float dt)
+        {
+            var body = _agent.transform;
+            Vector3 direction = (Vector3)target - body.position;
+            direction.y = 0;
+            if (direction.sqrMagnitude > 0.0001f)
+            {
+                body.rotation = Quaternion.RotateTowards(body.rotation, Quaternion.LookRotation(direction), 180 * dt);
             }
         }
 

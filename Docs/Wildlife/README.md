@@ -1,4 +1,4 @@
-<!-- AI: Run the wildlife test range, isolate senses per group and configure traversal detection, sight and cover, shared animal health, impact reactions and cleanup, wildlife hits, threats and alarms, restore species routines, flock dispersal, wildlife needs, schedules, territories, activities, movement and animation. -->
+<!-- AI: Run the wildlife test range, track awareness, isolate senses per group and configure traversal detection, sight and cover, shared animal health, impact reactions and cleanup, wildlife hits, threats and alarms, restore species routines, flock dispersal, wildlife needs, schedules, territories, activities, movement and animation. -->
 # Saint Aveline wildlife
 
 ## Wildlife test range
@@ -46,7 +46,7 @@ Press **Home** in the Game view to release the cursor and open the panel. The si
 | Sight | Uncheck to disable direct sight for the selected group. The cyan sector disappears. |
 | Group Alarms | Uncheck to stop witnesses in the selected group from warning other members or emitting alarm calls. Direct witnesses can still flee. |
 | Hitboxes | Yellow outlines follow active body triggers on birds and goats. Equip the pistol and move into range. An outline does not guarantee a clear shot. |
-| Detection | The cyan sector shows the lowest surviving member’s viewing angle and maximum sight range after soft cover. The pink ring shows movement hearing. Both work with Fear off. Walls do not clip the overlay. Zero ranges are hidden. |
+| Detection | The cyan sector shows the lowest surviving member’s viewing angle and maximum sight range after soft cover. The pink ring shows movement hearing. The status line shows this member’s awareness or escape state. Both overlays work with Fear off. Walls do not clip the overlay. Zero ranges are hidden. |
 | Reset all wildlife | Restore eight feeding sparrows, four resting crows and four feeding goats with their original gait. Clear damage and release old reservations. Keep the player, ammo, Fear, per-group toggles and overlays unchanged. |
 
 **Phase 8.1.0.5 — Test one sense at a time.** Press **Home**, select **Sparrow**, **Crow** or **Goat** and enable **Fear** and **Detection**. Fear controls all groups. The three controls below it apply only to the selected group.
@@ -238,7 +238,7 @@ In **Window → General → Test Runner → EditMode**, run **WildlifeRoutineTes
 
 ## Phases 8, 8.0.1 and 8.0.2 — Threats and alarms
 
-**Try it at Pier 2.** Enable a flock in the Birds SubScene before entering Play Mode. Set the flock or Downtown Goats to **Feed**. Approach slowly, or fire the pistol away from the group. Select **Inspect member** to see **Startled**, **Fleeing** or **Regrouping**. Leave the area to let the animals settle. A gunshot can interrupt sleep even when it misses. Hits affect individual animals. See [bird death and cleanup](#phase-82--bird-death-and-cleanup).
+**Try it at Pier 2.** Enable a flock in the Birds SubScene before entering Play Mode. Set the flock or Downtown Goats to **Feed**. Approach slowly, or fire the pistol away from the group. Select **Inspect member** to see **Suspicious**, **Alert**, **Startled**, **Fleeing** or **Regrouping**. Leave the area to let the animals settle. A gunshot can interrupt sleep even when it misses. Hits affect individual animals. See [bird death and cleanup](#phase-82--bird-death-and-cleanup).
 
 ### Tune a species
 
@@ -251,6 +251,8 @@ Select the species asset in **Wildlife → Birds → Species** or **Wildlife →
 | Field Of View | 300° | 280° | 320° | Total horizontal viewing angle about the animal’s forward axis. Use 360° for all directions. |
 | Eye Height | 0.10 m | 0.22 m | 0.85 m | Vertical offset from the simulated position to the start of each sight ray. |
 | Hearing Multiplier | 1 | 1.25 | 1 | Scales movement noise, gunshot and explosion ranges. Zero disables direct hearing. |
+| Confirm Seconds | 1.2 | 1.6 | 2 | Time from calm to confirmed danger at the edge of detection range. |
+| Forget Seconds | 2 | 3 | 4 | Time to lose 100 percentage points of unconfirmed awareness. |
 | Startle Seconds | 0 | 0 | 0.35 | Initial pause before a ground animal runs. Birds begin takeoff immediately. |
 | Escape Distance | 19 | 30 | 17 | Preferred distance to an escape target. |
 | Spread Degrees | 75 | 18 | 12 | Maximum deviation to either side of the direction away from danger. |
@@ -282,7 +284,7 @@ When the player approaches, a nearby idle or patrolling enemy can investigate th
 
 Ground and airborne states use horizontal speed. Climbing uses actual travel along the ladder relative to normal climbing speed. The player emits no continuous noise while airborne by default. Surface and footstep effects are planned for Phase 8.0.6.
 
-**Tune the observer.** On the species asset, open **Threats**. Sight range equals Player Radius × Sight Multiplier × Visibility. Movement hearing range equals Player Radius × Hearing Multiplier × Noise. Either sense can trigger escape. Distances are measured in 3D from the player transform to the animal. The table gives maximum direct detection distances in the open, facing the player.
+**Tune the observer.** On the species asset, open **Threats**. Sight range equals Player Radius × Sight Multiplier × Visibility. Movement hearing range equals Player Radius × Hearing Multiplier × Noise. Either sense can build awareness and trigger escape. Distances are measured in 3D from the player transform to the animal. The table gives maximum direct detection distances in the open, facing the player.
 
 | Player motion | Sparrow | Crow | Goat |
 | --- | ---: | ---: | ---: |
@@ -312,6 +314,23 @@ Use solid colliders for walls, terrain and trunks. Sight ignores triggers and th
 **Add soft cover** by placing an empty GameObject in a shrub or tall grass. Add **Wildlife Concealment**. Position, rotate and scale the green wire box around the hiding area. No collider is required. When the player's capsule center is inside, **Visibility Multiplier** scales sight range. The default is 0.5. Zero hides the player from sight. Overlapping boxes use the lowest multiplier. A box between the player and animal has no effect unless it contains the player. Existing decorative vegetation has no automatic concealment.
 
 **Test vision** in WildlifeTesting using the [range controls](#range-controls). Select one group, leave **Sight** on and turn **Hearing** and **Group Alarms** off. Compare front and rear approaches, then repeat with a solid cube between you and the animal. Switch to hearing only and sprint behind the wall.
+
+## Phase 8.0.5 — Suspicion and alertness
+
+Press **Home** in WildlifeTesting. Select **Goat**, set **Feed**, turn on **Fear** and **Detection**, and turn off **Group Alarms**. For a controlled trial, use one goat. Walk near the edge of its detection range and watch the percentage. Back away before it reaches 100%. Repeat and stay in range to trigger escape.
+
+| Awareness | Response |
+| --- | --- |
+| 0% | Calm. Continue the current activity. |
+| Above 0% and below 40% | Suspicious. Continue the activity while tracking the last cue. |
+| 40% to below 100% | Alert. Feeding or drinking goats stop, raise their heads and turn toward the last cue. They retain their habitat slot. Birds continue their current activity. |
+| 100% | Confirm danger, clear the meter and start the existing escape and group alarm sequence. |
+
+Each animal uses the larger of its current movement hearing range and unobstructed sight range. The latest sight sample applies between staggered checks. Both senses together count as one cue. Confirmation time decreases linearly from **Confirm Seconds** at the outer edge to zero at one quarter of the effective range. At closer distances, detection confirms immediately.
+
+When cues stop, awareness fades at a constant rate. A goat at 50% takes two seconds to calm with **Forget Seconds** set to four. It resumes feeding below 40%. A new cue can build on the remaining awareness. Turn **Fear** off to clear awareness immediately.
+
+Audible gunshots, explosions and relayed group warnings bypass suspicion. **Startle Seconds** still applies after confirmation. **Recovery Seconds** controls regrouping after escape. Tune these values under [Threats](#tune-a-species).
 
 ## Phase 8.1 — Individual bird hits
 

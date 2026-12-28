@@ -1,4 +1,4 @@
-// AI: GroundMovementSystem updates individual travelers. GroundTraveler coordinates individual needs, scheduled visits, grazing and movement states with ECS claims.
+// AI: GroundMovementSystem updates individual travelers. GroundTraveler coordinates individual needs, scheduled visits, alert pauses, grazing and movement states with ECS claims.
 using Unity.Entities;
 using Unity.Mathematics;
 using Unity.Transforms;
@@ -16,6 +16,7 @@ namespace SaintAveline.Wildlife
         bool Advancing(float deltaTime);
         void Steer(in GroupSteering steering, float deltaTime);
         void ReportWait(HabitatRegistrySystem registry, HabitatUse uses, in HabitatReservation claim, string reason, bool escape = false);
+        void Face(float3 target, float dt);
         void Stop();
     }
 
@@ -31,7 +32,7 @@ namespace SaintAveline.Wildlife
 
         internal void EvaluateNeeds(ref AnimalNeeds needs, in AnimalGroup group, in GroupMember member, float dt)
         {
-            var activity = Traveling || (HasPosture && !_posture.Settled) ? HabitatUse.None : CurrentActivity;
+            var activity = _watching || Traveling || (HasPosture && !_posture.Settled) ? HabitatUse.None : CurrentActivity;
             needs.Advance(group.Needs, activity, math.length(member.Sample.Velocity.xz) / 5, dt);
             needs.Decide(group, ActivityOverride.HasValue);
             _need = needs.Request;

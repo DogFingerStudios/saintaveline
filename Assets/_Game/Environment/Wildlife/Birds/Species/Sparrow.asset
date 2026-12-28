@@ -1,6 +1,6 @@
 %YAML 1.1
 %TAG !u! tag:unity3d.com,2011:
-# AI: Define sparrow movement, routine, individual needs, vision and calls.
+# AI: Configure species movement, routines, awareness and threat responses.
 --- !u!114 &11400000
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -54,6 +54,8 @@ MonoBehaviour:
     FieldOfView: 300
     EyeHeight: 0.1
     HearingMultiplier: 1
+    ConfirmSeconds: 1.2
+    ForgetSeconds: 2
     StartleSeconds: 0
     EscapeDistance: 19
     SpreadDegrees: 75

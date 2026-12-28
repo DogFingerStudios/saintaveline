@@ -1,4 +1,4 @@
-// AI: ActivityInspector shows transition timing, decision counts, habitat preferences, needs, decisions, grazing steps, damage, live group counts, destinations and individual progress in the Unity Editor.
+// AI: ActivityInspector shows awareness, transition timing, decision counts, habitat preferences, needs, decisions, grazing steps, damage, live group counts, destinations and individual progress in the Unity Editor.
 #if UNITY_EDITOR
 using System.Collections.Generic;
 using Unity.Entities;
@@ -50,7 +50,7 @@ namespace SaintAveline.Wildlife
         protected static string Progress(EntityManager manager, Entity id, string normal)
         {
             var threat = manager.GetComponentData<AnimalThreat>(id);
-            return threat.Active ? threat.Status : normal;
+            return threat.Active || threat.Awareness > 0 ? threat.Status : normal;
         }
 
         protected void Report(int slot, string activity, string destination, string individual, in AnimalNeeds needs, in AnimalDamage damage)

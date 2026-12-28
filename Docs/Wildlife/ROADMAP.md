@@ -1,4 +1,4 @@
-<!-- AI: Track the wildlife test range and per-group sensory controls, shared detectability, species perception, sight and concealment, wildlife mortality, directional reactions, individual hits, wildlife threats, alarms, routine continuity, species routines, flock dispersal, individual needs, schedules and pending gameplay checks. -->
+<!-- AI: Track the wildlife test range and per-group sensory controls, shared detectability, species perception, suspicion and alertness, sight and concealment, wildlife mortality, directional reactions, individual hits, wildlife threats, alarms, routine continuity, species routines, flock dispersal, individual needs, schedules and pending gameplay checks. -->
 # Wildlife simulation roadmap
 
 ## Phase overview
@@ -46,8 +46,8 @@
 | ☑ | 8.0.2 | Relay local group alarms, play spatial calls and alert nearby enemy patrols |
 | ☑ | 8.0.3 | Shared detectability, traversal signatures and species vision and hearing |
 | ☑ | 8.0.4 | Species viewing angles, batched sight checks and concealment |
-| ☐ | 8.0.5 | **Next** — Add suspicion, alert behavior and gradual recovery |
-| ☐ | 8.0.6 | Adjust movement noise by surface and footstep timing |
+| ☑ | 8.0.5 | Individual awareness, alert pauses and gradual recovery |
+| ☐ | 8.0.6 | **Next** — Adjust movement noise by surface and footstep timing |
 | ☑ | 8.1 | Detect player pistol hits on individual birds in flight, on a perch or on the ground |
 | ☑ | 8.1.0.1 | Standalone daylight test range with the game player, camera controls, crosshair and equipped pistol |
 | ☑ | 8.1.0.2 | Dedicated ECS SubScene with nearby sparrows, crows, four labeled habitats and visible boundaries |
@@ -361,7 +361,12 @@ Phase 5 silences sleeping birds. Phase 7.4 schedules sleep, reduces calls during
 - [x] Add Edit Mode cases for facing, walls, partial cover, foliage volumes and independent sound. Run standalone bearing and traversal threshold checks.
 - [ ] Run WildlifeRoutineTests in Unity and check the overlay, wall occlusion, crouching, soft cover and hearing in Play Mode.
 
-**8.0.5 — Suspicion and alertness.** Store awareness per animal in ECS. Weak cues build suspicion. An alert goat can pause grazing and look toward the source. Let awareness decay when cues stop. Confirmed danger triggers the existing threat response. Gunshots bypass the suspicion delay.
+**8.0.5 — [Suspicion and alertness](README.md#phase-805--suspicion-and-alertness).**
+
+- [x] Accumulate and decay awareness per animal. Reuse staggered sight samples, hearing ranges and population filters. Tune confirmation and forgetting times per species.
+- [x] Pause grazing and drinking while alert, face the cue and keep the reservation. Route confirmed danger, urgent sounds and group warnings through the existing escape response.
+- [x] Show awareness in the range and expose states in the Inspector. Compile player, editor and tests. Check timing at 15, 30, 60 and 120 updates per second and simulate a goat pausing and resuming its visit.
+- [ ] Run WildlifeRoutineTests in Unity. Verify the Home overlay, head lift and turn, reservation retention, alarm timing and recovery in Play Mode.
 
 **8.0.6 — Movement noise.** Reuse footstep contacts and surface information to modify the traversal state's noise. Keep sound detection independent of audio playback volume. Verify that quiet steps on dirt and running on wood produce different detection distances.
 

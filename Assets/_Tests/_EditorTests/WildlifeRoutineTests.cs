@@ -1,4 +1,4 @@
-// AI: WildlifeRoutineTests exercises population sense filters, vision, concealment, hearing, saved routines, silent clock changes and checkpoint recovery in an isolated ECS world.
+// AI: WildlifeRoutineTests exercises individual awareness, population sense filters, vision, concealment, hearing, saved routines, silent clock changes and checkpoint recovery in an isolated ECS world.
 using System.IO;
 using NUnit.Framework;
 using SaintAveline;
@@ -82,6 +82,45 @@ public sealed class WildlifeRoutineTests
     }
 
     [Test]
+    public void WeakCuesBuildAlertnessAndFadeWithoutStartingEscape()
+    {
+        var observer = new AnimalThreat
+        {
+            Settings = ThreatSettings.Default
+        };
+        var source = new float3(0, 0, 7);
+        Assert.IsFalse(observer.Observe(source, 49, 7, 0.3f));
+        Assert.AreEqual("Suspicious", observer.Status);
+        Assert.IsFalse(observer.Observe(source, 49, 7, 0.45f));
+        Assert.IsTrue(observer.Alert);
+        Assert.AreEqual(source, observer.Focus);
+        Assert.IsFalse(observer.Active);
+        Assert.IsFalse(observer.Observe(default, 49, 0, 0.6f));
+        Assert.AreEqual(0.3f, observer.Awareness, 0.001f);
+        Assert.IsFalse(observer.Alert);
+        Assert.IsFalse(observer.Observe(default, 64, 7, 1));
+        Assert.AreEqual("Calm", observer.Status);
+        Assert.AreEqual(0u, observer.Sequence);
+    }
+
+    [Test]
+    public void SustainedAndCloseApproachesConfirmDangerAndResetOnEscape()
+    {
+        var observer = new AnimalThreat
+        {
+            Settings = ThreatSettings.Default
+        };
+        Assert.IsTrue(observer.Observe(math.forward(), 49, 7, observer.Settings.ConfirmSeconds));
+        observer.Interrupt(default, math.forward(), 0);
+        Assert.IsTrue(observer.Escaping);
+        Assert.AreEqual(0, observer.Awareness);
+        observer.Calm();
+        Assert.IsTrue(observer.Observe(math.forward(), 1, 7, 0.01f));
+        observer.Calm();
+        Assert.AreEqual("Calm", observer.Status);
+    }
+
+    [Test]
     public void HorizontalSightIgnoresHeightAndExcludesTheBlindSpot()
     {
         var observer = new AnimalThreat { Settings = ThreatSettings.Default };
@@ -124,7 +163,7 @@ public sealed class WildlifeRoutineTests
             var threats = _world.CreateSystemManaged<WildlifeThreatSystem>();
             var id = AddAnimal(_manager.CreateEntity(typeof(AnimalGroup)), 0);
             _manager.SetComponentData(id, LocalTransform.FromPosition(origin));
-            for (int frame = 0; frame < 3; frame++)
+            for (int frame = 0; frame < 20; frame++)
             {
                 _world.SetTime(new Unity.Core.TimeData(1 + frame * 0.1, 0.1f));
                 threats.Update();
