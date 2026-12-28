@@ -1,5 +1,6 @@
-// AI: Verify impact direction, terrain support, shared mortality, herd and flock cleanup, goat hit regions, wildlife range, physical cover, first hits and versioned entity bindings in an isolated test world.
+// AI: Verify shared firearm hits, independent muzzle ranges, impact direction, terrain support, shared mortality, herd and flock cleanup, goat hit regions, wildlife range, physical cover, first hits and versioned entity bindings in an isolated test world.
 using SaintAveline.Shared;
+using SaintAveline.Combat;
 using SaintAveline.Birds;
 using Unity.Mathematics;
 using Unity.Transforms;
@@ -34,7 +35,7 @@ public sealed class WildlifeHitTests
     [TearDown]
     public void TearDown()
     {
-        WeaponTrace.Unequip(_root.transform);
+        HitboxRange.Unregister(_root.transform);
         Object.DestroyImmediate(_root);
         _world.Dispose();
     }
@@ -229,17 +230,84 @@ public sealed class WildlifeHitTests
     [Test]
     public void RangeTracksTheEquippedMuzzle()
     {
-        WeaponTrace.Equip(_root.transform, 3);
-        Assert.IsTrue(WeaponTrace.InRange(_body.transform.position));
-        Assert.IsFalse(WeaponTrace.InRange(_body.transform.position + Vector3.forward));
-        WeaponTrace.Unequip(_root.transform);
-        Assert.IsFalse(WeaponTrace.InRange(_origin));
+        HitboxRange.Register(_root.transform, 3);
+        Assert.IsTrue(HitboxRange.Contains(_body.transform.position));
+        Assert.IsFalse(HitboxRange.Contains(_body.transform.position + Vector3.forward));
+        HitboxRange.Unregister(_root.transform);
+        Assert.IsFalse(HitboxRange.Contains(_origin));
+    }
+
+    [Test]
+    public void UnequippingOneWeaponKeepsTheOtherMuzzleActive()
+    {
+        var other = new GameObject("Other weapon");
+        other.transform.SetParent(_root.transform, false);
+        other.transform.localPosition = Vector3.forward * 5;
+        try
+        {
+            HitboxRange.Register(_root.transform, 3);
+            HitboxRange.Register(other.transform, 2);
+            HitboxRange.Unregister(_root.transform);
+            Assert.IsTrue(HitboxRange.Contains(_body.transform.position));
+            Assert.IsFalse(HitboxRange.Contains(_origin));
+            other.SetActive(false);
+            Assert.IsFalse(HitboxRange.Contains(_body.transform.position));
+        }
+        finally
+        {
+            HitboxRange.Unregister(other.transform);
+        }
+    }
+
+    [Test]
+    public void NpcShotIgnoresShooterButStopsAtCoverOrFirstAnimal()
+    {
+        var shooter = new GameObject("NPC");
+        shooter.transform.SetParent(_root.transform, false);
+        var npc = shooter.AddComponent<BaseNPC>();
+        npc.Profile = new EntityProfile
+        {
+            MentalState = new MentalState
+            {
+                Calmness = 1
+            }
+        };
+        var shoulder = shooter.AddComponent<BoxCollider>();
+        shoulder.center = Vector3.forward;
+        var target = new GameObject("Intended target");
+        target.transform.SetParent(_root.transform, false);
+        target.transform.localPosition = Vector3.forward * 6;
+        target.layer = LayerMask.NameToLayer("Player");
+        target.AddComponent<BoxCollider>();
+        npc.Target = target.transform;
+
+        var wall = new GameObject("Cover");
+        wall.transform.SetParent(_root.transform, false);
+        wall.transform.localPosition = Vector3.forward * 2;
+        wall.AddComponent<BoxCollider>();
+        var end = Ballistics.Fire(npc, _origin, 10, 20);
+        Assert.AreEqual(1.5f, end.z, 0.001f);
+        Assert.AreEqual(0, Manager.GetComponentData<AnimalDamage>(_first).Hits);
+
+        wall.SetActive(false);
+        Ballistics.Fire(npc, _origin, 2, 20);
+        Assert.AreEqual(0, Manager.GetComponentData<AnimalDamage>(_first).Hits);
+        end = Ballistics.Fire(npc, _origin, 10, 20);
+        Assert.AreEqual(2.75f, end.z, 0.001f);
+        var damage = Manager.GetComponentData<AnimalDamage>(_first);
+        Assert.AreEqual(1, damage.Hits);
+        Assert.AreEqual(20, damage.Total);
+        Assert.AreEqual(1f, damage.Direction.z, 0.001f);
+
+        _body.Unbind();
+        end = Ballistics.Fire(npc, _origin, 10, 20);
+        Assert.AreEqual(5.5f, end.z, 0.001f);
     }
 
     [Test]
     public void CoverBlocksTheNearestBirdAndOrdinaryTriggersDoNot()
     {
-        Assert.AreEqual(WeaponTrace.WildlifeLayer, LayerMask.NameToLayer("Wildlife"));
+        Assert.AreEqual(AnimalHitbox.Layer, LayerMask.NameToLayer("Wildlife"));
         var far = AnimalHitbox.Create(_root.transform, _origin + Vector3.forward * 4, 0.25f);
         far.Bind(_world, _second);
         var cover = new GameObject("Cover").AddComponent<BoxCollider>();
@@ -247,17 +315,17 @@ public sealed class WildlifeHitTests
         cover.transform.localPosition = Vector3.forward;
         Physics.SyncTransforms();
         var end = _origin + Vector3.forward * 5;
-        Assert.IsTrue(WeaponTrace.Linecast(_origin, end, out var hit, 1));
+        Assert.IsTrue(Ballistics.Linecast(_origin, end, out var hit));
         Assert.AreEqual(cover, hit.collider);
         cover.isTrigger = true;
         Physics.SyncTransforms();
-        Assert.IsTrue(WeaponTrace.Linecast(_origin, end, out hit, 1));
+        Assert.IsTrue(Ballistics.Linecast(_origin, end, out hit));
         Assert.AreEqual(_body.gameObject, hit.collider.gameObject);
         var target = hit.collider.GetComponentInParent<IDamageable>();
         Assert.IsTrue(float.IsNaN(target.TakeDamage(20)));
         Assert.AreEqual(20, Manager.GetComponentData<AnimalDamage>(_first).Total);
         Assert.AreEqual(0, Manager.GetComponentData<AnimalDamage>(_second).Hits);
-        Assert.IsFalse(WeaponTrace.Linecast(_origin, _origin + Vector3.forward * 2, out _, 1));
+        Assert.IsFalse(Ballistics.Linecast(_origin, _origin + Vector3.forward * 2, out _));
     }
 
     [Test]
@@ -269,7 +337,7 @@ public sealed class WildlifeHitTests
         var goat = Object.Instantiate(prefab, _root.transform, false);
         goat.GetComponent<UnityEngine.AI.NavMeshAgent>().enabled = false;
         _root.SetActive(true);
-        WeaponTrace.Equip(_root.transform, 10);
+        HitboxRange.Register(_root.transform, 10);
         goat.BindHitboxes(_world, _first);
         var regions = goat.GetComponentsInChildren<AnimalHitbox>();
         Assert.AreEqual(5, regions.Length);
@@ -277,7 +345,7 @@ public sealed class WildlifeHitTests
         // AI: Trace through overlapping torso regions. One shot must reach just one receiver.
         Physics.SyncTransforms();
         var aim = _origin + new Vector3(0, 0.67f, -0.16f);
-        Assert.IsTrue(WeaponTrace.Linecast(aim + Vector3.left, aim + Vector3.right, out var hit, 1));
+        Assert.IsTrue(Ballistics.Linecast(aim + Vector3.left, aim + Vector3.right, out var hit));
         Assert.IsTrue(hit.transform.IsChildOf(goat.transform));
         hit.collider.GetComponent<IDamageable>().TakeDamage(20);
         Assert.AreEqual(1, Manager.GetComponentData<AnimalDamage>(_first).Hits);
@@ -291,14 +359,14 @@ public sealed class WildlifeHitTests
         head.TakeDamage(20);
         Assert.AreEqual(40, Manager.GetComponentData<AnimalDamage>(_first).Total);
 
-        WeaponTrace.Unequip(_root.transform);
+        HitboxRange.Unregister(_root.transform);
         goat.BindHitboxes(_world, _first);
         foreach (var region in regions)
         {
             Assert.IsFalse(region.GetComponent<Collider>().enabled);
             region.TakeDamage(20);
         }
-        WeaponTrace.Equip(_root.transform, 10);
+        HitboxRange.Register(_root.transform, 10);
         goat.BindHitboxes(_world, _second);
         Assert.AreEqual(regions.Length, goat.GetComponentsInChildren<AnimalHitbox>().Length);
         head.TakeDamage(20);

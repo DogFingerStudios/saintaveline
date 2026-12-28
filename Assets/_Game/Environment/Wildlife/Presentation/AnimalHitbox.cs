@@ -8,13 +8,15 @@ namespace SaintAveline.Wildlife
     [DisallowMultipleComponent, RequireComponent(typeof(SphereCollider))]
     public sealed class AnimalHitbox : MonoBehaviour, IDamageable
     {
+        public const int Layer = 11;
+        public const int Mask = 1 << Layer;
         private SphereCollider _body;
         private World _world;
         private Entity _entity;
 
         public static AnimalHitbox Create(Transform bone, Vector3 center, float radius)
         {
-            var body = new GameObject("Wildlife body") { layer = WeaponTrace.WildlifeLayer };
+            var body = new GameObject("Wildlife body") { layer = AnimalHitbox.Layer };
             body.transform.SetParent(bone, false);
             body.transform.position = center;
             var collider = body.AddComponent<SphereCollider>();

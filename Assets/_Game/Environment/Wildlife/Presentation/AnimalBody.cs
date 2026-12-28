@@ -1,4 +1,5 @@
-// AI: Share weapon range checks and reusable ECS hitbox bindings across pooled and scene animals.
+// AI: Check all equipped weapons and reusable ECS hitbox bindings across pooled and scene animals.
+using SaintAveline.Combat;
 using Unity.Entities;
 using UnityEngine;
 
@@ -11,7 +12,7 @@ namespace SaintAveline.Wildlife
 
         public void BindHitboxes(World world, Entity entity)
         {
-            if (entity == Entity.Null || !WeaponTrace.InRange(transform.position))
+            if (entity == Entity.Null || !HitboxRange.Contains(transform.position))
             {
                 ReleaseHitboxes();
                 return;

@@ -1,4 +1,5 @@
-// AI: Track the player for wildlife proximity and handle player death and aiming.
+// AI: Track the player for wildlife proximity and handle player death and provide camera-based weapon aim.
+using SaintAveline.Combat;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -27,6 +28,13 @@ public class PlayerEntity : CharacterEntity
         {
             SceneManager.LoadScene("GameOver");
         }
+    }
+
+    public override ShotAim Aim(Vector3 muzzle, float range)
+    {
+        var camera = Camera.main;
+        var target = Ballistics.CrosshairTarget(camera, muzzle, range, transform);
+        return new ShotAim(GetComponent<PlayerAnimation>().ViewPivot.position, target, camera.transform.forward);
     }
 
     public override Vector3 DirectionToTarget(bool addFuzziness = false)

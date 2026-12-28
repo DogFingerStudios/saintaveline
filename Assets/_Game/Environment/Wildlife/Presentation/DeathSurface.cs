@@ -5,7 +5,7 @@ namespace SaintAveline.Wildlife
 {
     public static class DeathSurface
     {
-        public const int Solids = Physics.DefaultRaycastLayers & ~WeaponTrace.WildlifeMask & ~(1 << 4);
+        public const int Solids = Physics.DefaultRaycastLayers & ~AnimalHitbox.Mask & ~(1 << 4);
 
         public static bool Sample(PhysicsScene scene, Vector3 origin, Vector3 heading, float length,
             float width, float reach, int mask, out Vector3 center, out Vector3 normal)

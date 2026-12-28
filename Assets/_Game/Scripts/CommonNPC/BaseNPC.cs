@@ -1,5 +1,6 @@
-// AI: Manage common NPC movement, hearing and composure. Wildlife calls give location cues only.
+// AI: Manage common NPC movement, hearing, composure and muzzle-relative aim. Wildlife calls give location cues only.
 #nullable enable
+using SaintAveline.Combat;
 
 using System;
 using System.Collections;
@@ -221,14 +222,31 @@ public class BaseNPC : CharacterEntity, IHearingSensor
         this.Profile.MentalState.Composure = Mathf.Min(0f, this.Profile.MentalState.Composure - 0.2f);
     }
 
+    public override ShotAim Aim(Vector3 muzzle, float range)
+    {
+        var direction = TargetDirection(muzzle, true);
+        var origin = transform.position;
+        origin.y = muzzle.y;
+        return new ShotAim(origin, muzzle + direction * range, direction);
+    }
+
     public override Vector3 DirectionToTarget(bool addFuzziness = false)
     {
+        return TargetDirection(transform.position, addFuzziness);
+    }
+
+    private Vector3 TargetDirection(Vector3 origin, bool addFuzziness)
+    {
+        if (!Target)
+        {
+            return Vector3.zero;
+        }
+        Vector3 direction = (Target.position - origin).normalized;
+        if (!addFuzziness)
+        {
+            return direction;
+        }
         Assert.IsNotNull(_entityProfile, "BaseNPC.DirectionToTarget: EntityProfile is null.");
-        if (Target == null) return Vector3.zero;
-        if (!addFuzziness) return (Target.position - transform.position).normalized;
-
-        Vector3 direction = (Target.position - transform.position).normalized;
-
         float fuzziness = Mathf.Lerp(0.7f, 0f, (_entityProfile.MentalState.Calmness + 1f) / 2f);
         
         if (fuzziness > 0f)

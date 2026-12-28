@@ -1,4 +1,4 @@
-<!-- AI: Run the wildlife test range, test surface noise, track awareness, isolate senses per group and configure traversal detection, sight and cover, shared animal health, impact reactions and cleanup, wildlife hits, threats and alarms, restore species routines, flock dispersal, wildlife needs, schedules, territories, activities, movement and animation. -->
+<!-- AI: Run the wildlife test range, verify shared ballistics, test surface noise, track awareness, isolate senses per group and configure traversal detection, sight and cover, shared animal health, impact reactions and cleanup, wildlife hits, threats and alarms, restore species routines, flock dispersal, wildlife needs, schedules, territories, activities, movement and animation. -->
 # Saint Aveline wildlife
 
 ## Wildlife test range
@@ -361,10 +361,11 @@ The current pistol asset uses **Fire Range** of 500 m and **Damage Score** of 20
 
 ### How targeting works
 
-- Each pooled visual in range of the equipped player pistol gets one **Wildlife body** trigger. It follows the spine during flight, landing, feeding, perching and sleep. Wings and tail have no separate hitboxes.
-- The camera selects the closest solid surface or wildlife body. The pistol checks the path from the eye to the muzzle, then traces from the muzzle. Solid cover wins ties. Ordinary triggers are ignored.
+- Each pooled visual within range of any equipped player or NPC firearm gets one **Wildlife body** trigger. It follows the spine during flight, landing, feeding, perching and sleep. Wings and tail have no separate hitboxes.
+- Player aim uses the camera crosshair. NPC aim uses the target position and existing composure-based spread. Both implement `IAimProvider`. Shared `Ballistics` checks barrel clearance and traces the shot from the muzzle. It skips the shooter’s hierarchy and ordinary triggers. Solid cover wins ties.
+- The first body intercepts a shot even when the shooter intended to hit someone else. This includes other characters and wildlife. NPCs do not acquire wildlife targets automatically. To test, place a goat between an armed NPC and its target with the player unarmed. Compare the goat’s hit counter with and without solid cover.
 - **Wildlife** uses layer 11. Keep that layer reserved for wildlife hitboxes. The spawner excludes it from obstacle and landing masks during baking. No NavMesh rebake is required.
-- The hitbox disables and drops its entity binding when the visual leaves range, returns to the pool or the pistol is unequipped. The next placement binds the current world and versioned entity. The pistol calls `IDamageable.TakeDamage` from `SaintAveline.Shared`. Game entities use their existing implementations. AnimalHitbox records hits on the animal's ECS entity and returns the remaining health. Animals without a health threshold return `float.NaN`.
+- The hitbox disables and drops its entity binding when the visual leaves all active weapon ranges, returns to the pool or dies. Holstering one weapon leaves other weapons registered. The next placement binds the current world and versioned entity. Shared ballistics calls `IDamageable.TakeDamage` from `SaintAveline.Shared`. Game entities use their existing implementations. AnimalHitbox records hits on the animal's ECS entity and returns the remaining health. Animals without a health threshold return `float.NaN`.
 
 **For new rigs**, BirdVisual uses the distance between the Bip01 Spine and Bip01 Neck bones to size the body. Rigs without both bones use a fallback sphere of radius 0.08 m above the visual origin. Inspect the trigger in Scene view during Play Mode before using a new rig.
 

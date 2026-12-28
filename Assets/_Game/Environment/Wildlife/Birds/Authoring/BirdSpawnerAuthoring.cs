@@ -53,7 +53,7 @@ namespace SaintAveline.Birds
                 DependsOn(authoring.Schedule);
                 var visits = authoring._visits;
                 // AI: Only the group owns the live command. Keep the population identity stable.
-                visits.Surfaces = visits.Surfaces.value & ~WeaponTrace.WildlifeMask;
+                visits.Surfaces = visits.Surfaces.value & ~AnimalHitbox.Mask;
                 visits.Activity = BirdActivity.Automatic;
                 visits.FlightSeconds.x = math.max(1, visits.FlightSeconds.x);
                 visits.FlightSeconds.y = math.max(visits.FlightSeconds.x, visits.FlightSeconds.y);
@@ -102,7 +102,7 @@ namespace SaintAveline.Birds
                     Visits = visits,
                     Flocking = group.Settings,
                     SpawnFlockMembers = flocking,
-                    Obstacles = species.ObstacleAvoidance ? authoring._obstacles.value & ~WeaponTrace.WildlifeMask : 0,
+                    Obstacles = species.ObstacleAvoidance ? authoring._obstacles.value & ~AnimalHitbox.Mask : 0,
                     Speed = species.Speed
                 });
             }
