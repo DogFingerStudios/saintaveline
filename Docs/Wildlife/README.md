@@ -34,15 +34,15 @@ The range builds one temporary **Medium Quadruped** NavMesh from the 100 × 100 
 
 ### Range controls
 
-Press **Home** in the Game view to release the cursor and open the panel. The simulation continues. Press **Home** again to return to the player. The compact display shows the selected group’s count and either bird hits and damage or the herd command and gait. Hits do not kill birds yet.
+Press **Home** in the Game view to release the cursor and open the panel. The simulation continues. Press **Home** again to return to the player. The compact display shows the selected group’s count and total hits and damage. For goats it also shows the herd command and gait. Hits do not kill animals yet.
 
 | Control | Effect |
 | --- | --- |
 | Sparrow or Crow | Select the flock for population, activity, counters and detection rings. Activity uses the same live command as the Inspector. |
-| Goat | Select the herd for activity, travel gait and detection rings. Goats react to shots. Individual goat damage is planned for Phase 8.1.1. |
+| Goat | Select the herd for activity, travel gait, hit counters and detection rings. See [individual goat hits](#phase-811--individual-goat-hits). |
 | Population − / + | Choose 0–8 goats or 0–12 birds per flock. Resizing a flock clears its hits. Set other groups to zero to isolate one species. |
-| Fear | On by default. Turn it off to clear threat reactions for all three groups and suppress new reactions to movement, gunfire and alarms. Birds continue their activities and take hits. |
-| Hitboxes | Yellow outlines follow active body triggers on both flocks. Equip the pistol and move into range. An outline does not guarantee a clear shot. |
+| Fear | On by default. Turn it off to clear threat reactions for all three groups and suppress new reactions to movement, gunfire and alarms. Birds and goats continue their activities and take hits. |
+| Hitboxes | Yellow outlines follow active body triggers on birds and goats. Equip the pistol and move into range. An outline does not guarantee a clear shot. |
 | Detection | Cyan shows sight and pink shows hearing around member 1 of the selected group. The horizontal rings show the current player detection distances, even with fear off. Actual checks use 3D distance. A zero radius has no ring. |
 | Reset all wildlife | Restore eight feeding sparrows, four resting crows and four feeding goats with their original gait. Clear damage and release old reservations. Keep the player, ammo, fear setting and overlays unchanged. |
 
@@ -290,9 +290,19 @@ The current pistol asset uses **Fire Range** of 500 m and **Damage Score** of 20
 - Each pooled visual in range of the equipped player pistol gets one **Wildlife body** trigger. It follows the spine during flight, landing, feeding, perching and sleep. Wings and tail have no separate hitboxes.
 - The camera selects the closest solid surface or wildlife body. The pistol checks the path from the eye to the muzzle, then traces from the muzzle. Solid cover wins ties. Ordinary triggers are ignored.
 - **Wildlife** uses layer 11. Keep that layer reserved for wildlife hitboxes. The spawner excludes it from obstacle and landing masks during baking. No NavMesh rebake is required.
-- The hitbox disables and drops its entity binding when the visual leaves range, returns to the pool or the pistol is unequipped. The next placement binds the current world and versioned entity. The pistol calls `IDamageable.TakeDamage` from `SaintAveline.Shared`. Game entities use their existing implementations. AnimalHitbox records hits on the bird's ECS entity and returns `float.NaN` until wildlife tracks health.
+- The hitbox disables and drops its entity binding when the visual leaves range, returns to the pool or the pistol is unequipped. The next placement binds the current world and versioned entity. The pistol calls `IDamageable.TakeDamage` from `SaintAveline.Shared`. Game entities use their existing implementations. AnimalHitbox records hits on the animal's ECS entity and returns `float.NaN` until wildlife tracks health.
 
 **For new rigs**, BirdVisual uses the distance between the Bip01 Spine and Bip01 Neck bones to size the body. Rigs without both bones use a fallback sphere of radius 0.08 m above the visual origin. Inspect the trigger in Scene view during Play Mode before using a new rig.
+
+## Phase 8.1.1 — Individual goat hits
+
+In **WildlifeTesting**, press **Home**, select **Goat**, turn **Fear** off and enable **Hitboxes**. Press **Home** again and aim at a yellow region. A direct shot with the current pistol adds one hit and 20 damage. A miss can startle the herd when fear is enabled. A miss never adds damage.
+
+Select **== WILDLIFE == → Test Goats → Herd Authoring**. **Herd hits** shows total hits and how many goats were struck. Use **Inspect member** to check each goat. You can also select the individual **Ground Animal**. The same controls work on Downtown Goats and Fishing Village Goats in Game.
+
+- Three torso regions, one neck region and one head region follow the skeleton. Legs, horns and tail have no separate regions. The pistol applies one damage value to the nearest hit, even where regions overlap.
+- Changing activity, gait or weapon preserves the record. Removing a member discards its record. Adding it back creates a fresh entity. **Reset all wildlife** clears the range counters.
+- To adjust the rig, edit **Ground Animal → Hit Regions** on [GrazingGoat.prefab](../../Assets/_Game/Environment/Wildlife/Goats/GrazingGoat.prefab). **Bone** is the exact transform name, **Center** is relative to that bone and **Radius** is in metres. Restart Play Mode after edits. A missing bone logs a warning. If no regions resolve, the animal gets one sphere based on its NavMeshAgent dimensions.
 
 ## Ground travel
 

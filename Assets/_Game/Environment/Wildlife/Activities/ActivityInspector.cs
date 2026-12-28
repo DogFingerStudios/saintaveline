@@ -1,4 +1,4 @@
-// AI: ActivityInspector shows transition timing, decision counts, habitat preferences, needs, decisions, grazing steps, live group counts, destinations and individual progress in the Unity Editor.
+// AI: ActivityInspector shows transition timing, decision counts, habitat preferences, needs, decisions, grazing steps, damage, live group counts, destinations and individual progress in the Unity Editor.
 #if UNITY_EDITOR
 using System.Collections.Generic;
 using Unity.Entities;
@@ -13,6 +13,9 @@ namespace SaintAveline.Wildlife
         private readonly Dictionary<DecisionReason, int> _reasons = new Dictionary<DecisionReason, int>();
         private readonly Dictionary<string, int> _destinations = new Dictionary<string, int>();
         private readonly List<(int Slot, string Text)> _members = new List<(int, string)>();
+        private int _hits;
+        private int _struck;
+        protected virtual string HitLabel => "Hits";
         private double _refresh;
         private int _index;
         private Entity _last;
@@ -50,8 +53,10 @@ namespace SaintAveline.Wildlife
             return threat.Active ? threat.Status : normal;
         }
 
-        protected void Report(int slot, string activity, string destination, string individual, in AnimalNeeds needs, string detail = "")
+        protected void Report(int slot, string activity, string destination, string individual, in AnimalNeeds needs, in AnimalDamage damage)
         {
+            _hits += damage.Hits;
+            _struck += damage.Hits > 0 ? 1 : 0;
             _reasons.TryGetValue(needs.Reason, out int decisions);
             _reasons[needs.Reason] = decisions + 1;
             _counts.TryGetValue(activity, out int count);
@@ -59,7 +64,7 @@ namespace SaintAveline.Wildlife
             _destinations.TryGetValue(destination, out int visitors);
             _destinations[destination] = visitors + 1;
             _members.Add((slot, $"Member {slot + 1} — {activity}\nDestination — {destination}\nOverride — {individual}\nDecision — {needs.Reason}" +
-                $"\nHunger {needs.Hunger:P0}   Thirst {needs.Thirst:P0}   Fatigue {needs.Fatigue:P0}{detail}"));
+                $"\nHunger {needs.Hunger:P0}   Thirst {needs.Thirst:P0}   Fatigue {needs.Fatigue:P0}\nHits {damage.Hits}   Damage {damage.Total:0.##}"));
         }
 
         protected abstract void ReadMembers(EntityManager manager, Entity owner);
@@ -121,12 +126,15 @@ namespace SaintAveline.Wildlife
                 _counts.Clear();
                 _destinations.Clear();
                 _members.Clear();
+                _hits = 0;
+                _struck = 0;
                 ReadMembers(manager, owner);
                 _members.Sort((a, b) => a.Slot.CompareTo(b.Slot));
             }
             EditorGUILayout.Space();
             EditorGUILayout.LabelField("Current Activity", EditorStyles.boldLabel);
             EditorGUILayout.LabelField("Members", _members.Count.ToString());
+            EditorGUILayout.LabelField(HitLabel, $"{_hits} hits on {_struck} of {_members.Count} members");
             foreach (var pair in _counts)
             {
                 EditorGUILayout.LabelField($"{pair.Value}  {pair.Key}", EditorStyles.wordWrappedLabel);
@@ -186,13 +194,16 @@ namespace SaintAveline.Wildlife
                 traveler.Traveling ? "Traveling" :
                 claim.Open && claim.Site != Entity.Null ? "Standing up" : "Waiting — " + (traveler.WaitingReason ?? "Looking for a site");
             Report(manager.GetComponentData<Animal>(id).Slot, Progress(manager, id, progress), Site(manager, claim.Site),
-                traveler.ActivityOverride?.ToString() ?? "None", manager.GetComponentData<AnimalNeeds>(id));
+                traveler.ActivityOverride?.ToString() ?? "None", manager.GetComponentData<AnimalNeeds>(id),
+                manager.GetComponentData<AnimalDamage>(id));
         }
     }
 
     [CustomEditor(typeof(HerdAuthoring))]
     public sealed class HerdInspector : GroundActivityInspector
     {
+        protected override string HitLabel => "Herd hits";
+
         public override void OnInspectorGUI()
         {
             serializedObject.Update();

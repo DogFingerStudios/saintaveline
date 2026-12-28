@@ -1,6 +1,6 @@
 %YAML 1.1
 %TAG !u! tag:unity3d.com,2011:
-# AI: Connect the imported goat to navigation, animation, hoof placement and rest poses.
+# AI: Connect the imported goat to navigation, body hitboxes, animation, hoof placement and rest poses.
 --- !u!1 &100000
 GameObject:
   m_ObjectHideFlags: 0
@@ -68,6 +68,22 @@ MonoBehaviour:
   m_Name:
   m_EditorClassIdentifier:
   _species: {fileID: 11400000, guid: ce4b3fde8fa744df89cd5bbe5c30ff85, type: 2}
+  _hitRegions:
+  - Bone: Goat_Spine_01SHJnt
+    Center: {x: 0.051, y: 0, z: -0.081}
+    Radius: 0.205
+  - Bone: Goat_Spine_03SHJnt
+    Center: {x: 0.051, y: 0, z: 0.079}
+    Radius: 0.22
+  - Bone: Goat_Spine_TopSHJnt
+    Center: {x: 0.046, y: 0, z: 0.077}
+    Radius: 0.195
+  - Bone: Goat_Neck_01SHJnt
+    Center: {x: -0.087, y: 0, z: -0.015}
+    Radius: 0.144
+  - Bone: Goat_Neck_TopSHJnt
+    Center: {x: -0.064, y: 0, z: 0.079}
+    Radius: 0.154
   _activities: 4
   _staySeconds: 16
   _sampleDistance: 1

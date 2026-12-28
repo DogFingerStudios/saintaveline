@@ -53,7 +53,7 @@
 | ☑ | 8.1.0.2 | Dedicated ECS SubScene with nearby sparrows, crows, four labeled habitats and visible boundaries |
 | ☑ | 8.1.0.3 | Home range controls, flock size and activity, fear toggle, live damage, hitbox and detection overlays, flock reset |
 | ☑ | 8.1.0.4 | Test goats, four labeled habitats, herd controls and a local Medium Quadruped NavMesh |
-| ☐ | 8.1.1 | Extend individual hit detection to ground animals, starting with goats |
+| ☑ | 8.1.1 | Track individual goat hits with animated body regions, herd totals and per-member damage |
 | ☐ | 8.2 | Handle lethal hits, falling, landing, cleanup and surviving flock counts |
 | ☐ | 9 | Weather, food availability and population ecology |
 | ☐ | 10 | Simulation LODs, scheduled updates for distant birds and rendering optimization |
@@ -382,7 +382,11 @@ Phase 5 silences sleeping birds. Phase 7.4 schedules sleep, reduces calls during
 - [x] Compile player, editor and test assemblies. Check scene references, territory isolation and eight spawn offsets on a simulated flat floor.
 - [ ] Verify the runtime NavMesh in Unity Play Mode. Check all four trips, fear recovery, repeated resets and scene reload.
 
-**8.1.1 — Ground animal hits (proposed).** Reuse `IDamageable`, the ECS damage record and pistol targeting for goats. Verify that only the struck herd member registers damage and that nearby goats can still flee from a miss.
+**8.1.1 — [Individual goat hits](README.md#phase-811--individual-goat-hits).** Birds and ground animals share weapon range checks, hitbox binding, pistol targeting and ECS damage reporting. Each goat has five regions and one damage record.
+
+- [x] Reuse the existing goat prefab for the test herd and island herds. Show hit totals in the range and individual damage in the Inspector.
+- [x] Compile player, editor and test assemblies. Check the five bone references and imported pose, multi-region binding, reuse, range and 8,000 simulated cover and first-hit combinations.
+- [ ] Run WildlifeHitTests in Unity Edit Mode. In Play Mode, check moving and sleeping poses, one hit per shot, cover, herd reactions and reset.
 
 **8.2 — Death and population tracking.** On a lethal hit, stop the bird's calls, movement and visits. Release its landing spot and reduce habitat occupancy by one. Carry its velocity into a gravity-driven fall, settle on contact and return the visual to the pool after cleanup. Track survivors separately from the configured spawn count. Keep the remaining birds alive without rebuilding the flock.
 

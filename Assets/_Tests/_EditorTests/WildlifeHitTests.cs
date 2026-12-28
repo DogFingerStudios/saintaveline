@@ -1,8 +1,9 @@
-// AI: Verify wildlife range, physical cover, first hits and versioned entity bindings in an isolated test world.
+// AI: Verify goat hit regions, wildlife range, physical cover, first hits and versioned entity bindings in an isolated test world.
 using SaintAveline.Shared;
 using NUnit.Framework;
 using SaintAveline.Wildlife;
 using Unity.Entities;
+using UnityEditor;
 using UnityEngine;
 
 public sealed class WildlifeHitTests
@@ -74,6 +75,52 @@ public sealed class WildlifeHitTests
         Assert.AreEqual(20, Manager.GetComponentData<AnimalDamage>(_first).Total);
         Assert.AreEqual(0, Manager.GetComponentData<AnimalDamage>(_second).Hits);
         Assert.IsFalse(WeaponTrace.Linecast(_origin, _origin + Vector3.forward * 2, out _, 1));
+    }
+
+    [Test]
+    public void GoatRegionsFollowBonesShareOneDamageRecordAndReleaseTogether()
+    {
+        var prefab = AssetDatabase.LoadAssetAtPath<GroundAnimal>(
+            "Assets/_Game/Environment/Wildlife/Goats/GrazingGoat.prefab");
+        _root.SetActive(false);
+        var goat = Object.Instantiate(prefab, _root.transform, false);
+        goat.GetComponent<UnityEngine.AI.NavMeshAgent>().enabled = false;
+        _root.SetActive(true);
+        WeaponTrace.Equip(_root.transform, 10);
+        goat.BindHitboxes(_world, _first);
+        var regions = goat.GetComponentsInChildren<AnimalHitbox>();
+        Assert.AreEqual(5, regions.Length);
+
+        // AI: Trace through overlapping torso regions. One shot must reach just one receiver.
+        Physics.SyncTransforms();
+        var aim = _origin + new Vector3(0, 0.67f, -0.16f);
+        Assert.IsTrue(WeaponTrace.Linecast(aim + Vector3.left, aim + Vector3.right, out var hit, 1));
+        Assert.IsTrue(hit.transform.IsChildOf(goat.transform));
+        hit.collider.GetComponent<IDamageable>().TakeDamage(20);
+        Assert.AreEqual(1, Manager.GetComponentData<AnimalDamage>(_first).Hits);
+        Assert.AreEqual(0, Manager.GetComponentData<AnimalDamage>(_second).Hits);
+
+        var head = System.Array.Find(regions, part => part.transform.parent.name == "Goat_Neck_TopSHJnt");
+        Assert.IsNotNull(head);
+        var before = head.transform.position;
+        head.transform.parent.position += Vector3.down * 0.3f;
+        Assert.AreEqual(before.y - 0.3f, head.transform.position.y, 0.001f);
+        head.TakeDamage(20);
+        Assert.AreEqual(40, Manager.GetComponentData<AnimalDamage>(_first).Total);
+
+        WeaponTrace.Unequip(_root.transform);
+        goat.BindHitboxes(_world, _first);
+        foreach (var region in regions)
+        {
+            Assert.IsFalse(region.GetComponent<Collider>().enabled);
+            region.TakeDamage(20);
+        }
+        WeaponTrace.Equip(_root.transform, 10);
+        goat.BindHitboxes(_world, _second);
+        Assert.AreEqual(regions.Length, goat.GetComponentsInChildren<AnimalHitbox>().Length);
+        head.TakeDamage(20);
+        Assert.AreEqual(1, Manager.GetComponentData<AnimalDamage>(_second).Hits);
+        Assert.AreEqual(2, Manager.GetComponentData<AnimalDamage>(_first).Hits);
     }
 
     [Test]

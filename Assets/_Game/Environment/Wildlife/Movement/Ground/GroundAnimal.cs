@@ -1,4 +1,4 @@
-// AI: GroundAnimal restores standalone commands and connects individual needs, a schedule, model, grazing cycle, posture and NavMeshAgent to one wildlife entity.
+// AI: GroundAnimal restores standalone commands and connects individual needs, a schedule, body hitboxes, model, grazing cycle, posture and NavMeshAgent to one wildlife entity.
 using Unity.Entities;
 using Unity.Transforms;
 using UnityEngine;
@@ -7,8 +7,17 @@ using UnityEngine.AI;
 namespace SaintAveline.Wildlife
 {
     [DisallowMultipleComponent, RequireComponent(typeof(NavMeshAgent))]
-    public sealed class GroundAnimal : MonoBehaviour
+    public sealed class GroundAnimal : AnimalBody
     {
+        [System.Serializable]
+        private struct BodyRegion
+        {
+            public string Bone;
+            public Vector3 Center;
+            [Min(0.01f)] public float Radius;
+        }
+
+        [SerializeField] private BodyRegion[] _hitRegions = System.Array.Empty<BodyRegion>();
         [SerializeField] private GroundSpecies _species;
         [SerializeField, Tooltip("Use this animal’s Activities instead of the herd selection.")]
         private bool _overrideActivities;
@@ -38,6 +47,34 @@ namespace SaintAveline.Wildlife
 
         internal float FeedWeight => _traveler?.FeedWeight ?? 0;
         public HabitatUse CurrentActivity => _traveler?.CurrentActivity ?? HabitatUse.None;
+
+        protected override AnimalHitbox[] CreateHitboxes()
+        {
+            var bones = GetComponentsInChildren<Transform>(true);
+            var hitboxes = new System.Collections.Generic.List<AnimalHitbox>(_hitRegions.Length);
+            foreach (var region in _hitRegions)
+            {
+                var bone = System.Array.Find(bones, candidate => candidate.name == region.Bone);
+                if (!bone)
+                {
+                    Debug.LogWarning($"[Wildlife] {name} cannot attach a hitbox. Missing bone {region.Bone}.", this);
+                    continue;
+                }
+                hitboxes.Add(AnimalHitbox.Create(bone, bone.TransformPoint(region.Center), region.Radius));
+            }
+            if (hitboxes.Count == 0)
+            {
+                var agent = GetComponent<NavMeshAgent>();
+                hitboxes.Add(AnimalHitbox.Create(transform, transform.position + transform.up * (agent.height * 0.5f),
+                    Mathf.Min(agent.radius, agent.height * 0.5f)));
+            }
+            return hitboxes.ToArray();
+        }
+
+        private void LateUpdate()
+        {
+            BindHitboxes(_world, _entity);
+        }
 
         private void OnEnable()
         {
@@ -71,7 +108,7 @@ namespace SaintAveline.Wildlife
             Species = species;
             species.Configure(agent);
             var manager = _world.EntityManager;
-            _entity = manager.CreateEntity(typeof(Animal), typeof(HabitatReservation), typeof(LocalTransform), typeof(GroupMember));
+            _entity = manager.CreateEntity(typeof(Animal), typeof(HabitatReservation), typeof(LocalTransform), typeof(GroupMember), typeof(AnimalDamage));
             _standalone = !herd;
             Entity owner = herd ? herd.Owner : _entity;
             int slot = herd ? transform.GetSiblingIndex() : 0;
@@ -172,6 +209,7 @@ namespace SaintAveline.Wildlife
 
         internal void Leave()
         {
+            ReleaseHitboxes();
             RoutineCheckpoint.Restored -= RestoreControls;
             _route?.Stop();
             _route = null;

@@ -26,7 +26,7 @@ namespace SaintAveline.Testing
                 Maximum = maximum;
             }
 
-            public abstract string Summary(int count, int hits, float total);
+            public virtual string Details => string.Empty;
             public abstract void DrawCommands(EntityManager manager, AnimalGroup group);
             public abstract void Resize(World world, AnimalGroup group, int count);
 
@@ -40,11 +40,6 @@ namespace SaintAveline.Testing
         {
             public RangeFlock(EntityManager manager, Entity owner) : base(manager, owner, 12)
             {
-            }
-
-            public override string Summary(int count, int hits, float total)
-            {
-                return $"{Name} × {count}    Hits {hits}    Damage {total:0.##}";
             }
 
             public override void DrawCommands(EntityManager manager, AnimalGroup group)
@@ -117,7 +112,7 @@ namespace SaintAveline.Testing
         {
             var manager = _world.EntityManager;
             _owners = manager.CreateEntityQuery(typeof(BirdSpawner), typeof(AnimalGroup), typeof(FlockRoute));
-            _members = manager.CreateEntityQuery(typeof(Animal), typeof(AnimalThreat), typeof(LocalTransform));
+            _members = manager.CreateEntityQuery(typeof(Animal), typeof(AnimalDamage), typeof(AnimalThreat), typeof(LocalTransform));
             _threats = _world.GetExistingSystemManaged<WildlifeThreatSystem>();
             _initialFear = _threats.ReactionsEnabled;
         }
@@ -208,18 +203,15 @@ namespace SaintAveline.Testing
                     continue;
                 }
                 count++;
-                if (manager.HasComponent<AnimalDamage>(id))
-                {
-                    var damage = manager.GetComponentData<AnimalDamage>(id);
-                    hits += damage.Hits;
-                    total += damage.Total;
-                }
+                var damage = manager.GetComponentData<AnimalDamage>(id);
+                hits += damage.Hits;
+                total += damage.Total;
                 if (animal.Slot == 0)
                 {
                     _subject = id;
                 }
             }
-            _stats = selected.Summary(count, hits, total);
+            _stats = $"{selected.Name} × {count}{selected.Details}   Hits {hits}   Damage {total:0.##}";
         }
 
         private void Overlay(Vector3 center, float radius, Color color, Quaternion rotation, float width)

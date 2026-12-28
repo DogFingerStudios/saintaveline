@@ -84,10 +84,7 @@ namespace SaintAveline.Testing
                 }
             }
 
-            public override string Summary(int count, int hits, float total)
-            {
-                return $"{Name} × {count}    {_source.Activity}    {_source.TravelGait}";
-            }
+            public override string Details => $"   {_source.Activity}/{_source.TravelGait}";
 
             public override void Resize(World world, AnimalGroup group, int count)
             {
