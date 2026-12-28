@@ -34,7 +34,28 @@ namespace SaintAveline.Wildlife
         private bool _dirty;
         private AnimalGroup _group;
 
-        internal Entity Owner { get; private set; }
+        public int Territory => _territory;
+        public int Count
+        {
+            get => _count;
+            set
+            {
+                _count = math.max(0, value);
+                _dirty = true;
+            }
+        }
+
+        public GroundActivity Activity
+        {
+            get => _activity;
+            set
+            {
+                _activity = value;
+                _dirty = true;
+            }
+        }
+
+        public Entity Owner { get; private set; }
         internal GroundSpecies Species => _species;
         protected override float StaySeconds => math.max(0, _staySeconds);
         protected override bool Scheduled => _activity == GroundActivity.Scheduled;

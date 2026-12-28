@@ -1,4 +1,4 @@
-// AI: Manage test controls and display the range crosshair and camera-facing labels above the live ECS habitat boundaries.
+// AI: Start ground navigation when habitats load, manage test controls and display the range crosshair and camera-facing labels above the live ECS habitat boundaries.
 using System.Collections.Generic;
 using SaintAveline.Wildlife;
 using Unity.Collections;
@@ -27,6 +27,7 @@ namespace SaintAveline.Testing
 
         private void OnDestroy()
         {
+            RemoveGround();
             if (_world != null && _world.IsCreated)
             {
                 _sites.Dispose();
@@ -77,6 +78,10 @@ namespace SaintAveline.Testing
             for (int i = 0; i < sites.Length; i++)
             {
                 var site = manager.GetComponentData<WildlifeHabitat>(sites[i]);
+                if (_herd && !_groundStarted && site.Territory == _herd.Territory)
+                {
+                    StartGround();
+                }
                 var ring = i < _rings.Count ? _rings[i] : CreateRing(_rings);
                 ring.name = manager.GetComponentData<HabitatLabel>(sites[i]).Name.ToString();
                 ring.transform.position = (Vector3)site.Center + Vector3.up * 0.04f;

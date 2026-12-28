@@ -3,7 +3,7 @@
 
 ## Wildlife test range
 
-Open [WildlifeTesting.unity](../../Assets/_Game/Scenes/WildlifeTesting.unity) **by itself** in Unity 6000.3. Expand **== WILDLIFE ==** and open the **WildlifeTestingEntities** SubScene for editing if you want to select individual spawners. Enter Play Mode. Allow the SubScene to load and the birds to land. The parent scene supplies the player, solid 100 × 100 m floor, crosshair and fixed daylight. No island scene, clock or NavMesh bake is needed.
+Open [WildlifeTesting.unity](../../Assets/_Game/Scenes/WildlifeTesting.unity) **by itself** in Unity 6000.3. Expand **== WILDLIFE ==** and open the **WildlifeTestingEntities** SubScene for editing if you want to select individual spawners. Enter Play Mode. Allow the SubScene to load and the birds to land. The parent scene supplies the player, solid 100 × 100 m floor, crosshair and fixed daylight. No island scene, clock or manual NavMesh bake is needed.
 
 The player starts in third person with the pistol equipped. Use **WASD** to move, **Shift** to sprint, **C** or **Left Ctrl** to crouch, **Space** to jump and **Backquote** to change camera. Hold the right mouse button to aim in third person, click the left button to fire and press **T** to reload. The scene enables **Gameplay Only** on Input Manager to skip menu shortcuts. The island player prefab is unchanged.
 
@@ -22,18 +22,29 @@ The rings mark the actual 6 m habitat radii. Both flocks can use any site. The d
 
 For combat tests, watch **Flock hits** and **Inspect member**. A near miss can scatter both flocks. Only a hit increments damage. Move back to spawn and let the birds recover before the next approach. The flocks use the game's species assets, so editing those assets also affects the island.
 
+### Test goats
+
+Turn right from the player spawn. Four goats start feeding about 14 m away. Press **Home → Goat** and select **Drink**, **Rest**, **Sleep**, **Feed** or **Automatic**. Select **Walk**, **Trot** or **Run** before changing the destination. The gait controls travel. A resting goat stands up before it moves. Turn **Fear** off for uninterrupted trips.
+
+To inspect the herd, select **== WILDLIFE == → Test Goats → Herd Authoring**. This object starts inactive. **Wildlife Range** activates it after the SubScene supplies the goat habitats and a walkable spawn point is available. The herd uses the same Goat species, grazing prefab, navigation and postures as the island herds.
+
+The four **Goats -** destinations in **WildlifeTestingEntities** have a 4 m radius and eight places each. Move them within the floor to change the route. Keep the herd and its sites in territory 1. The bird sites use territory 0. The drinking area is a flat marker.
+
+The range builds one temporary **Medium Quadruped** NavMesh from the 100 × 100 m floor bounds. It removes the mesh when the scene closes. Island tiles stay untouched. The flat mesh does not include obstacles added to the scene.
+
 ### Range controls
 
-Press **Home** in the Game view to release the cursor and open the panel. The simulation continues. Press **Home** again to return to the player. The compact display keeps the selected flock’s live count, hits and total damage visible. Hits do not kill birds yet.
+Press **Home** in the Game view to release the cursor and open the panel. The simulation continues. Press **Home** again to return to the player. The compact display shows the selected group’s count and either bird hits and damage or the herd command and gait. Hits do not kill birds yet.
 
 | Control | Effect |
 | --- | --- |
 | Sparrow or Crow | Select the flock for population, activity, counters and detection rings. Activity uses the same live command as the Inspector. |
-| Population − / + | Respawn only the selected flock with 0–12 birds. This clears its hits. Set one flock to zero to isolate the other. Two full flocks fit one 24-place site. |
-| Fear | On by default. Turn it off to clear both flocks’ threat reactions and suppress new reactions to movement, gunfire and alarms. Birds continue their activities and take hits. |
+| Goat | Select the herd for activity, travel gait and detection rings. Goats react to shots. Individual goat damage is planned for Phase 8.1.1. |
+| Population − / + | Choose 0–8 goats or 0–12 birds per flock. Resizing a flock clears its hits. Set other groups to zero to isolate one species. |
+| Fear | On by default. Turn it off to clear threat reactions for all three groups and suppress new reactions to movement, gunfire and alarms. Birds continue their activities and take hits. |
 | Hitboxes | Yellow outlines follow active body triggers on both flocks. Equip the pistol and move into range. An outline does not guarantee a clear shot. |
-| Detection | Cyan shows sight and pink shows hearing around bird 1 of the selected flock. The horizontal rings show the current player detection distances, even with fear off. Actual checks use 3D distance. A zero radius has no ring. |
-| Reset both flocks | Respawn the initial eight feeding sparrows and four resting crows. Clear damage and release old reservations. Keep the player, ammo, fear setting and overlays unchanged. |
+| Detection | Cyan shows sight and pink shows hearing around member 1 of the selected group. The horizontal rings show the current player detection distances, even with fear off. Actual checks use 3D distance. A zero radius has no ring. |
+| Reset all wildlife | Restore eight feeding sparrows, four resting crows and four feeding goats with their original gait. Clear damage and release old reservations. Keep the player, ammo, fear setting and overlays unchanged. |
 
 For a repeatable shot, turn **Fear** off, enable **Hitboxes**, select **Sparrow** and choose **Feed**. Close the panel, wait for landing and aim at the center of a yellow outline. Compare the counter after a miss and a direct hit.
 

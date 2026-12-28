@@ -1,4 +1,4 @@
-// AI: WildlifeRange controls live test flocks and draws their damage colliders and player detection ranges.
+// AI: WildlifeRange controls live test groups and draws their damage colliders and player detection ranges.
 using System.Collections.Generic;
 using SaintAveline.Birds;
 using SaintAveline.Wildlife;
@@ -11,20 +11,54 @@ namespace SaintAveline.Testing
 {
     public sealed partial class WildlifeRange
     {
-        private sealed class RangeFlock
+        private abstract class RangeGroup
         {
-            public readonly Entity Owner;
-            public readonly AnimalGroup Initial;
+            protected readonly AnimalGroup _initial;
+            public Entity Owner { get; protected set; }
             public readonly string Name;
+            public readonly int Maximum;
 
-            public RangeFlock(EntityManager manager, Entity owner)
+            protected RangeGroup(EntityManager manager, Entity owner, int maximum)
             {
                 Owner = owner;
-                Initial = manager.GetComponentData<AnimalGroup>(owner);
-                Name = Initial.Species.Value.name;
+                _initial = manager.GetComponentData<AnimalGroup>(owner);
+                Name = _initial.Species.Value.name;
+                Maximum = maximum;
             }
 
-            public void Respawn(World world, AnimalGroup group, int count)
+            public abstract string Summary(int count, int hits, float total);
+            public abstract void DrawCommands(EntityManager manager, AnimalGroup group);
+            public abstract void Resize(World world, AnimalGroup group, int count);
+
+            public virtual void Reset(World world)
+            {
+                Resize(world, _initial, _initial.Population.Count);
+            }
+        }
+
+        private sealed class RangeFlock : RangeGroup
+        {
+            public RangeFlock(EntityManager manager, Entity owner) : base(manager, owner, 12)
+            {
+            }
+
+            public override string Summary(int count, int hits, float total)
+            {
+                return $"{Name} × {count}    Hits {hits}    Damage {total:0.##}";
+            }
+
+            public override void DrawCommands(EntityManager manager, AnimalGroup group)
+            {
+                int current = System.Array.IndexOf(_commands, BirdActivities.Current(group));
+                int next = GUI.SelectionGrid(new Rect(24, 166, 290, 148), current, _labels, 2);
+                if (next >= 0 && next != current)
+                {
+                    BirdActivities.Select(ref group, _commands[next], group.Decision.Allowed);
+                    manager.SetComponentData(Owner, group);
+                }
+            }
+
+            public override void Resize(World world, AnimalGroup group, int count)
             {
                 var manager = world.EntityManager;
                 var settings = manager.GetComponentData<BirdSpawner>(Owner);
@@ -62,7 +96,7 @@ namespace SaintAveline.Testing
         private static readonly string[] _labels = System.Array.ConvertAll(_commands,
             command => command == BirdActivity.FlightOnly ? "Flight Only" : command.ToString());
 
-        private readonly List<RangeFlock> _flocks = new List<RangeFlock>();
+        private readonly List<RangeGroup> _groups = new List<RangeGroup>();
         private readonly List<LineRenderer> _overlays = new List<LineRenderer>();
         private readonly List<SphereCollider> _bodies = new List<SphereCollider>();
         private EntityQuery _owners;
@@ -74,7 +108,6 @@ namespace SaintAveline.Testing
         private bool _ranges;
         private int _selected;
         private int _used;
-        private const int _maxBirdsPerFlock = 12;
         private float _nextSample;
         private string _stats;
         private string _distances;
@@ -84,7 +117,7 @@ namespace SaintAveline.Testing
         {
             var manager = _world.EntityManager;
             _owners = manager.CreateEntityQuery(typeof(BirdSpawner), typeof(AnimalGroup), typeof(FlockRoute));
-            _members = manager.CreateEntityQuery(typeof(Animal), typeof(AnimalDamage), typeof(AnimalThreat), typeof(LocalTransform));
+            _members = manager.CreateEntityQuery(typeof(Animal), typeof(AnimalThreat), typeof(LocalTransform));
             _threats = _world.GetExistingSystemManaged<WildlifeThreatSystem>();
             _initialFear = _threats.ReactionsEnabled;
         }
@@ -112,11 +145,11 @@ namespace SaintAveline.Testing
             }
         }
 
-        private bool HasFlock(Entity owner)
+        private bool HasGroup(Entity owner)
         {
-            foreach (var flock in _flocks)
+            foreach (var selected in _groups)
             {
-                if (flock.Owner == owner)
+                if (selected.Owner == owner)
                 {
                     return true;
                 }
@@ -137,28 +170,32 @@ namespace SaintAveline.Testing
             _nextSample = Time.unscaledTime + 0.1f;
             var manager = _world.EntityManager;
             using var owners = _owners.ToEntityArray(Allocator.Temp);
-            for (int i = _flocks.Count - 1; i >= 0; i--)
+            for (int i = _groups.Count - 1; i >= 0; i--)
             {
-                if (!owners.Contains(_flocks[i].Owner))
+                if (!manager.HasComponent<AnimalGroup>(_groups[i].Owner))
                 {
-                    _flocks.RemoveAt(i);
+                    _groups.RemoveAt(i);
                 }
             }
             foreach (var owner in owners)
             {
-                if (!HasFlock(owner))
+                if (!HasGroup(owner))
                 {
-                    _flocks.Add(new RangeFlock(manager, owner));
+                    _groups.Add(new RangeFlock(manager, owner));
                 }
             }
-            _subject = Entity.Null;
-            if (_flocks.Count == 0)
+            if (_herd && _herd.isActiveAndEnabled && _herd.Owner != Entity.Null && !HasGroup(_herd.Owner))
             {
-                _stats = "Loading flocks…";
+                _groups.Add(new RangeHerd(manager, _herd));
+            }
+            _subject = Entity.Null;
+            if (_groups.Count == 0)
+            {
+                _stats = "Loading wildlife…";
                 return;
             }
-            _selected = Mathf.Min(_selected, _flocks.Count - 1);
-            var selected = _flocks[_selected];
+            _selected = Mathf.Min(_selected, _groups.Count - 1);
+            var selected = _groups[_selected];
             int hits = 0;
             int count = 0;
             float total = 0;
@@ -171,15 +208,18 @@ namespace SaintAveline.Testing
                     continue;
                 }
                 count++;
-                var damage = manager.GetComponentData<AnimalDamage>(id);
-                hits += damage.Hits;
-                total += damage.Total;
+                if (manager.HasComponent<AnimalDamage>(id))
+                {
+                    var damage = manager.GetComponentData<AnimalDamage>(id);
+                    hits += damage.Hits;
+                    total += damage.Total;
+                }
                 if (animal.Slot == 0)
                 {
                     _subject = id;
                 }
             }
-            _stats = $"{selected.Name} × {count}    Hits {hits}    Damage {total:0.##}";
+            _stats = selected.Summary(count, hits, total);
         }
 
         private void Overlay(Vector3 center, float radius, Color color, Quaternion rotation, float width)
@@ -215,7 +255,7 @@ namespace SaintAveline.Testing
                     Overlay(center, radius, Color.yellow, Quaternion.FromToRotation(Vector3.up, camera.transform.position - center), 0.014f);
                 }
             }
-            _distances = "Waiting for a bird";
+            _distances = "Waiting for a member";
             if (_ranges && _world.IsCreated && _world.EntityManager.HasComponent<AnimalThreat>(_subject))
             {
                 var manager = _world.EntityManager;
@@ -249,57 +289,51 @@ namespace SaintAveline.Testing
             {
                 GUI.Label(new Rect(24, 62, 292, 22), _distances);
             }
-            if (_open && _flocks.Count > 0)
+            if (_open && _groups.Count > 0)
             {
-                DrawFlockControls();
+                DrawGroupControls();
             }
             GUI.matrix = matrix;
         }
 
-        private void DrawFlockControls()
+        private void DrawGroupControls()
         {
             var manager = _world.EntityManager;
-            float width = 292f / _flocks.Count;
-            for (int i = 0; i < _flocks.Count; i++)
+            float width = 292f / _groups.Count;
+            for (int i = 0; i < _groups.Count; i++)
             {
-                if (GUI.Toggle(new Rect(24 + width * i, 92, width - 2, 28), i == _selected, _flocks[i].Name, GUI.skin.button))
+                if (GUI.Toggle(new Rect(24 + width * i, 92, width - 2, 28), i == _selected, _groups[i].Name, GUI.skin.button))
                 {
                     _selected = i;
                 }
             }
-            var flock = _flocks[_selected];
-            if (!manager.HasComponent<AnimalGroup>(flock.Owner))
+            var selected = _groups[_selected];
+            if (!manager.HasComponent<AnimalGroup>(selected.Owner))
             {
                 return;
             }
-            var group = manager.GetComponentData<AnimalGroup>(flock.Owner);
+            var group = manager.GetComponentData<AnimalGroup>(selected.Owner);
             int count = group.Population.Count;
             GUI.Label(new Rect(24, 132, 160, 24), $"Population    {count}");
             if (GUI.Button(new Rect(190, 126, 60, 28), "−") && count > 0)
             {
-                flock.Respawn(_world, group, count - 1);
+                selected.Resize(_world, group, count - 1);
             }
-            if (GUI.Button(new Rect(254, 126, 60, 28), "+") && count < _maxBirdsPerFlock)
+            if (GUI.Button(new Rect(254, 126, 60, 28), "+") && count < selected.Maximum)
             {
-                flock.Respawn(_world, group, count + 1);
+                selected.Resize(_world, group, count + 1);
             }
-            int current = System.Array.IndexOf(_commands, BirdActivities.Current(group));
-            int next = GUI.SelectionGrid(new Rect(24, 166, 290, 148), current, _labels, 2);
-            if (next >= 0 && next != current)
-            {
-                BirdActivities.Select(ref group, _commands[next], group.Decision.Allowed);
-                manager.SetComponentData(flock.Owner, group);
-            }
+            selected.DrawCommands(manager, group);
             _threats.ReactionsEnabled = GUI.Toggle(new Rect(24, 328, 78, 24), _threats.ReactionsEnabled, "Fear");
             _hitboxes = GUI.Toggle(new Rect(102, 328, 96, 24), _hitboxes, "Hitboxes");
             _ranges = GUI.Toggle(new Rect(198, 328, 118, 24), _ranges, "Detection");
-            if (GUI.Button(new Rect(24, 362, 290, 28), "Reset both flocks"))
+            if (GUI.Button(new Rect(24, 362, 290, 28), "Reset all wildlife"))
             {
-                foreach (var item in _flocks)
+                foreach (var item in _groups)
                 {
-                    if (manager.HasComponent<BirdSpawner>(item.Owner))
+                    if (manager.HasComponent<AnimalGroup>(item.Owner))
                     {
-                        item.Respawn(_world, item.Initial, item.Initial.Population.Count);
+                        item.Reset(_world);
                     }
                 }
             }

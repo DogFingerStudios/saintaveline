@@ -52,7 +52,7 @@
 | ☑ | 8.1.0.1 | Standalone daylight test range with the game player, camera controls, crosshair and equipped pistol |
 | ☑ | 8.1.0.2 | Dedicated ECS SubScene with nearby sparrows, crows, four labeled habitats and visible boundaries |
 | ☑ | 8.1.0.3 | Home range controls, flock size and activity, fear toggle, live damage, hitbox and detection overlays, flock reset |
-| ☐ | 8.1.0.4 | Add test goats and a local ground NavMesh |
+| ☑ | 8.1.0.4 | Test goats, four labeled habitats, herd controls and a local Medium Quadruped NavMesh |
 | ☐ | 8.1.1 | Extend individual hit detection to ground animals, starting with goats |
 | ☐ | 8.2 | Handle lethal hits, falling, landing, cleanup and surviving flock counts |
 | ☐ | 9 | Weather, food availability and population ecology |
@@ -375,6 +375,12 @@ Phase 5 silences sleeping birds. Phase 7.4 schedules sleep, reduces calls during
 - [x] Reuse live flock commands, population spawning, threat settings and pooled damage triggers.
 - [x] Compile player, editor and test assemblies. Check same-size respawn, owner isolation, detection thresholds and pistol hit selection in standalone tests.
 - [ ] Run the disabled-fear regression in Unity Edit Mode. In Play Mode, verify cursor capture, live counters, overlays, threat recovery and repeated resets.
+
+**8.1.0.4 — [Test goats](README.md#test-goats).** The range starts four grazing goats on a temporary floor NavMesh. Press Home and select Goat to test ground movement and fear independently of the bird destinations.
+
+- [x] Reuse the grazing prefab, herd authoring, species, travel gaits and habitat reservations. Add the herd to detection and reset controls.
+- [x] Compile player, editor and test assemblies. Check scene references, territory isolation and eight spawn offsets on a simulated flat floor.
+- [ ] Verify the runtime NavMesh in Unity Play Mode. Check all four trips, fear recovery, repeated resets and scene reload.
 
 **8.1.1 — Ground animal hits (proposed).** Reuse `IDamageable`, the ECS damage record and pistol targeting for goats. Verify that only the struck herd member registers damage and that nearby goats can still flee from a miss.
 
