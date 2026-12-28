@@ -1,3 +1,4 @@
+/* AI: Center the pause actions and keep all six buttons within the menu. */
 .pm-root
 {
   /* AI: Fullscreen overlay */
@@ -27,11 +28,6 @@
   border-right-color: rgba(255,255,255,0.06);
   border-top-color: rgba(255,255,255,0.06);
   border-bottom-color: rgba(255,255,255,0.06);
-  border-left-style: solid;
-  border-right-style: solid;
-  border-top-style: solid;
-  border-bottom-style: solid;
-  row-gap: 12px;
 }
 
 .pm-title
@@ -47,6 +43,7 @@
 .pm-button
 {
   /* AI: Buttons */
+  margin: 5px 0;
   height: 36px;
   font-size: 16px;
   unity-font-style: bold;

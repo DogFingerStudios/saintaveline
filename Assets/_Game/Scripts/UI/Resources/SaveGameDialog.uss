@@ -1,0 +1,71 @@
+/* AI: Style the shared save browser, selection rows and confirmation dialogs. */
+.save-screen, .save-scrim {
+    position: absolute;
+    top: 0; bottom: 0; left: 0; right: 0;
+    align-items: center;
+    justify-content: center;
+    background-color: rgba(3, 14, 15, 0.76);
+    color: rgb(244, 242, 228);
+    font-size: 15px;
+}
+.save-frame, .save-card {
+    background-color: rgba(13, 35, 35, 0.98);
+    border-width: 1px;
+    border-color: rgb(113, 153, 143);
+    padding: 16px 22px;
+}
+.save-frame {
+    width: 94%; max-width: 920px;
+    height: 93%; max-height: 498px;
+}
+.save-card { width: 85%; max-width: 450px; }
+.save-line, .save-footer, .save-body {
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
+}
+.save-brand, .save-muted { font-size: 12px; color: rgb(176, 207, 193); }
+.save-brand, .save-title, .save-place, .save-name, .save-action { -unity-font-style: bold; }
+.save-title { font-size: 30px; margin-bottom: 10px; }
+.save-body {
+    flex-grow: 1; min-height: 0;
+    align-items: stretch;
+    border-top-width: 1px; border-bottom-width: 1px;
+    border-color: rgb(99, 137, 127);
+    padding: 12px 0;
+}
+.save-list { width: 43%; }
+.save-info {
+    width: 55%; padding-left: 15px;
+    border-left-width: 1px; border-left-color: rgb(87, 120, 110);
+}
+.save-image { flex-grow: 1; flex-basis: 0; min-height: 0; overflow: hidden; }
+.save-place { margin-top: 7px; font-size: 20px; white-space: normal; }
+.save-details { font-size: 14px; white-space: normal; color: rgb(208, 226, 215); margin: 5px 0; }
+.save-card .save-details { margin-bottom: 18px; }
+.save-field { margin: 0 0 18px 0; height: 34px; font-size: 16px; }
+.save-row {
+    flex-direction: row; justify-content: flex-start; align-items: center;
+    height: 70px; flex-shrink: 0; margin: 0 3px 5px 0; padding: 7px;
+    border-width: 1px; border-radius: 0;
+    border-color: rgb(67, 100, 94);
+    background-image: none; background-color: rgb(16, 43, 43); color: rgb(246, 244, 231);
+}
+.save-row:hover { background-color: rgb(39, 75, 69); }
+.save-thumb { width: 30%; height: 100%; margin-right: 10px; }
+.save-labels { flex-grow: 1; min-width: 0; align-items: stretch; }
+.save-name, .save-time {
+    -unity-text-align: middle-left;
+    overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
+}
+.save-name { font-size: 17px; }
+.save-time { font-size: 12px; margin-top: 3px; }
+.save-footer { margin-top: 12px; }
+.save-spacer { flex-grow: 1; }
+.save-action { margin: 0 6px 0 0; padding: 0 13px; height: 36px; border-radius: 0; }
+.save-row.save-selected, .save-action.save-primary {
+    color: rgb(9, 32, 30); background-color: rgb(163, 215, 187);
+}
+.save-action.save-primary { min-width: 120px; margin-right: 0; font-size: 17px; }
+.save-action.save-primary:hover { background-color: rgb(197, 242, 212); }
+.save-row:focus, .save-action:focus { border-color: white; }

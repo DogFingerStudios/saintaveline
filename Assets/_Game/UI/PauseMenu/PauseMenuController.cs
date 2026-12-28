@@ -1,3 +1,4 @@
+// AI: Manage pause state and host the settings and save dialogs without resuming gameplay.
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.UIElements;
@@ -5,85 +6,81 @@ using Cursor = UnityEngine.Cursor;
 
 public class PauseMenuController : MonoBehaviour
 {
-    // make PauseMenuController a singleton for easy access
     public static PauseMenuController Instance { get; private set; }
 
-    // AI: Assign in Inspector (scene name must be in Build Settings)
     [SerializeField] private string _mainMenuSceneName = "MainMenu";
 
-    // AI: Cached UI
-    private UIDocument _uiDocument;
+    private VisualElement _screen;
     private VisualElement _root;
-    private VisualElement _settingsOverlay;
-    private Button _btnMainMenu;
-    private Button _btnSettings;
-    private Button _btnExit;
+    private VisualElement _overlay;
+    private Button _load;
+    private SaveGameDialog _browser;
 
     // AI: Pause state and original times
     private bool _isPaused = false;
     private float _cachedTimeScale = 1f;
     private float _cachedFixedDelta = 0.02f;
 
-    private PauseMenuController()
-    {
-        if (Instance != null)
-        {
-            throw new System.Exception("PauseMenuController: Multiple instances detected.");
-        }
-
-        Instance = this;
-    }
-
     private void Awake()
     {
-        // AI: Grab UIDocument and root
-        _uiDocument = GetComponent<UIDocument>();
-        if (_uiDocument != null)
-        {
-            _root = _uiDocument.rootVisualElement.Q<VisualElement>("Root");
-        }
-
-        // AI: Bind buttons
-        var btnResume = _uiDocument.rootVisualElement.Q<Button>("btnResume");
-        _btnMainMenu = _uiDocument.rootVisualElement.Q<Button>("btnMainMenu");
-        _btnSettings = _uiDocument.rootVisualElement.Q<Button>("btnSettings");
-        _btnExit = _uiDocument.rootVisualElement.Q<Button>("btnExit");
-
-        if (btnResume != null)
-        {
-            btnResume.clicked += ResumeGame;
-        }
-
-        if (_btnMainMenu != null)
-        {
-            _btnMainMenu.clicked += () =>
-            {
-                SceneManager.LoadScene(_mainMenuSceneName);
-            };
-        }
-
-        if (_btnSettings != null)
-        {
-            _btnSettings.clicked += OnSettingsClicked;
-        }
-
-        if (_btnExit != null)
-        {
-            _btnExit.clicked += OnExitClicked;
-        }
-
-        _root?.RegisterCallback<PointerDownEvent>(evt =>
-        {
-            Debug.Log($"AI: PointerDown on {_root?.name}");
-        });
-
-        _btnMainMenu?.RegisterCallback<ClickEvent>(evt =>
-        {
-            Debug.Log("AI: ClickEvent on Main Menu");
-        });
-
-        // AI: Ensure hidden on start
+        Instance = this;
+        _screen = GetComponent<UIDocument>().rootVisualElement;
+        _root = _screen.Q("Root");
+        var save = _root.Q<Button>("btnSave");
+        _load = _root.Q<Button>("btnLoad");
+        save.clicked += () => OpenBrowser(SaveGameDialog.Mode.Save, save);
+        _load.clicked += () => OpenBrowser(SaveGameDialog.Mode.Load, _load);
+        _root.Q<Button>("btnResume").clicked += ResumeGame;
+        _root.Q<Button>("btnSettings").clicked += OnSettingsClicked;
+        _root.Q<Button>("btnMainMenu").clicked += OnMainMenuClicked;
+        _root.Q<Button>("btnExit").clicked += OnExitClicked;
         SetMenuVisible(false);
+    }
+
+    private void OnDestroy()
+    {
+        if (Instance == this)
+        {
+            Instance = null;
+        }
+    }
+
+    public void Back()
+    {
+        if (_browser != null)
+        {
+            _browser.Back();
+            return;
+        }
+        ResumeGame();
+    }
+
+    private void OpenBrowser(SaveGameDialog.Mode mode, Button source)
+    {
+        OpenOverlay();
+        _browser = new SaveGameDialog(_overlay, null, mode, () =>
+        {
+            ClearOverlay();
+            SetMenuVisible(true);
+            (source.enabledSelf ? source : _root.Q<Button>("btnSave")).Focus();
+        });
+    }
+
+    private void OpenOverlay()
+    {
+        SetMenuVisible(false);
+        _overlay = new VisualElement();
+        _overlay.style.position = Position.Absolute;
+        _overlay.style.left = _overlay.style.right = 0;
+        _overlay.style.top = _overlay.style.bottom = 0;
+        _screen.Add(_overlay);
+    }
+
+    private void ClearOverlay()
+    {
+        _browser = null;
+        _overlay?.RemoveFromHierarchy();
+        _overlay = null;
     }
 
     public void PauseGame()
@@ -120,8 +117,7 @@ public class PauseMenuController : MonoBehaviour
 
         InputManager.Instance.SetInputState(InputState.Gameplay);
 
-        _settingsOverlay?.RemoveFromHierarchy();
-        _settingsOverlay = null;
+        ClearOverlay();
         _isPaused = false;
 
         // AI: Restore time and physics step
@@ -141,6 +137,7 @@ public class PauseMenuController : MonoBehaviour
 
     private void SetMenuVisible(bool visible)
     {
+        _load.SetEnabled(SampleSaveCatalog.Current.Latest != null);
         if (_root != null)
         {
             _root.style.display = visible ? DisplayStyle.Flex : DisplayStyle.None;
@@ -166,19 +163,9 @@ public class PauseMenuController : MonoBehaviour
 
     private void OnSettingsClicked()
     {
-        if (!_isPaused || _settingsOverlay != null)
-        {
-            return;
-        }
-
-        _settingsOverlay = new VisualElement();
-        _settingsOverlay.style.position = Position.Absolute;
-        _settingsOverlay.style.left = _settingsOverlay.style.right = 0;
-        _settingsOverlay.style.top = _settingsOverlay.style.bottom = 0;
-        _uiDocument.rootVisualElement.Add(_settingsOverlay);
-        new SettingsDialog(_settingsOverlay, null, ResumeGame, inGame: true);
-        SetMenuVisible(false);
-        _settingsOverlay.Q<Button>()?.Focus();
+        OpenOverlay();
+        new SettingsDialog(_overlay, null, ResumeGame, inGame: true);
+        _overlay.Q<Button>()?.Focus();
     }
 
     private void OnExitClicked()
@@ -196,7 +183,7 @@ public class PauseMenuController : MonoBehaviour
         Application.Quit();
 #endif
     }
-    
+
     private void LateUpdate()
     {
         if (_isPaused)
@@ -205,10 +192,7 @@ public class PauseMenuController : MonoBehaviour
             {
                 UnityEngine.Cursor.lockState = CursorLockMode.None;
             }
-            // if (UnityEngine.Cursor.visible == false)
-            // {
-            //     UnityEngine.Cursor.visible = true;
-            // }
+            Cursor.visible = true;
         }
     }
 }

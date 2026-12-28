@@ -1,3 +1,4 @@
+// AI: Manage ladder access, climbing speeds and shared traversal for a leader and follower.
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -11,7 +12,9 @@ public sealed class Ladder : MonoBehaviour, IInteractable
     [SerializeField, Min(0f)] private float _reach = 0.43f;
     [SerializeField, Min(0.1f)] private float _speed = 0.9f;
     [SerializeField, Min(0.1f)] private float _fastSpeed = 1.8f;
+#if UNITY_EDITOR
     [SerializeField, Min(0.1f)] private float _debugSpeed = 30f;
+#endif
 
     private static readonly List<Ladder> _active = new();
     private bool _descending;

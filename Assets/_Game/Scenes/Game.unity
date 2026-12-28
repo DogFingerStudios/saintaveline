@@ -5880,7 +5880,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 8497853822552326300, guid: 2a405954f53c9634482128343354e0fa, type: 3}
       propertyPath: m_AnchoredPosition.y
-      value: 17864
+      value: 18575
       objectReference: {fileID: 0}
     - target: {fileID: 9054857638399687625, guid: 2a405954f53c9634482128343354e0fa, type: 3}
       propertyPath: m_AnchorMax.y
@@ -101222,16 +101222,17 @@ MonoBehaviour:
   _audioVolume: 0
   _view: {fileID: 0}
   _surfaces:
-    _terrainShader: {fileID: 4800000, guid: 170ed625372f438880f9801031f8f83d, type: 3}
-    _roadShader: {fileID: 4800000, guid: 3c9e56f1b8e441e2931716acf051c8a9, type: 3}
+    _terrainMaterial: {fileID: 2100000, guid: d193f56946f1417d8cc4c07d24a82d8a, type: 2}
     _roadRoots:
     - {fileID: 7183540179421323101}
     - {fileID: 6839425345100024001}
     - {fileID: 2113850513}
     - {fileID: 1229615831}
-    _roadMaterials:
-    - {fileID: 2100000, guid: 38e0f6c0765a5374f9a428840748d450, type: 2}
-    - {fileID: 2100000, guid: c29fb90a1e9b4aeca36f790dda866320, type: 2}
+    _roadSurfaces:
+    - _original: {fileID: 2100000, guid: 38e0f6c0765a5374f9a428840748d450, type: 2}
+      _weather: {fileID: 2100000, guid: dad911f52cdd4ceeb5258a641f8d038d, type: 2}
+    - _original: {fileID: 2100000, guid: c29fb90a1e9b4aeca36f790dda866320, type: 2}
+      _weather: {fileID: 2100000, guid: ab56343bed71475f8fb823106523d47d, type: 2}
   _rainShader: {fileID: 4800000, guid: 8dcf8ebb73564246ae663d0621cfc6b1, type: 3}
   _audioOutput: {fileID: -8204998526181063653, guid: 523b4a67017c7464e936f2dcb3d9c40f, type: 2}
   _softRainClip: {fileID: 8300000, guid: dd385701100fc4910bf76c2b1d492ee3, type: 3}

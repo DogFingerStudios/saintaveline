@@ -1,7 +1,11 @@
+<!-- AI: Define the pause menu and entry points for save and load previews. -->
 <ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
+    <Style src="PauseMenu.uss" />
     <ui:VisualElement name="Root" class="pm-root">
-        <ui:VisualElement class="pm-panel" style="align-items: center; justify-content: center; height: 255px;">
+        <ui:VisualElement class="pm-panel" style="align-items: center; justify-content: center; height: 360px;">
             <ui:Button name="btnResume" text="Resume" class="pm-button" style="width: 50%; align-self: center; align-items: auto;" />
+            <ui:Button name="btnSave" text="Save Game" class="pm-button" style="width: 50%; align-self: center;" />
+            <ui:Button name="btnLoad" text="Load Game" class="pm-button" style="width: 50%; align-self: center;" />
             <ui:Button name="btnMainMenu" text="Main Menu" class="pm-button" style="width: 50%; align-self: center;" />
             <ui:Button name="btnSettings" text="Settings" enabled="true" class="pm-button" style="width: 50%; align-self: center;" />
             <ui:Button name="btnExit" text="Exit" class="pm-button" style="width: 50%; align-self: center;" />

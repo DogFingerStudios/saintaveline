@@ -152,8 +152,7 @@ public class InputManager : MonoBehaviour
             }
             else if (CurrentState == InputState.PauseMenu)
             {
-                PauseMenuController.Instance.ResumeGame();
-                this.SetInputState(InputState.Gameplay);
+                PauseMenuController.Instance.Back();
             }
         }
 
