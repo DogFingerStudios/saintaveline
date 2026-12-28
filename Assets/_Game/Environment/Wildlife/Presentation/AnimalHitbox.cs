@@ -1,4 +1,4 @@
-// AI: Bind one body collider to a versioned animal entity and deliver damage to that entity only.
+// AI: Bind one body collider to a versioned animal entity and deliver directional damage to that entity only.
 using SaintAveline.Shared;
 using Unity.Entities;
 using UnityEngine;
@@ -52,7 +52,9 @@ namespace SaintAveline.Wildlife
             Unbind();
         }
 
-        public float TakeDamage(float amount)
+        public float TakeDamage(float amount) => TakeDamage(amount, default);
+
+        public float TakeDamage(float amount, ShotDirection direction)
         {
             if (!isActiveAndEnabled || amount <= 0 || _world == null || !_world.IsCreated || !_body.enabled)
             {
@@ -67,6 +69,7 @@ namespace SaintAveline.Wildlife
             var damage = manager.GetComponentData<AnimalDamage>(_entity);
             if (!damage.Lethal)
             {
+                damage.Direction = new Unity.Mathematics.float3(direction.X, direction.Y, direction.Z);
                 damage.Hits++;
                 damage.Total += amount;
                 manager.SetComponentData(_entity, damage);

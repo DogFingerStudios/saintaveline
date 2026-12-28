@@ -1,4 +1,4 @@
-// AI: Retire lethal hits before wildlife decisions and simulate only gravity, contact and cleanup on the remaining body.
+// AI: Retire lethal hits before wildlife decisions and use directional momentum, gravity and a short roll onto the support plane on the remaining body.
 using SaintAveline.Wildlife;
 using Unity.Entities;
 using Unity.Mathematics;
@@ -14,24 +14,46 @@ namespace SaintAveline.Birds
     internal struct BirdFall : IComponentData
     {
         public float3 Velocity;
+        public float Roll;
+        public bool Contact;
         public bool Settled;
+        private float _elapsed;
+        private quaternion _start;
+        private quaternion _target;
         private const float _radius = 0.055f;
 
         public void Land(ref LocalTransform pose, float3 point, float3 normal)
         {
-            var forward = math.forward(pose.Rotation);
-            var tangent = math.normalizesafe(forward - normal * math.dot(forward, normal), math.forward());
+            float3 forward = math.forward(pose.Rotation);
+            float3 tangent = math.normalizesafe(forward - normal * math.dot(forward, normal),
+                math.normalizesafe(math.cross(math.right(), normal), math.forward()));
             pose.Position = point + normal * _radius;
-            pose.Rotation = math.mul(quaternion.LookRotationSafe(tangent, normal), quaternion.RotateZ(math.PIHALF));
+            _start = pose.Rotation;
+            _target = math.mul(quaternion.LookRotationSafe(tangent, normal), quaternion.RotateZ(Roll * math.PIHALF));
             Velocity = default;
-            Settled = true;
+            Contact = true;
+        }
+
+        public bool FindSupport(ref LocalTransform pose, float3 point)
+        {
+            if (!DeathSurface.Sample(Physics.defaultPhysicsScene, point, math.forward(pose.Rotation),
+                0.085f, 0.05f, 0.12f, DeathSurface.Solids, out var center, out var normal))
+            {
+                return false;
+            }
+            Land(ref pose, center, normal);
+            return true;
         }
 
         public bool Advance(ref LocalTransform pose, float dt)
         {
-            if (Settled)
+            if (Contact)
             {
-                return true;
+                _elapsed += dt;
+                float blend = math.smoothstep(0, 0.22f, _elapsed);
+                pose.Rotation = math.slerp(_start, _target, blend);
+                Settled = _elapsed >= 0.22f;
+                return Settled;
             }
 
             // AI: Sweep each flight segment to prevent tunneling through terrain.
@@ -40,12 +62,15 @@ namespace SaintAveline.Birds
             Velocity += gravity * dt;
             float distance = math.length(delta);
             if (distance > 0 && Physics.SphereCast(pose.Position + math.up() * _radius, _radius,
-                delta / distance, out var hit, distance, Physics.DefaultRaycastLayers & ~WeaponTrace.WildlifeMask,
+                delta / distance, out var hit, distance, DeathSurface.Solids,
                 QueryTriggerInteraction.Ignore))
             {
                 if (hit.normal.y > 0.25f)
                 {
-                    Land(ref pose, hit.point, hit.normal);
+                    if (!FindSupport(ref pose, hit.point))
+                    {
+                        Land(ref pose, hit.point, hit.normal);
+                    }
                 }
                 else
                 {
@@ -55,7 +80,7 @@ namespace SaintAveline.Birds
                 return false;
             }
             pose.Position += delta;
-            pose.Rotation = math.mul(pose.Rotation, quaternion.RotateZ(4 * dt));
+            pose.Rotation = math.mul(pose.Rotation, quaternion.RotateZ(Roll * 4 * dt));
             return false;
         }
     }
@@ -82,7 +107,7 @@ namespace SaintAveline.Birds
             return settled;
         }
 
-        protected override void BeginDeath(Entity id, in Animal animal)
+        protected override void BeginDeath(Entity id, in Animal animal, in DeathImpact impact)
         {
             var manager = EntityManager;
             // AI: The habitat registry rebuilds its occupancy from the adjusted claims after this system.
@@ -98,16 +123,16 @@ namespace SaintAveline.Birds
             manager.SetComponentData(animal.Group, claim);
 
             var pose = manager.GetComponentData<LocalTransform>(id);
-            var fall = new BirdFall();
+            var fall = new BirdFall { Roll = impact.Roll, Velocity = impact.Direction * 1.35f };
             var visit = manager.GetComponentData<BirdVisit>(id);
             if (manager.IsComponentEnabled<BirdPerched>(id) ||
                 (manager.IsComponentEnabled<BirdHopping>(id) && visit.Pose != BirdPose.Hop))
             {
-                fall.Land(ref pose, pose.Position, math.up());
+                fall.FindSupport(ref pose, pose.Position);
             }
             else
             {
-                fall.Velocity = manager.IsComponentEnabled<BirdSteering>(id)
+                fall.Velocity += manager.IsComponentEnabled<BirdSteering>(id)
                     ? manager.GetComponentData<BirdVelocity>(id).Velocity
                     : visit.TravelVelocity;
             }

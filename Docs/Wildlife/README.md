@@ -1,4 +1,4 @@
-<!-- AI: Run the wildlife test range and configure traversal detection, shared animal health and cleanup, wildlife hits, threats and alarms, restore species routines, flock dispersal, wildlife needs, schedules, territories, activities, movement and animation. -->
+<!-- AI: Run the wildlife test range and configure traversal detection, shared animal health, impact reactions and cleanup, wildlife hits, threats and alarms, restore species routines, flock dispersal, wildlife needs, schedules, territories, activities, movement and animation. -->
 # Saint Aveline wildlife
 
 ## Wildlife test range
@@ -316,7 +316,7 @@ Select **== WILDLIFE == → Test Goats → Herd Authoring**. **Herd hits** shows
 Edit the species asset before Play Mode. The range and island share these assets. **Bird Spawner Authoring → Survivors** shows living birds, configured count and deaths. **Flock hits** and the range totals include removed birds. **Inspect member** lists survivors only. **Reset all wildlife** restores the starting populations and clears bodies and counters.
 
 - A lethal hit disables the hitbox. The bird stops calling, steering and visiting habitats. It releases its landing spot and one reserved place. Surviving birds keep their entities, needs and damage.
-- A perched bird settles where it was hit. An airborne bird retains its velocity, falls under gravity and settles on contact with a supporting surface. The visual freezes in its last pose and rolls onto its side. A fall without support times out after 20 seconds.
+- A perched bird settles where it was hit. An airborne bird retains its velocity, falls under gravity and settles on contact with a supporting surface. On contact the wings fold and the body rolls onto its side. A fall without support times out after 20 seconds.
 - Cleanup returns the visual to the pool. Splitting and rejoining count surviving members. An empty flock stays empty until reset, a population rebuild or scene reload. Deaths are local to the running population.
 
 ## Phase 8.2.1 — Shared mortality and goat death
@@ -335,6 +335,17 @@ Edit **Health** and **Cleanup Seconds** on the species asset before spawning. Th
 - **Survivors** shows the live count and configured size. **Herd hits** and the Home panel retain damage from dead members. **Inspect member** lists living animals. Changing gait or activity does not restore dead goats. **Reset all wildlife** clears losses and restores the original groups.
 
 **Implementation.** AnimalSpecies supplies health and cleanup time. AnimalDeathSystem detects lethal damage, records losses, removes living components and handles cleanup. BirdDeathSystem handles flight and shared route capacity. GroundDeathSystem stops navigation and directs the ground posture solver. Both use the existing weapon trace and damage interface.
+
+## Phase 8.2.2 — Directional impacts and terrain contact
+
+In **WildlifeTesting**, press **Home**, disable **Fear** and select **Goat → Feed**. Fire the lethal shot from the animal’s left. Reset the range and repeat from its right. The animal should roll away from the incoming shot. The direction of the last hit determines the response. Damage scores and health settings are unchanged.
+
+- **Goats** fold their legs and roll to the side. Shots from the front or rear add a short pitching motion. The spine height follows the ground independently of the roll. The navigation root stays in place.
+- **Birds** retain their velocity and receive a small push in the shot direction while airborne. On contact, the existing idle animation folds the wings while the bird rolls over 0.22 seconds. A perched bird checks for support before settling. Cleanup timing starts after settling.
+- **Terrain** uses five downward probes at the center, front, rear and sides of the body. The shared DeathSurface helper fits a support plane and raises it over steps. Missing edge samples use the center surface as a reference. The probes ignore triggers, wildlife hitboxes and the Water layer. This does not simulate floating.
+- **Nearly head-on or directionless hits** use the animal’s slot to select a consistent roll side. Existing damage calls without direction remain supported.
+
+The range floor is flat. Use the island for slope, stair and shoreline checks. For goats, verify the surface collider is included in **Quadruped Foot Placement → Ground Layers**. The current pose uses the existing skeleton and procedural leg solver. Extreme drops or narrow ledges can still leave parts of the body unsupported.
 
 ## Ground travel
 

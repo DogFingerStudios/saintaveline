@@ -1,4 +1,4 @@
-// AI: BirdPresentationSystem reuses population visuals and adjusts call frequency for the current routine.
+// AI: BirdPresentationSystem blends contact poses, reuses population visuals and adjusts call frequency for the current routine.
 using SaintAveline.Wildlife;
 using System.Collections.Generic;
 using Unity.Entities;
@@ -36,12 +36,12 @@ namespace SaintAveline.Birds
                 }
             }
 
-            foreach (var (bird, pose) in SystemAPI.Query<RefRO<Animal>, RefRO<LocalTransform>>().WithAll<BirdFall>())
+            foreach (var (bird, pose, fall) in SystemAPI.Query<RefRO<Animal>, RefRO<LocalTransform>, RefRO<BirdFall>>())
             {
                 if (_pools.TryGetValue(bird.ValueRO.Population, out var pool) &&
                     pool.TryPlaceBody(bird.ValueRO.Slot, pose.ValueRO, out var visual))
                 {
-                    visual.Freeze();
+                    visual.ApplyDeath(fall.ValueRO);
                 }
             }
 

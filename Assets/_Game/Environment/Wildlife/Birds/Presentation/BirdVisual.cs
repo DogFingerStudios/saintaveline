@@ -1,4 +1,4 @@
-// AI: Animate pooled birds and attach a body hitbox to the existing bird skeleton.
+// AI: Animate live birds and fold wings on contact and attach a body hitbox to the existing bird skeleton.
 using SaintAveline.Wildlife;
 using UnityEngine;
 
@@ -22,6 +22,7 @@ namespace SaintAveline.Birds
 
         private Animator _animator;
         private bool _holdingPose;
+        private bool _folding;
         private float _animationSpeed = 1;
         private float _waitForPose;
 
@@ -66,9 +67,17 @@ namespace SaintAveline.Birds
             };
         }
 
-        internal void Freeze()
+        internal void ApplyDeath(in BirdFall fall)
         {
-            _animator.speed = 0;
+            if (fall.Contact && !_folding)
+            {
+                _folding = true;
+                _animator.SetBool(_flying, false);
+                _animator.SetBool(_landing, false);
+                _animator.SetBool(_perched, true);
+                _animator.CrossFadeInFixedTime(_idle, 0.14f, 0);
+            }
+            _animator.speed = fall.Contact && !fall.Settled ? 1 : 0;
         }
 
         internal void Apply(BirdPose pose, in BirdVelocity flight, float deltaTime)
@@ -135,6 +144,7 @@ namespace SaintAveline.Birds
 
         private void OnEnable()
         {
+            _folding = false;
             _pose = BirdPose.Fly;
             _animator.SetBool(_perched, false);
             _animator.SetBool(_landing, false);

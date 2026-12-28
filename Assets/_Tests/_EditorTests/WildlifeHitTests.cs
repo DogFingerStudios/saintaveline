@@ -1,4 +1,4 @@
-// AI: Verify shared mortality, herd and flock cleanup, goat hit regions, wildlife range, physical cover, first hits and versioned entity bindings in an isolated test world.
+// AI: Verify impact direction, terrain support, shared mortality, herd and flock cleanup, goat hit regions, wildlife range, physical cover, first hits and versioned entity bindings in an isolated test world.
 using SaintAveline.Shared;
 using SaintAveline.Birds;
 using Unity.Mathematics;
@@ -37,6 +37,55 @@ public sealed class WildlifeHitTests
         WeaponTrace.Unequip(_root.transform);
         Object.DestroyImmediate(_root);
         _world.Dispose();
+    }
+
+    [Test]
+    public void LethalShotControlsRollInAnimalSpace()
+    {
+        Manager.SetComponentData(_first, new AnimalDamage { MaxHealth = 40 });
+        _body.TakeDamage(20, new ShotDirection(-1, 0, 0));
+        _body.TakeDamage(20, new ShotDirection(1, 0, 0));
+        var shot = Manager.GetComponentData<AnimalDamage>(_first).Direction;
+        var right = new DeathImpact(shot, quaternion.identity, 0);
+        var left = new DeathImpact(shot, quaternion.RotateY(math.PI), 0);
+        Assert.AreEqual(-1, right.Roll);
+        Assert.AreEqual(1, left.Roll);
+        Assert.AreEqual(1, new DeathImpact(math.forward(), quaternion.identity, 0).Pitch);
+    }
+
+    private void Surface(Vector3 position, Vector3 size, float incline = 0, int layer = 0)
+    {
+        var box = new GameObject("Support").AddComponent<BoxCollider>();
+        box.transform.SetParent(_root.transform, false);
+        box.transform.localPosition = position;
+        box.transform.localRotation = Quaternion.Euler(incline, 0, 0);
+        box.size = size;
+        box.gameObject.layer = layer;
+        Physics.SyncTransforms();
+    }
+
+    [Test]
+    public void SupportFollowsSlopeAndIgnoresWater()
+    {
+        Surface(Vector3.down * 0.05f, new Vector3(2, 0.1f, 2), 20);
+        Surface(Vector3.up * 0.18f, new Vector3(2, 0.02f, 2), 0, 4);
+        Assert.IsTrue(DeathSurface.Sample(Physics.defaultPhysicsScene, _origin, Vector3.forward,
+            0.36f, 0.2f, 0.45f, ~0, out var center, out var normal));
+        Assert.Less(Vector3.Angle(normal, Quaternion.Euler(20, 0, 0) * Vector3.up), 1);
+        Assert.AreEqual(_origin.y, center.y, 0.01f);
+    }
+
+    [Test]
+    public void StepSupportsChestWithoutPullingBodyIntoMissingGround()
+    {
+        Surface(new Vector3(0, -0.05f, 0), new Vector3(1, 0.1f, 0.4f));
+        Surface(new Vector3(0, 0.15f, 0.4f), new Vector3(1, 0.1f, 0.4f));
+        Assert.IsTrue(DeathSurface.Sample(Physics.defaultPhysicsScene, _origin, Vector3.forward,
+            0.36f, 0.2f, 0.45f, ~0, out var center, out var normal));
+        Assert.AreEqual(_origin.y + 0.1f, center.y, 0.002f);
+        Assert.Less(normal.z, 0);
+        Assert.IsFalse(DeathSurface.Sample(Physics.defaultPhysicsScene, _origin + Vector3.back, Vector3.forward,
+            0.36f, 0.2f, 0.45f, ~0, out _, out _));
     }
 
     [Test]
@@ -140,7 +189,8 @@ public sealed class WildlifeHitTests
             Assert.AreEqual(0, _body.TakeDamage(20));
             Assert.IsFalse(_body.GetComponent<Collider>().enabled);
             system.Update();
-            Assert.AreEqual(perched, Manager.GetComponentData<BirdFall>(_first).Settled);
+            Assert.AreEqual(perched, Manager.GetComponentData<BirdFall>(_first).Contact);
+            Assert.IsFalse(Manager.GetComponentData<BirdFall>(_first).Settled);
             Assert.AreEqual(19, Manager.GetComponentData<HabitatReservation>(owner).Slots);
             Assert.AreEqual(19, Manager.GetComponentData<FlockRoute>(owner).Count);
             Assert.AreEqual(20, Manager.GetComponentData<BirdSpawner>(owner).Count);

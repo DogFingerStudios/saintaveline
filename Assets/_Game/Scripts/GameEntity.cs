@@ -1,4 +1,4 @@
-// AI: Share health, damage and interactions for game entities.
+// AI: Share health, directional damage and interactions for game entities.
 using SaintAveline.Shared;
 using System;
 using System.Reflection;
@@ -22,6 +22,11 @@ public abstract class GameEntity : MonoBehaviour, IDamageable
     {
         Velocity = (_entityTransform.position - _lastPosition) / Time.deltaTime;
         _lastPosition = _entityTransform.position;
+    }
+
+    public virtual float TakeDamage(float amount, ShotDirection direction)
+    {
+        return TakeDamage(amount);
     }
 
     public abstract float TakeDamage(float amount);

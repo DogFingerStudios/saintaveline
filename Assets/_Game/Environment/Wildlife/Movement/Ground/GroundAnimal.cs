@@ -1,4 +1,4 @@
-// AI: GroundAnimal restores standalone commands and connects individual needs, a schedule, body hitboxes, retirement, model, grazing cycle, posture and NavMeshAgent to one wildlife entity.
+// AI: GroundAnimal restores standalone commands and connects individual needs, a schedule, body hitboxes, directional collapse, model, grazing cycle, posture and NavMeshAgent to one wildlife entity.
 using Unity.Entities;
 using Unity.Transforms;
 using UnityEngine;
@@ -216,9 +216,10 @@ namespace SaintAveline.Wildlife
             }
         }
 
-        internal void Retire()
+        internal void Retire(in DeathImpact impact)
         {
             _posture = GetComponent<GroundPosture>();
+            _posture?.BeginCollapse(impact.Roll, impact.Pitch);
             _retired = true;
             StopLiving();
             GetComponent<NavMeshAgent>().enabled = false;

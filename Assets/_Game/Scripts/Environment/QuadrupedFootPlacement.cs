@@ -1,4 +1,4 @@
-// AI: QuadrupedFootPlacement fits traveling, standing, kneeling, sleeping and collapsed poses to terrain without moving its navigation root.
+// AI: QuadrupedFootPlacement fits traveling, standing, kneeling, sleeping and directional collapses to terrain without moving its navigation root.
 using System;
 using SaintAveline.Wildlife;
 using UnityEngine;
@@ -29,6 +29,9 @@ public sealed class QuadrupedFootPlacement : GroundPosture
     private float _offset;
     private bool _posed;
     private bool _hasGroundSample;
+    private bool _hasRestingPlane;
+    private Vector3 _restingCenter;
+    private Vector3 _restingNormal;
 
     private void OnEnable()
     {
@@ -64,6 +67,7 @@ public sealed class QuadrupedFootPlacement : GroundPosture
         Restore();
         _offset = 0;
         _hasGroundSample = false;
+        _hasRestingPlane = false;
     }
 
     private void Restore()
@@ -121,6 +125,10 @@ public sealed class QuadrupedFootPlacement : GroundPosture
         {
             leg.Apply(transform.forward, _weight);
         }
+        if (CollapseWeight == 0)
+        {
+            _hasRestingPlane = false;
+        }
         if (Fold > 0)
         {
             Recline();
@@ -132,7 +140,18 @@ public sealed class QuadrupedFootPlacement : GroundPosture
     {
         Vector3 center = transform.position;
         Vector3 normal = Vector3.up;
-        if (_physics.Raycast(center + Vector3.up * _probeRange, Vector3.down, out var hit,
+        if (CollapseWeight > 0)
+        {
+            if (!_hasRestingPlane)
+            {
+                DeathSurface.Sample(_physics, center, transform.forward, 0.36f, 0.2f,
+                    Mathf.Max(_probeRange, 0.45f), _groundLayers, out _restingCenter, out _restingNormal);
+                _hasRestingPlane = true;
+            }
+            center = _restingCenter;
+            normal = _restingNormal;
+        }
+        else if (_physics.Raycast(center + Vector3.up * _probeRange, Vector3.down, out var hit,
             2 * _probeRange, _groundLayers, QueryTriggerInteraction.Ignore) && hit.normal.y >= 0.6f)
         {
             center = hit.point;
@@ -152,13 +171,17 @@ public sealed class QuadrupedFootPlacement : GroundPosture
         Vector3 pivot = _body.position - transform.position;
         float height = Mathf.Lerp(pivot.y, _restHeight + breath, depth);
         height = Mathf.Lerp(height, _restHeight * 0.61f, collapse);
-        tilt = Quaternion.AngleAxis(72 * collapse, forward) * tilt;
+        // AI: Keep the spine above the fitted plane as the shoulders roll. Pitch decays before contact.
+        float recoil = 4 * collapse * (1 - collapse);
+        var support = Quaternion.Slerp(tilt, slope, collapse);
+        tilt = Quaternion.AngleAxis(72 * RollSide * collapse, forward) *
+            Quaternion.AngleAxis(12 * ImpactPitch * recoil, right) * tilt;
         foreach (var leg in _legs)
         {
             leg.CaptureStandingPose();
         }
         _body.position = Vector3.Lerp(transform.position, center, depth) +
-            tilt * new Vector3(pivot.x, height, pivot.z);
+            support * new Vector3(pivot.x, height, pivot.z);
         _body.rotation = tilt * _body.rotation;
         foreach (var leg in _legs)
         {

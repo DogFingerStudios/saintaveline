@@ -2,9 +2,26 @@
 using Unity.Collections;
 using Unity.Entities;
 using Unity.Transforms;
+using Unity.Mathematics;
 
 namespace SaintAveline.Wildlife
 {
+    // AI: Share directional response across flying and grounded bodies without coupling the weapon to a rig.
+    public readonly struct DeathImpact
+    {
+        public readonly float3 Direction;
+        public readonly float Roll;
+        public readonly float Pitch;
+
+        public DeathImpact(float3 direction, quaternion rotation, int slot)
+        {
+            Direction = math.normalizesafe(direction);
+            float3 local = math.mul(math.inverse(rotation), Direction);
+            Roll = math.abs(local.x) > 0.05f ? -math.sign(local.x) : ((slot & 1) == 0 ? 1 : -1);
+            Pitch = local.z;
+        }
+    }
+
     public struct PopulationLosses : IComponentData
     {
         public int Deaths;
@@ -43,7 +60,7 @@ namespace SaintAveline.Wildlife
 
         protected abstract ComponentType LivingType { get; }
         protected abstract ComponentType BodyType { get; }
-        protected abstract void BeginDeath(Entity id, in Animal animal);
+        protected abstract void BeginDeath(Entity id, in Animal animal, in DeathImpact impact);
         protected abstract bool Settled(Entity id, float dt);
         protected virtual void Recycle(Entity id)
         {
@@ -107,7 +124,8 @@ namespace SaintAveline.Wildlife
                 manager.AddComponentData(owner, losses);
             }
             // AI: Preserve ownership for reset. Strip movement, threats, needs, personal claims and damage together.
-            BeginDeath(id, animal);
+            var pose = manager.GetComponentData<LocalTransform>(id);
+            BeginDeath(id, animal, new DeathImpact(damage.Direction, pose.Rotation, animal.Slot));
             manager.SetArchetype(id, _body);
             manager.SetComponentData(id, new AnimalRemains { TimeLeft = damage.CleanupSeconds });
         }

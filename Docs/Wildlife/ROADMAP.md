@@ -1,4 +1,4 @@
-<!-- AI: Track the wildlife test range, shared detectability, species perception, wildlife mortality, individual hits, wildlife threats, alarms, routine continuity, species routines, flock dispersal, individual needs, schedules and pending gameplay checks. -->
+<!-- AI: Track the wildlife test range, shared detectability, species perception, wildlife mortality, directional reactions, individual hits, wildlife threats, alarms, routine continuity, species routines, flock dispersal, individual needs, schedules and pending gameplay checks. -->
 # Wildlife simulation roadmap
 
 ## Phase overview
@@ -45,7 +45,7 @@
 | ☑ | 8.0.1 | Configure detection, escape and recovery per species |
 | ☑ | 8.0.2 | Relay local group alarms, play spatial calls and alert nearby enemy patrols |
 | ☑ | 8.0.3 | Shared detectability, traversal signatures and species vision and hearing |
-| ☐ | 8.0.4 | Check field of view, line of sight and concealment |
+| ☐ | 8.0.4 | **Next** — Check field of view, line of sight and concealment |
 | ☐ | 8.0.5 | Add suspicion, alert behavior and gradual recovery |
 | ☐ | 8.0.6 | Adjust movement noise by surface and footstep timing |
 | ☑ | 8.1 | Detect player pistol hits on individual birds in flight, on a perch or on the ground |
@@ -56,7 +56,7 @@
 | ☑ | 8.1.1 | Track individual goat hits with animated body regions, herd totals and per-member damage |
 | ☑ | 8.2 | Bird health, lethal hits, gravity, landing, pooled cleanup and surviving flock counts |
 | ☑ | 8.2.1 | Shared mortality, goat collapse, herd survivor counts and cleanup |
-| ☐ | 8.2.2 | **Next** — Improve death poses, physical reactions and terrain alignment |
+| ☑ | 8.2.2 | Directional impacts, wing folding, goat collapse and terrain contact |
 | ☐ | 9 | Weather, food availability and population ecology |
 | ☐ | 10 | Simulation LODs, scheduled updates for distant birds and rendering optimization |
 | ☐ | 11 | Large-scale performance testing and tuning |
@@ -405,7 +405,11 @@ Phase 5 silences sleeping birds. Phase 7.4 schedules sleep, reduces calls during
 - [x] Preserve herd totals and surviving members. Add cleanup and goat mortality regression tests.
 - [ ] Run WildlifeHitTests in Unity Edit Mode. In Play Mode verify standing, running and sleeping goats, habitat reuse, reset during collapse and bird regression.
 
-**8.2.2 — Physical reactions.** Refine impact direction, pose transitions and contact on uneven terrain. Check slopes, stairs and shoreline edges.
+**8.2.2 — [Directional impacts and terrain contact](README.md#phase-822--directional-impacts-and-terrain-contact).** The pistol passes the final trace direction through the shared damage interface. Birds and ground animals use the same impact calculation and support probes.
+
+- [x] Use the lethal shot to select roll direction. Blend birds into a folded pose and keep goat body height independent of roll.
+- [x] Check opposite shot directions, five slopes, partial support on a step and 72 simulated falls in standalone checks.
+- [ ] Run WildlifeHitTests in Unity Edit Mode. In Play Mode check wing folding, opposite-side shots, slopes, stair edges, shorelines and reset during collapse.
 
 ### Later schedule integration
 

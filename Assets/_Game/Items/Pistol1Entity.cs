@@ -1,4 +1,4 @@
-// AI: Resolve player and NPC pistol shots, cover, recoil and firing effects.
+// AI: Resolve player and NPC pistol shots, impact direction, cover, recoil and firing effects.
 #nullable enable
 using SaintAveline.Shared;
 using SaintAveline.Wildlife;
@@ -264,6 +264,7 @@ public class Pistol1Entity : GunEntity
         float range = _pistolItemData!.FireRange;
         RaycastHit hit;
         bool struck;
+        Vector3 traceStart = Muzzle;
         Vector3 end;
         if (owner is PlayerEntity player)
         {
@@ -274,6 +275,7 @@ public class Pistol1Entity : GunEntity
             Vector3 eye = player.GetComponent<PlayerAnimation>().ViewPivot.position;
             Vector3 direction = (target - Muzzle).normalized;
             // AI: A long barrel may already protrude through cover. Test the path to it first.
+            traceStart = eye;
             struck = WeaponTrace.Linecast(eye, Muzzle, out hit, _shotMask);
             if (!struck && Vector3.Dot(direction, camera.transform.forward) <= 0f)
             {
@@ -290,6 +292,7 @@ public class Pistol1Entity : GunEntity
             {
                 if (!struck)
                 {
+                    traceStart = Muzzle;
                     struck = WeaponTrace.Raycast(new Ray(Muzzle, direction), out hit, range, _shotMask);
                 }
                 end = Muzzle + direction * range;
@@ -310,7 +313,8 @@ public class Pistol1Entity : GunEntity
             var entity = hit.collider.GetComponentInParent<IDamageable>();
             if (entity != null && !ReferenceEquals(entity, owner))
             {
-                entity.TakeDamage(_pistolItemData.DamageScore);
+                Vector3 direction = (hit.point - traceStart).normalized;
+                entity.TakeDamage(_pistolItemData.DamageScore, new ShotDirection(direction.x, direction.y, direction.z));
             }
         }
         StartCoroutine(FireRayEffect(end));

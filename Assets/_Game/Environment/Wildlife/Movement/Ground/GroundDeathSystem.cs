@@ -1,4 +1,4 @@
-// AI: Stop each struck ground animal and let its existing posture solver settle the body before reuse.
+// AI: Stop each struck ground animal and let its posture solver roll and settle the body before reuse.
 using Unity.Entities;
 
 #if UNITY_EDITOR
@@ -20,9 +20,9 @@ namespace SaintAveline.Wildlife
 
         private GroundAnimal Visual(Entity id) => EntityManager.GetComponentData<GroundBody>(id).Visual.Value;
 
-        protected override void BeginDeath(Entity id, in Animal animal)
+        protected override void BeginDeath(Entity id, in Animal animal, in DeathImpact impact)
         {
-            Visual(id).Retire();
+            Visual(id).Retire(impact);
         }
 
         protected override bool Settled(Entity id, float dt)
