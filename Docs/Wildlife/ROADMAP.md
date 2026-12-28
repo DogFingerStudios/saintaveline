@@ -1,4 +1,4 @@
-<!-- AI: Track the wildlife test range and per-group sensory controls, shared detectability, species perception, suspicion and alertness, sight and concealment, wildlife mortality, directional reactions, individual hits, wildlife threats, alarms, routine continuity, species routines, flock dispersal, individual needs, schedules and pending gameplay checks. -->
+<!-- AI: Track the wildlife test range and per-group sensory controls, footstep noise, shared detectability, species perception, suspicion and alertness, sight and concealment, wildlife mortality, directional reactions, individual hits, wildlife threats, alarms, routine continuity, species routines, flock dispersal, individual needs, schedules and pending gameplay checks. -->
 # Wildlife simulation roadmap
 
 ## Phase overview
@@ -47,7 +47,7 @@
 | ☑ | 8.0.3 | Shared detectability, traversal signatures and species vision and hearing |
 | ☑ | 8.0.4 | Species viewing angles, batched sight checks and concealment |
 | ☑ | 8.0.5 | Individual awareness, alert pauses and gradual recovery |
-| ☐ | 8.0.6 | **Next** — Adjust movement noise by surface and footstep timing |
+| ☑ | 8.0.6 | Surface-dependent footstep pulses, landing and ladder contacts, and eight test lanes |
 | ☑ | 8.1 | Detect player pistol hits on individual birds in flight, on a perch or on the ground |
 | ☑ | 8.1.0.1 | Standalone daylight test range with the game player, camera controls, crosshair and equipped pistol |
 | ☑ | 8.1.0.2 | Dedicated ECS SubScene with nearby sparrows, crows, four labeled habitats and visible boundaries |
@@ -58,7 +58,7 @@
 | ☑ | 8.2 | Bird health, lethal hits, gravity, landing, pooled cleanup and surviving flock counts |
 | ☑ | 8.2.1 | Shared mortality, goat collapse, herd survivor counts and cleanup |
 | ☑ | 8.2.2 | Directional impacts, wing folding, goat collapse and terrain contact |
-| ☐ | 9 | Weather, food availability and population ecology |
+| ☐ | 9 | **Next** — Weather, food availability and population ecology |
 | ☐ | 10 | Simulation LODs, scheduled updates for distant birds and rendering optimization |
 | ☐ | 11 | Large-scale performance testing and tuning |
 
@@ -368,7 +368,12 @@ Phase 5 silences sleeping birds. Phase 7.4 schedules sleep, reduces calls during
 - [x] Show awareness in the range and expose states in the Inspector. Compile player, editor and tests. Check timing at 15, 30, 60 and 120 updates per second and simulate a goat pausing and resuming its visit.
 - [ ] Run WildlifeRoutineTests in Unity. Verify the Home overlay, head lift and turn, reservation retention, alarm timing and recovery in Play Mode.
 
-**8.0.6 — Movement noise.** Reuse footstep contacts and surface information to modify the traversal state's noise. Keep sound detection independent of audio playback volume. Verify that quiet steps on dirt and running on wood produce different detection distances.
+**8.0.6 — [Footsteps and surface noise](README.md#phase-806--footsteps-and-surface-noise).**
+
+- [x] Reuse animated foot plants, landing and ladder boot contacts. Scale traversal noise by surface and keep detection independent of audio playback.
+- [x] Evaluate the latest pulse at its contact position through existing hearing and awareness settings. Show the surface and hearing radius in WildlifeTesting and add eight comparison lanes.
+- [x] Compile player, editor and tests. Check surface multipliers, terrain classification, expiry, muted hearing and 10,000 cue comparisons in a standalone harness.
+- [ ] Run WildlifeRoutineTests in Unity and verify foot plant timing, crouching, landings, ladder rungs, muted audio and lane ranges in Play Mode.
 
 #### Individual damage and survival
 

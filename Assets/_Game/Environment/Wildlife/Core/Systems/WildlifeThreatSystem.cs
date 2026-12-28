@@ -1,4 +1,4 @@
-// AI: Accumulate player cues per animal and bypass suspicion for urgent sounds, then update reactions and relay local group warnings.
+// AI: Accumulate stationary footstep pulses and continuous player cues per animal and bypass suspicion for urgent sounds, then update reactions and relay local group warnings.
 using System.Collections.Generic;
 using SaintAveline.Shared;
 using Unity.Entities;
@@ -13,6 +13,9 @@ namespace SaintAveline.Wildlife
         internal static readonly Queue<float4> Sounds = new Queue<float4>();
         private static Transform _player;
         private static IDetectable _source;
+        private static IMovementContactSource _contacts;
+        public static string LastSurface => LastContact.Surface;
+        internal static MovementContact LastContact => _contacts?.Contact ?? default;
 
         public static Transform Player
         {
@@ -21,6 +24,7 @@ namespace SaintAveline.Wildlife
             {
                 _player = value;
                 Controller = value ? value.GetComponent<CharacterController>() : null;
+                _contacts = value ? value.GetComponent<IMovementContactSource>() : null;
                 _source = value ? value.GetComponent<IDetectable>() : null;
             }
         }
@@ -70,6 +74,18 @@ namespace SaintAveline.Wildlife
             return new float2(MuteSight ? 0 : ranges.x, MuteHearing ? 0 : ranges.y);
         }
 
+        public float ContactRange(in AnimalThreat observer, float noise)
+        {
+            return MuteHearing ? 0 : observer.Settings.PlayerRadius * observer.Settings.HearingMultiplier * noise;
+        }
+
+        // AI: Compare relative cue strength without dividing by a disabled sense's zero range.
+        public static bool PreferContact(float distanceSquared, float radius, float contactSquared, float reach)
+        {
+            return reach > 0 && contactSquared <= reach * reach &&
+                (radius <= 0 || contactSquared * radius * radius < distanceSquared * reach * reach);
+        }
+
         public bool Hears(in AnimalThreat observer, float distanceSquared, float range)
         {
             return !MuteHearing && observer.Hears(distanceSquared, range);
@@ -104,7 +120,9 @@ namespace SaintAveline.Wildlife
 
         public float2 PlayerRanges(Entity owner, in AnimalThreat animal)
         {
-            var ranges = WildlifeSenseFilter.Read(EntityManager, owner).Ranges(animal, WildlifeSignals.PlayerSignature);
+            var filter = WildlifeSenseFilter.Read(EntityManager, owner);
+            var ranges = filter.Ranges(animal, WildlifeSignals.PlayerSignature);
+            ranges.y = math.max(ranges.y, filter.ContactRange(animal, WildlifeSignals.LastContact.NoiseAt(UnityEngine.Time.timeAsDouble)));
             var player = WildlifeSignals.Player;
             if (player)
             {
@@ -150,6 +168,9 @@ namespace SaintAveline.Wildlife
             bool present = player && player.gameObject.activeInHierarchy;
             var signature = present ? WildlifeSignals.PlayerSignature : default;
             float3 origin = present ? (float3)player.position : default;
+            var contact = present ? WildlifeSignals.LastContact : default;
+            float noise = contact.NoiseAt(UnityEngine.Time.timeAsDouble);
+            float3 point = new float3(contact.X, contact.Y, contact.Z);
             float cover = present ? _sight.Begin(origin, WildlifeSignals.Controller) : 1;
             var filters = SystemAPI.GetComponentLookup<WildlifeSenseFilter>(true);
             if (present)
@@ -199,7 +220,16 @@ namespace SaintAveline.Wildlife
                     }
                     var ranges = filter.Ranges(state, signature);
                     float radius = math.max(ranges.y, ranges.x * cover * state.Exposure);
-                    if (state.Escaping || !state.Observe(origin, math.distancesq(origin, position), radius, dt))
+                    float distance = math.distancesq(origin, position);
+                    float reach = filter.ContactRange(state, noise);
+                    float contactDistance = math.distancesq(point, position);
+                    if (WildlifeSenseFilter.PreferContact(distance, radius, contactDistance, reach))
+                    {
+                        source = point;
+                        distance = contactDistance;
+                        radius = reach;
+                    }
+                    if (state.Escaping || !state.Observe(source, distance, radius, dt))
                     {
                         continue;
                     }

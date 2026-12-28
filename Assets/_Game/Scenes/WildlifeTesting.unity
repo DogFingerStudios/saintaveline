@@ -1,6 +1,6 @@
 %YAML 1.1
 %TAG !u! tag:unity3d.com,2011:
-# AI: Test the equipped player, one goat herd and two bird flocks on a fixed daylight range.
+# AI: Test the equipped player, one goat herd and two bird flocks on a fixed daylight range with footstep lanes.
 --- !u!29 &1
 OcclusionCullingSettings:
   m_ObjectHideFlags: 0
@@ -132,6 +132,7 @@ GameObject:
   - component: {fileID: 551910696}
   - component: {fileID: 551910695}
   - component: {fileID: 551910694}
+  - component: {fileID: 551910697}
   m_Layer: 0
   m_Name: Range Floor (100 m)
   m_TagString: Untagged
@@ -139,6 +140,18 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
+--- !u!114 &551910697
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 551910692}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a78681f895b1435a8621abf5a4a9c432, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
 --- !u!4 &551910693
 Transform:
   m_ObjectHideFlags: 0

@@ -1,4 +1,4 @@
-// AI: WildlifeRoutineTests exercises individual awareness, population sense filters, vision, concealment, hearing, saved routines, silent clock changes and checkpoint recovery in an isolated ECS world.
+// AI: WildlifeRoutineTests exercises contact timing, surface noise, individual awareness, population sense filters, vision, concealment, hearing, saved routines, silent clock changes and checkpoint recovery in an isolated ECS world.
 using System.IO;
 using NUnit.Framework;
 using SaintAveline;
@@ -79,6 +79,49 @@ public sealed class WildlifeRoutineTests
         observer.Settings.PlayerRadius = 0;
         Assert.IsFalse(observer.Detects(0, new DetectionSignature(1, 1)));
         Assert.IsTrue(observer.Hears(25, 50));
+    }
+
+    [TestCase(SurfaceType.Grass, 1.8f)]
+    [TestCase(SurfaceType.Sand, 2.1f)]
+    [TestCase(SurfaceType.Dirt, 3f)]
+    [TestCase(SurfaceType.Concrete, 3.3f)]
+    [TestCase(SurfaceType.Gravel, 3.9f)]
+    [TestCase(SurfaceType.Wood, 4.5f)]
+    [TestCase(SurfaceType.Metal, 5.4f)]
+    [TestCase(SurfaceType.ShallowWater, 6f)]
+    public void WalkingContactsRespectSurfaceHearingAndExpiry(SurfaceType surface, float expected)
+    {
+        var goat = new AnimalThreat
+        {
+            Settings = AssetDatabase.LoadAssetAtPath<AnimalSpecies>(_root + "Goats/Goat.asset").Threats
+        };
+        var noise = new FootstepAudio.SurfaceNoise();
+        var contact = new MovementContact(1, 0, 2, 0.5f * noise[surface], surface.ToString(), 1.28);
+        var filter = new WildlifeSenseFilter();
+        Assert.AreEqual(expected, filter.ContactRange(goat, contact.NoiseAt(1)), 0.001f);
+        Assert.AreEqual(0, filter.ContactRange(goat, contact.NoiseAt(1.28)));
+        filter.MuteHearing = true;
+        Assert.AreEqual(0, filter.ContactRange(goat, contact.NoiseAt(1)));
+    }
+
+    [Test]
+    public void StrongestCueUsesItsOwnPositionAndRange()
+    {
+        Assert.IsTrue(WildlifeSenseFilter.PreferContact(100, 0, 9, 3));
+        Assert.IsFalse(WildlifeSenseFilter.PreferContact(100, 0, 10, 3));
+        Assert.IsFalse(WildlifeSenseFilter.PreferContact(1, 5, 4, 3));
+        Assert.IsTrue(WildlifeSenseFilter.PreferContact(16, 5, 4, 3));
+        Assert.IsFalse(WildlifeSenseFilter.PreferContact(0, 0, 0, 0));
+    }
+
+    [TestCase("Heather_TerrainLayer", SurfaceType.Grass)]
+    [TestCase("Black_Sand_TerrainLayer", SurfaceType.Sand)]
+    [TestCase("Pebbles_A_TerrainLayer", SurfaceType.Gravel)]
+    [TestCase("Tidal_Pools_TerrainLayer", SurfaceType.ShallowWater)]
+    [TestCase("NewLayer", SurfaceType.Dirt)]
+    public void IslandTerrainLayersUseExistingMaterials(string layer, SurfaceType expected)
+    {
+        Assert.AreEqual(expected, SurfaceIdentifier.TerrainSurface(layer));
     }
 
     [Test]

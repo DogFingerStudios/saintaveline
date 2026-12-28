@@ -1,4 +1,4 @@
-// AI: Control player traversal and publish the active state's signature from measured movement.
+// AI: Control player traversal and separate continuous visibility and ambient noise from contact noise.
 using SaintAveline.Shared;
 using UnityEngine;
 
@@ -23,7 +23,18 @@ public class FPSMovement : MonoBehaviour, ITraversalLeader, IDetectable
     private TraversalState _traversal;
     private float _travelSpeed;
     private float _fullSpeed;
-    public DetectionSignature Signature => _traversal.Sample(_travelSpeed, _fullSpeed);
+    private FootstepAudio _contacts;
+    public DetectionSignature MovementSample => _traversal.Sample(_travelSpeed, _fullSpeed);
+    public DetectionSignature Signature
+    {
+        get
+        {
+            var sample = MovementSample;
+            return _contacts && _contacts.isActiveAndEnabled
+                ? new DetectionSignature(sample.Visibility, _traversal.Sample(0, _fullSpeed).Noise)
+                : sample;
+        }
+    }
 
     private void SetTraversal(TraversalState state, float speed, float fullSpeed)
     {
@@ -80,6 +91,7 @@ public class FPSMovement : MonoBehaviour, ITraversalLeader, IDetectable
 
     private void Awake()
     {
+        _contacts = GetComponent<FootstepAudio>();
         SetTraversal(_walking, 0, moveSpeed);
         _controller = GetComponent<CharacterController>();
 

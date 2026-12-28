@@ -1,4 +1,4 @@
-<!-- AI: Run the wildlife test range, track awareness, isolate senses per group and configure traversal detection, sight and cover, shared animal health, impact reactions and cleanup, wildlife hits, threats and alarms, restore species routines, flock dispersal, wildlife needs, schedules, territories, activities, movement and animation. -->
+<!-- AI: Run the wildlife test range, test surface noise, track awareness, isolate senses per group and configure traversal detection, sight and cover, shared animal health, impact reactions and cleanup, wildlife hits, threats and alarms, restore species routines, flock dispersal, wildlife needs, schedules, territories, activities, movement and animation. -->
 # Saint Aveline wildlife
 
 ## Wildlife test range
@@ -46,7 +46,7 @@ Press **Home** in the Game view to release the cursor and open the panel. The si
 | Sight | Uncheck to disable direct sight for the selected group. The cyan sector disappears. |
 | Group Alarms | Uncheck to stop witnesses in the selected group from warning other members or emitting alarm calls. Direct witnesses can still flee. |
 | Hitboxes | Yellow outlines follow active body triggers on birds and goats. Equip the pistol and move into range. An outline does not guarantee a clear shot. |
-| Detection | The cyan sector shows the lowest surviving member’s viewing angle and maximum sight range after soft cover. The pink ring shows movement hearing. The status line shows this member’s awareness or escape state. Both overlays work with Fear off. Walls do not clip the overlay. Zero ranges are hidden. |
+| Detection | The cyan sector shows the lowest surviving member’s viewing angle and maximum sight range after soft cover. The pink ring shows current hearing range. The label shows the last contact surface even after the pulse expires. The status line shows this member’s awareness or escape state. Both overlays work with Fear off. Walls do not clip the overlay. Zero ranges are hidden. |
 | Reset all wildlife | Restore eight feeding sparrows, four resting crows and four feeding goats with their original gait. Clear damage and release old reservations. Keep the player, ammo, Fear, per-group toggles and overlays unchanged. |
 
 **Phase 8.1.0.5 — Test one sense at a time.** Press **Home**, select **Sparrow**, **Crow** or **Goat** and enable **Fear** and **Detection**. Fear controls all groups. The three controls below it apply only to the selected group.
@@ -282,9 +282,9 @@ When the player approaches, a nearby idle or patrolling enemy can investigate th
 | Climbing | 0.7 → 1 | 0 → 0.7 |
 | Airborne | 1 → 1.2 | 0 → 0 |
 
-Ground and airborne states use horizontal speed. Climbing uses actual travel along the ladder relative to normal climbing speed. The player emits no continuous noise while airborne by default. Surface and footstep effects are planned for Phase 8.0.6.
+Ground and airborne states use horizontal speed. Climbing uses actual travel along the ladder relative to normal climbing speed. The player emits no continuous noise while airborne by default. Ground and ladder movement noise uses [timed contacts](#phase-806--footsteps-and-surface-noise).
 
-**Tune the observer.** On the species asset, open **Threats**. Sight range equals Player Radius × Sight Multiplier × Visibility. Movement hearing range equals Player Radius × Hearing Multiplier × Noise. Either sense can build awareness and trigger escape. Distances are measured in 3D from the player transform to the animal. The table gives maximum direct detection distances in the open, facing the player.
+**Tune the observer.** On the species asset, open **Threats**. Sight range equals Player Radius × Sight Multiplier × Visibility. Footstep hearing range equals Player Radius × Hearing Multiplier × Movement Noise × Surface Multiplier. Either sense can build awareness and trigger escape. Sight uses the player position and footsteps use the contact point. The table gives maximum open-ground ranges on dirt during a footfall, with the animal facing the player.
 
 | Player motion | Sparrow | Crow | Goat |
 | --- | ---: | ---: | ---: |
@@ -326,11 +326,32 @@ Press **Home** in WildlifeTesting. Select **Goat**, set **Feed**, turn on **Fear
 | 40% to below 100% | Alert. Feeding or drinking goats stop, raise their heads and turn toward the last cue. They retain their habitat slot. Birds continue their current activity. |
 | 100% | Confirm danger, clear the meter and start the existing escape and group alarm sequence. |
 
-Each animal uses the larger of its current movement hearing range and unobstructed sight range. The latest sight sample applies between staggered checks. Both senses together count as one cue. Confirmation time decreases linearly from **Confirm Seconds** at the outer edge to zero at one quarter of the effective range. At closer distances, detection confirms immediately.
+Each animal uses the strongest cue relative to its range. A nearby footstep can outweigh a distant visual cue. The latest sight sample applies between staggered checks. Both senses together count as one cue. Confirmation time decreases linearly from **Confirm Seconds** at the outer edge to zero at one quarter of the effective range. At closer distances, detection confirms immediately.
 
 When cues stop, awareness fades at a constant rate. A goat at 50% takes two seconds to calm with **Forget Seconds** set to four. It resumes feeding below 40%. A new cue can build on the remaining awareness. Turn **Fear** off to clear awareness immediately.
 
 Audible gunshots, explosions and relayed group warnings bypass suspicion. **Startle Seconds** still applies after confirmation. **Recovery Seconds** controls regrouping after escape. Tune these values under [Threats](#tune-a-species).
+
+## Phase 8.0.6 — Footsteps and surface noise
+
+In **WildlifeTesting**, eight colored lanes appear ahead of spawn at Play Mode startup. Press **Home**, select **Goat** and turn on **Detection** and **Hearing**. Disable **Sight** and **Group Alarms**. Leave **Fear** off to compare ranges without moving the herd. Close the panel and walk straight along each strip. The pink ring pulses on contact. Turn Fear on to check awareness.
+
+| Lane from left to right | Noise multiplier | Goat hearing at full walking speed |
+| --- | ---: | ---: |
+| Grass | 0.6× | 1.8 m |
+| Sand | 0.7× | 2.1 m |
+| Dirt | 1.0× | 3.0 m |
+| Concrete | 1.1× | 3.3 m |
+| Gravel | 1.3× | 3.9 m |
+| Wood | 1.5× | 4.5 m |
+| Metal | 1.8× | 5.4 m |
+| Shallow water | 2.0× | 6.0 m |
+
+**Tune the player.** Select **Player → Footstep Audio → Noise** to change these multipliers. **Contact Seconds** defaults to 0.28 simulation seconds. The latest contact replaces the previous one and stays at its original position until expiry. A landing uses at least **Landing Noise** (default 1) before surface scaling. Ladder boot contacts use metal. Hand grips only play audio. **FPS Movement** still controls movement noise by traversal state and measured speed. Rest noise remains continuous. Muting the Audio Source or removing a clip does not mute detection.
+
+**Assign a surface.** Set **Surface Identifier → Surface Type** on the solid collider or a parent. Explicit tags take priority. Otherwise a solid Water layer hit uses shallow water. Terrain uses the dominant painted layer. Grass and heather map to grass, pebbles and rocks to gravel, sand to sand, tidal pools to shallow water and pavement to concrete. Other terrain uses dirt. Untagged solid objects use concrete. Trigger volumes alone do not produce a splash.
+
+The lanes use existing floor material and audio clips. Shallow water simulates sound range only. The lane labels and strips are created by **Footstep Test Lanes** on **Range Floor (100 m)**. The overlay shows the selected animal’s range, so an animal does not have to be inside that range for a comparison.
 
 ## Phase 8.1 — Individual bird hits
 

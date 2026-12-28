@@ -1,4 +1,4 @@
-// AI: Control each test population’s senses and activities and display individual awareness, hitboxes and detection ranges.
+// AI: Control each test population’s senses and activities and display footstep ranges, individual awareness, hitboxes and detection ranges.
 using System.Collections.Generic;
 using SaintAveline.Birds;
 using SaintAveline.Wildlife;
@@ -328,7 +328,8 @@ namespace SaintAveline.Testing
                 var heading = Quaternion.Euler(0, Mathf.Atan2(forward.x, forward.z) * Mathf.Rad2Deg, 0);
                 Overlay(position, ranges.x, Color.cyan, heading, 0.05f, angle);
                 Overlay(position, ranges.y, Color.magenta, Quaternion.identity, 0.09f);
-                _distances = $"Cyan sight {ranges.x:0.0} m / {angle:0}°    Pink hearing {ranges.y:0.0} m";
+                var surface = WildlifeSignals.LastSurface ?? "Quiet";
+                _distances = $"Sight {ranges.x:0.0} m / {angle:0}°    {surface} {ranges.y:0.0} m";
             }
             for (int i = _used; i < _overlays.Count; i++)
             {

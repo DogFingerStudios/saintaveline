@@ -1,8 +1,55 @@
+// AI: Sample animated contacts once for sound playback and independent, surface-dependent movement cues.
+using SaintAveline.Shared;
 using UnityEngine;
 
 [RequireComponent(typeof(AudioSource))]
-public class FootstepAudio : MonoBehaviour
+public class FootstepAudio : MonoBehaviour, IMovementContactSource
 {
+    [System.Serializable]
+    public sealed class SurfaceNoise
+    {
+        [Min(0)] public float Grass = 0.6f;
+        [Min(0)] public float Sand = 0.7f;
+        [Min(0)] public float Dirt = 1;
+        [Min(0)] public float Concrete = 1.1f;
+        [Min(0)] public float Gravel = 1.3f;
+        [Min(0)] public float Wood = 1.5f;
+        [Min(0)] public float Metal = 1.8f;
+        [Min(0)] public float ShallowWater = 2;
+
+        public float this[SurfaceType surface] => surface switch
+        {
+            SurfaceType.Grass => Grass,
+            SurfaceType.Sand => Sand,
+            SurfaceType.Dirt => Dirt,
+            SurfaceType.Gravel => Gravel,
+            SurfaceType.Wood => Wood,
+            SurfaceType.Metal => Metal,
+            SurfaceType.ShallowWater => ShallowWater,
+            _ => Concrete
+        };
+    }
+
+    [SerializeField] private SurfaceNoise _noise = new SurfaceNoise();
+    [SerializeField, Min(0.01f)] private float _contactSeconds = 0.28f;
+    [SerializeField, Min(0)] private float _landingNoise = 1;
+    private FPSMovement _movement;
+    public MovementContact Contact { get; private set; }
+
+    private void OnDisable()
+    {
+        Contact = default;
+        _leftRaised = _rightRaised = false;
+        _ladder = null;
+    }
+
+    private void Emit(Vector3 point, SurfaceType surface, float minimum = 0)
+    {
+        float noise = Mathf.Max(minimum, _movement.MovementSample.Noise) * _noise[surface];
+        Contact = new MovementContact(point.x, point.y, point.z, noise, surface.ToString(),
+            Time.timeAsDouble + _contactSeconds);
+    }
+
     public AudioClip[] concreteSteps;
     public AudioClip[] woodSteps;
     public AudioClip[] dirtSteps;
@@ -31,6 +78,7 @@ public class FootstepAudio : MonoBehaviour
     public void BindFeet(Animator animator)
     {
         _source = GetComponent<AudioSource>();
+        _movement = GetComponent<FPSMovement>();
         _rig = animator.transform;
         _left = animator.GetBoneTransform(HumanBodyBones.LeftFoot);
         _right = animator.GetBoneTransform(HumanBodyBones.RightFoot);
@@ -39,13 +87,13 @@ public class FootstepAudio : MonoBehaviour
 
     public void SampleContacts(bool walking, bool landed)
     {
-        if (!isActiveAndEnabled || !IsEnabled || !walking || landed)
+        if (!isActiveAndEnabled || !walking || landed)
         {
             _leftRaised = false;
             _rightRaised = false;
-            if (isActiveAndEnabled && IsEnabled && landed)
+            if (isActiveAndEnabled && landed)
             {
-                PlayAt(_left.position.y <= _right.position.y ? _left.position : _right.position);
+                PlayAt(_left.position.y <= _right.position.y ? _left.position : _right.position, _landingNoise);
             }
             return;
         }
@@ -60,7 +108,7 @@ public class FootstepAudio : MonoBehaviour
 
     public void SampleLadder(LadderClimber climber)
     {
-        if (!climber.Attached || !isActiveAndEnabled || !IsEnabled)
+        if (!climber.Attached || !isActiveAndEnabled)
         {
             _ladder = null;
             return;
@@ -90,6 +138,7 @@ public class FootstepAudio : MonoBehaviour
         // AI: A quiet grip must never mask the next boot strike at low frame rates.
         if (landing || (boot && Time.time >= _nextBoot))
         {
+            Emit(transform.position, SurfaceType.Metal);
             PlayContact(_rungSteps, ref _lastStep, landing ? 1f : 0.8f);
             _nextBoot = Time.time + 0.105f;
         }
@@ -102,7 +151,7 @@ public class FootstepAudio : MonoBehaviour
 
     private void PlayContact(AudioClip[] clips, ref int previous, float volume)
     {
-        if (clips == null || clips.Length == 0)
+        if (!IsEnabled || !_source.isActiveAndEnabled || clips == null || clips.Length == 0)
         {
             return;
         }
@@ -127,7 +176,7 @@ public class FootstepAudio : MonoBehaviour
         return false;
     }
 
-    private void PlayAt(Vector3 ankle)
+    private void PlayAt(Vector3 ankle, float minimum = 0)
     {
         if (!Physics.Raycast(ankle + Vector3.up * 0.15f, Vector3.down, out RaycastHit hit,
                 0.5f, _groundMask, QueryTriggerInteraction.Ignore))
@@ -135,18 +184,16 @@ public class FootstepAudio : MonoBehaviour
             return;
         }
 
-        var surface = hit.collider.GetComponentInParent<SurfaceIdentifier>();
-        AudioClip[] clips = concreteSteps;
-        if (surface != null && surface.surfaceType == SurfaceType.Wood)
+        var surface = SurfaceIdentifier.Resolve(hit);
+        Emit(hit.point, surface, minimum);
+        var clips = surface switch
         {
-            clips = woodSteps;
-        }
-        else if (surface != null && surface.surfaceType == SurfaceType.Dirt)
-        {
-            clips = dirtSteps;
-        }
+            SurfaceType.Wood => woodSteps,
+            SurfaceType.Dirt or SurfaceType.Grass or SurfaceType.Sand or SurfaceType.Gravel => dirtSteps,
+            _ => concreteSteps
+        };
 
-        if (clips != null && clips.Length > 0)
+        if (IsEnabled && _source.isActiveAndEnabled && clips != null && clips.Length > 0)
         {
             _source.pitch = Random.Range(0.9f, 1.1f);
             _source.PlayOneShot(clips[Random.Range(0, clips.Length)]);
