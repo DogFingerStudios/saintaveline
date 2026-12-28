@@ -20,7 +20,22 @@ Select **Test Sparrows** (eight birds, initially feeding) or **Test Crows** (fou
 
 The rings mark the actual 6 m habitat radii. Both flocks can use any site. The drinking area and roost use the same flat surface as the other sites. To move a destination, edit its Transform in the [test SubScene](../../Assets/_Game/Testing/Wildlife/WildlifeTestingEntities.unity). **Wildlife Range** reads the baked centers, radii and names for the rings and camera-facing labels. Adjust **Label Height** on **== WILDLIFE ==**.
 
-For combat tests, watch **Flock hits** and **Inspect member**. A near miss can scatter both flocks. Only a hit increments damage. Move back to spawn and let the birds recover before the next approach. Stop and restart Play Mode for a fresh population. The flocks use the game's species assets, so editing those assets also affects the island.
+For combat tests, watch **Flock hits** and **Inspect member**. A near miss can scatter both flocks. Only a hit increments damage. Move back to spawn and let the birds recover before the next approach. The flocks use the game's species assets, so editing those assets also affects the island.
+
+### Range controls
+
+Press **Home** in the Game view to release the cursor and open the panel. The simulation continues. Press **Home** again to return to the player. The compact display keeps the selected flock’s live count, hits and total damage visible. Hits do not kill birds yet.
+
+| Control | Effect |
+| --- | --- |
+| Sparrow or Crow | Select the flock for population, activity, counters and detection rings. Activity uses the same live command as the Inspector. |
+| Population − / + | Respawn only the selected flock with 0–12 birds. This clears its hits. Set one flock to zero to isolate the other. Two full flocks fit one 24-place site. |
+| Fear | On by default. Turn it off to clear both flocks’ threat reactions and suppress new reactions to movement, gunfire and alarms. Birds continue their activities and take hits. |
+| Hitboxes | Yellow outlines follow active body triggers on both flocks. Equip the pistol and move into range. An outline does not guarantee a clear shot. |
+| Detection | Cyan shows sight and pink shows hearing around bird 1 of the selected flock. The horizontal rings show the current player detection distances, even with fear off. Actual checks use 3D distance. A zero radius has no ring. |
+| Reset both flocks | Respawn the initial eight feeding sparrows and four resting crows. Clear damage and release old reservations. Keep the player, ammo, fear setting and overlays unchanged. |
+
+For a repeatable shot, turn **Fear** off, enable **Hitboxes**, select **Sparrow** and choose **Feed**. Close the panel, wait for landing and aim at the center of a yellow outline. Compare the counter after a miss and a direct hit.
 
 ## Where to find things
 

@@ -15,6 +15,18 @@ namespace SaintAveline.Birds
 
     public static class BirdActivities
     {
+        public static BirdActivity Current(in AnimalGroup group)
+        {
+            return group.Plan.Enabled ? BirdActivity.Scheduled :
+                group.Decision.FlightOnly ? BirdActivity.FlightOnly : BirdIntent.Command(group.Decision.Command);
+        }
+
+        public static void Select(ref AnimalGroup group, BirdActivity activity, HabitatUse allowed)
+        {
+            group.Plan.Select(activity == BirdActivity.Scheduled);
+            group.Decision = BirdIntent.Policy(activity, allowed);
+        }
+
         public static void Request(EntityManager manager, Entity bird, BirdActivity activity)
         {
             var owner = manager.GetComponentData<Animal>(bird).Population;

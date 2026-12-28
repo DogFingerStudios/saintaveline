@@ -38,11 +38,21 @@ namespace SaintAveline.Wildlife
         public bool Escaping => _remaining > Settings.RecoverySeconds;
         public string Status => Startled ? "Startled" : Escaping ? "Fleeing" : "Regrouping";
 
+        public void Calm()
+        {
+            _remaining = 0;
+        }
+
+        public float2 DetectionRanges(in DetectionSignature signature)
+        {
+            return new float2(Settings.PlayerRadius * Settings.SightMultiplier * signature.Visibility,
+                Settings.PlayerRadius * signature.Noise * Settings.HearingMultiplier);
+        }
+
         public bool Detects(float distanceSquared, in DetectionSignature signature)
         {
-            float sight = Settings.PlayerRadius * Settings.SightMultiplier * signature.Visibility;
-            return (sight > 0 && distanceSquared <= sight * sight) ||
-                Hears(distanceSquared, Settings.PlayerRadius * signature.Noise);
+            float radius = math.cmax(DetectionRanges(signature));
+            return radius > 0 && distanceSquared <= radius * radius;
         }
 
         public bool Hears(float distanceSquared, float range)

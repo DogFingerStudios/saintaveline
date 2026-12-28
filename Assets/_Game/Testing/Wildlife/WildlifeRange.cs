@@ -1,4 +1,4 @@
-// AI: Display the test range crosshair and camera-facing labels above the live ECS habitat boundaries.
+// AI: Manage test controls and display the range crosshair and camera-facing labels above the live ECS habitat boundaries.
 using System.Collections.Generic;
 using SaintAveline.Wildlife;
 using Unity.Collections;
@@ -7,7 +7,7 @@ using UnityEngine;
 
 namespace SaintAveline.Testing
 {
-    public sealed class WildlifeRange : MonoBehaviour
+    public sealed partial class WildlifeRange : MonoBehaviour
     {
         [SerializeField] private Renderer _floor;
         [SerializeField] private float _labelHeight = 3.5f;
@@ -21,6 +21,7 @@ namespace SaintAveline.Testing
         {
             Tint(_floor, new Color(0.40f, 0.47f, 0.37f));
             _world = World.DefaultGameObjectInjectionWorld;
+            InitializeControls();
             _sites = _world.EntityManager.CreateEntityQuery(typeof(WildlifeHabitat), typeof(HabitatLabel));
         }
 
@@ -29,17 +30,21 @@ namespace SaintAveline.Testing
             if (_world != null && _world.IsCreated)
             {
                 _sites.Dispose();
+                _owners.Dispose();
+                _members.Dispose();
             }
         }
 
-        private static void Tint(Renderer target, Color color)
+        private MaterialPropertyBlock _properties;
+
+        private void Tint(Renderer target, Color color)
         {
-            var properties = new MaterialPropertyBlock();
-            properties.SetColor("_BaseColor", color);
-            target.SetPropertyBlock(properties);
+            _properties ??= new MaterialPropertyBlock();
+            _properties.SetColor("_BaseColor", color);
+            target.SetPropertyBlock(_properties);
         }
 
-        private LineRenderer CreateRing()
+        private LineRenderer CreateRing(List<LineRenderer> pool)
         {
             var ring = new GameObject().AddComponent<LineRenderer>();
             ring.transform.SetParent(transform, false);
@@ -54,12 +59,13 @@ namespace SaintAveline.Testing
                 float angle = 2 * Mathf.PI * i / ring.positionCount;
                 ring.SetPosition(i, new Vector3(Mathf.Cos(angle), 0, Mathf.Sin(angle)));
             }
-            _rings.Add(ring);
+            pool.Add(ring);
             return ring;
         }
 
         private void Update()
         {
+            UpdateControls();
             // AI: The SubScene loads asynchronously and can be edited during Play Mode.
             if (Time.unscaledTime < _refresh || !_world.IsCreated)
             {
@@ -71,7 +77,7 @@ namespace SaintAveline.Testing
             for (int i = 0; i < sites.Length; i++)
             {
                 var site = manager.GetComponentData<WildlifeHabitat>(sites[i]);
-                var ring = i < _rings.Count ? _rings[i] : CreateRing();
+                var ring = i < _rings.Count ? _rings[i] : CreateRing(_rings);
                 ring.name = manager.GetComponentData<HabitatLabel>(sites[i]).Name.ToString();
                 ring.transform.position = (Vector3)site.Center + Vector3.up * 0.04f;
                 ring.transform.localScale = Vector3.one * site.Radius;
@@ -85,6 +91,12 @@ namespace SaintAveline.Testing
         }
 
         private void OnGUI()
+        {
+            DrawLabels();
+            DrawControls();
+        }
+
+        private void DrawLabels()
         {
             Camera camera = Camera.main;
             if (!camera || Event.current.type != EventType.Repaint)

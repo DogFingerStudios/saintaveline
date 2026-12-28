@@ -35,8 +35,7 @@ namespace SaintAveline.Birds
             bool active = playing && manager.Exists(_owner);
             var group = active ? manager.GetComponentData<AnimalGroup>(_owner) : default;
             var allowed = active ? group.Decision.Allowed : (HabitatUse)mask.intValue;
-            var activity = active ? (group.Plan.Enabled ? BirdActivity.Scheduled : group.Decision.FlightOnly ? BirdActivity.FlightOnly :
-                BirdIntent.Command(group.Decision.Command)) : (BirdActivity)command.intValue;
+            var activity = active ? BirdActivities.Current(group) : (BirdActivity)command.intValue;
             using (new EditorGUI.DisabledScope(playing && !active))
             {
                 EditorGUI.BeginChangeCheck();
@@ -48,8 +47,7 @@ namespace SaintAveline.Birds
                 {
                     if (active)
                     {
-                        group.Plan.Select(activity == BirdActivity.Scheduled);
-                        group.Decision = policy;
+                        BirdActivities.Select(ref group, activity, allowed);
                         manager.SetComponentData(_owner, group);
                     }
                     else

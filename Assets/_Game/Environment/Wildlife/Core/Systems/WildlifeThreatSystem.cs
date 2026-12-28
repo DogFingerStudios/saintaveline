@@ -67,8 +67,31 @@ namespace SaintAveline.Wildlife
         private readonly List<AudioSource> _voices = new List<AudioSource>();
         private Unity.Mathematics.Random _random = new Unity.Mathematics.Random(721);
 
+        public bool ReactionsEnabled { get; set; } = true;
+
+        public void ResetAlarm(Entity group)
+        {
+            _cooldowns.Remove(group);
+        }
+
+        public float2 PlayerRanges(in AnimalThreat animal)
+        {
+            return animal.DetectionRanges(WildlifeSignals.PlayerSignature);
+        }
+
         protected override void OnUpdate()
         {
+            if (!ReactionsEnabled)
+            {
+                WildlifeSignals.Sounds.Clear();
+                _cooldowns.Clear();
+                foreach (var reaction in SystemAPI.Query<RefRW<AnimalThreat>>())
+                {
+                    reaction.ValueRW.Calm();
+                }
+                return;
+            }
+
             float dt = SystemAPI.Time.DeltaTime;
             if (dt <= 0)
             {

@@ -1,3 +1,4 @@
+// AI: Spawn and replace the members of each registered population on the simulation thread.
 using System.Collections.Generic;
 using Unity.Collections;
 using Unity.Entities;
@@ -12,6 +13,13 @@ namespace SaintAveline.Wildlife
         private readonly List<Entity> _changed = new List<Entity>();
         private EntityQuery _animals;
 
+        private readonly HashSet<Entity> _respawns = new HashSet<Entity>();
+
+        public void RequestRespawn(Entity owner)
+        {
+            _respawns.Add(owner);
+        }
+
         protected abstract void CollectPopulations();
         protected abstract void Initialize(Entity owner, in T settings, NativeArray<Entity> animals);
 
@@ -23,7 +31,7 @@ namespace SaintAveline.Wildlife
         protected void Track(Entity owner, in T settings)
         {
             _retired.Remove(owner);
-            if (!_populations.TryGetValue(owner, out var previous) || !previous.Matches(settings))
+            if (_respawns.Contains(owner) || !_populations.TryGetValue(owner, out var previous) || !previous.Matches(settings))
             {
                 _populations[owner] = settings;
                 _changed.Add(owner);
@@ -39,6 +47,7 @@ namespace SaintAveline.Wildlife
                 _retired.Add(owner);
             }
             CollectPopulations();
+            _respawns.Clear();
             if (_changed.Count == 0 && _retired.Count == 0)
             {
                 return;

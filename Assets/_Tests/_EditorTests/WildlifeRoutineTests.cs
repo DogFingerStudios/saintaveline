@@ -107,6 +107,28 @@ public sealed class WildlifeRoutineTests
         Assert.AreEqual(1u, _manager.GetComponentData<AnimalThreat>(listener).Sequence);
     }
 
+    [Test]
+    public void DisabledFearClearsActiveReactionsAndDiscardsSounds()
+    {
+        var threats = _world.CreateSystemManaged<WildlifeThreatSystem>();
+        var bird = AddAnimal(_manager.CreateEntity(typeof(AnimalGroup)), 1);
+        _world.SetTime(new Unity.Core.TimeData(1, 0.1f));
+        WildlifeSignals.Report(Vector3.zero, 2);
+        threats.Update();
+        Assert.IsTrue(_manager.GetComponentData<AnimalThreat>(bird).Active);
+
+        threats.ReactionsEnabled = false;
+        WildlifeSignals.Report(Vector3.zero, 2);
+        threats.Update();
+        Assert.IsFalse(_manager.GetComponentData<AnimalThreat>(bird).Active);
+        threats.ReactionsEnabled = true;
+        threats.Update();
+        Assert.IsFalse(_manager.GetComponentData<AnimalThreat>(bird).Active);
+        WildlifeSignals.Report(Vector3.zero, 2);
+        threats.Update();
+        Assert.AreEqual(2u, _manager.GetComponentData<AnimalThreat>(bird).Sequence);
+    }
+
     private Entity AddAnimal(Entity owner, float x)
     {
         var id = _manager.CreateEntity(typeof(Animal), typeof(LocalTransform), typeof(AnimalThreat));

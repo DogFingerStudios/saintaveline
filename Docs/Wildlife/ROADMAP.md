@@ -51,7 +51,7 @@
 | ☑ | 8.1 | Detect player pistol hits on individual birds in flight, on a perch or on the ground |
 | ☑ | 8.1.0.1 | Standalone daylight test range with the game player, camera controls, crosshair and equipped pistol |
 | ☑ | 8.1.0.2 | Dedicated ECS SubScene with nearby sparrows, crows, four labeled habitats and visible boundaries |
-| ☐ | 8.1.0.3 | Add optional test controls, fear toggle, hitbox visualization and reset |
+| ☑ | 8.1.0.3 | Home range controls, flock size and activity, fear toggle, live damage, hitbox and detection overlays, flock reset |
 | ☐ | 8.1.0.4 | Add test goats and a local ground NavMesh |
 | ☐ | 8.1.1 | Extend individual hit detection to ground animals, starting with goats |
 | ☐ | 8.2 | Handle lethal hits, falling, landing, cleanup and surviving flock counts |
@@ -369,6 +369,12 @@ Phase 5 silences sleeping birds. Phase 7.4 schedules sleep, reduces calls during
 - [x] Compile the player, editor and test assemblies. Check scene references, SubScene identity, player overrides and all eight habitat permissions.
 - [x] Check 12 landing reservations and clear exits on a simulated flat surface, with and without hopping.
 - [ ] In Unity Play Mode, verify player startup, camera switching, shooting, label placement, habitat changes and recovery after fleeing.
+
+**8.1.0.3 — [Range controls](README.md#range-controls).** Use Home in WildlifeTesting to direct each flock, isolate a target and repeat an approach or shot without restarting Play Mode.
+
+- [x] Reuse live flock commands, population spawning, threat settings and pooled damage triggers.
+- [x] Compile player, editor and test assemblies. Check same-size respawn, owner isolation, detection thresholds and pistol hit selection in standalone tests.
+- [ ] Run the disabled-fear regression in Unity Edit Mode. In Play Mode, verify cursor capture, live counters, overlays, threat recovery and repeated resets.
 
 **8.1.1 — Ground animal hits (proposed).** Reuse `IDamageable`, the ECS damage record and pistol targeting for goats. Verify that only the struck herd member registers damage and that nearby goats can still flee from a miss.
 
