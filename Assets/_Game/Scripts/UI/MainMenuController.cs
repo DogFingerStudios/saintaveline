@@ -1,4 +1,4 @@
-// AI: Share the menu's UI Toolkit host between settings and the sample save browser.
+// AI: Host main menu dialogs with the same UI Toolkit panel settings as the pause menu.
 using TMPro;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -10,9 +10,8 @@ public class MainMenuController : MonoBehaviour
     [SerializeField] private GameObject _menuCanvas;
     [SerializeField] private GameObject _settingsButton;
     [SerializeField] private Sprite _menuBackground;
-    [SerializeField] private ThemeStyleSheet _theme;
+    [SerializeField] private PanelSettings _panelSettings;
 
-    private PanelSettings _panelSettings;
     private UIDocument _document;
     private MenuButton _continue, _load;
     private SaveGameDialog _browser;
@@ -75,12 +74,6 @@ public class MainMenuController : MonoBehaviour
     {
         if (!_document)
         {
-            _panelSettings = ScriptableObject.CreateInstance<PanelSettings>();
-            _panelSettings.scaleMode = PanelScaleMode.ScaleWithScreenSize;
-            _panelSettings.referenceResolution = new Vector2Int(960, 600);
-            _panelSettings.match = .5f;
-            _panelSettings.themeStyleSheet = _theme;
-
             var host = new GameObject("Menu Dialogs");
             host.SetActive(false);
             host.transform.SetParent(transform, false);
@@ -107,13 +100,5 @@ public class MainMenuController : MonoBehaviour
         _menuCanvas.SetActive(true);
         RefreshButtons();
         EventSystem.current?.SetSelectedGameObject(source.interactable ? source.gameObject : _settingsButton);
-    }
-
-    private void OnDestroy()
-    {
-        if (_panelSettings)
-        {
-            Destroy(_panelSettings);
-        }
     }
 }

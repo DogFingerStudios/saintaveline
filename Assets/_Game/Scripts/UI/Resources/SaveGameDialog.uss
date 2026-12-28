@@ -44,6 +44,14 @@
 .save-details { font-size: 14px; white-space: normal; color: rgb(208, 226, 215); margin: 5px 0; }
 .save-card .save-details { margin-bottom: 18px; }
 .save-field { margin: 0 0 18px 0; height: 34px; font-size: 16px; }
+.save-field, .save-field .unity-text-field__input, .save-field .unity-text-element {
+    color: rgb(12, 32, 31);
+    --unity-cursor-color: rgb(12, 32, 31);
+    --unity-selection-color: rgba(0, 143, 94, 0.30);
+}
+.save-field .unity-text-field__input {
+    background-color: rgb(244, 248, 245);
+}
 .save-row {
     flex-direction: row; justify-content: flex-start; align-items: center;
     height: 70px; flex-shrink: 0; margin: 0 3px 5px 0; padding: 7px;
