@@ -22,6 +22,7 @@ namespace SaintAveline.Birds
         protected override void ResetPopulation(Entity owner, in BirdSpawner settings)
         {
             var manager = EntityManager;
+            manager.RemoveComponent<PopulationLosses>(owner);
             ResetRoute(owner, owner, settings.Count);
             if (manager.HasComponent<FlockDispersal>(owner))
             {
@@ -81,7 +82,7 @@ namespace SaintAveline.Birds
                     }
                     flight = BirdVelocity.Create(settings, random.NextUInt(1, uint.MaxValue));
                 }
-                manager.SetComponentData(birds[i], new AnimalDamage { MaxHealth = species ? species.Health : 20 });
+                manager.SetComponentData(birds[i], species.CreateDamage());
                 manager.SetComponentData(birds[i], reaction);
                 manager.SetComponentData(birds[i], flight);
                 manager.SetComponentData(birds[i], LocalTransform.FromPositionRotation(settings.Center + flight.Offset, flight.Rotation));

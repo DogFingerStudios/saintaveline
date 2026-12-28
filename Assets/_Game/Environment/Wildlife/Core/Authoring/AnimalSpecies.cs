@@ -1,10 +1,21 @@
-// AI: AnimalSpecies supplies needs, a default schedule, animation speed and call settings.
+// AI: AnimalSpecies supplies health, cleanup time, needs, a default schedule, animation speed and call settings.
 using UnityEngine;
 
 namespace SaintAveline.Wildlife
 {
     public abstract class AnimalSpecies : ScriptableObject
     {
+        [SerializeField, Min(0.01f)] private float _health = 20;
+        [SerializeField, Min(0), Tooltip("Seconds to keep the body visible after it settles.")]
+        private float _cleanupSeconds = 8;
+        public float Health => Mathf.Max(0.01f, _health);
+        public float CleanupSeconds => Mathf.Max(0, _cleanupSeconds);
+
+        public AnimalDamage CreateDamage()
+        {
+            return new AnimalDamage { MaxHealth = Health, CleanupSeconds = CleanupSeconds };
+        }
+
         [SerializeField] private ThreatSettings _threats = ThreatSettings.Default;
         [SerializeField] private AudioClip[] _alarmCalls;
         public ThreatSettings Threats => _threats;

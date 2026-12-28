@@ -1,4 +1,4 @@
-<!-- AI: Run the wildlife test range and configure traversal detection, bird health and cleanup, wildlife hits, threats and alarms, restore species routines, flock dispersal, wildlife needs, schedules, territories, activities, movement and animation. -->
+<!-- AI: Run the wildlife test range and configure traversal detection, shared animal health and cleanup, wildlife hits, threats and alarms, restore species routines, flock dispersal, wildlife needs, schedules, territories, activities, movement and animation. -->
 # Saint Aveline wildlife
 
 ## Wildlife test range
@@ -34,12 +34,12 @@ The range builds one temporary **Medium Quadruped** NavMesh from the 100 × 100 
 
 ### Range controls
 
-Press **Home** in the Game view to release the cursor and open the panel. The simulation continues. Press **Home** again to return to the player. The compact display shows the selected group’s count and total hits and damage. For goats it also shows the herd command and gait. A standard pistol hit kills a bird at the default settings. Goats still record damage without dying.
+Press **Home** in the Game view to release the cursor and open the panel. The simulation continues. Press **Home** again to return to the player. The compact display shows the selected group’s count and total hits and damage. For goats it also shows the herd command and gait. A standard pistol hit kills a bird at the default settings. A goat takes three standard pistol hits at the default settings.
 
 | Control | Effect |
 | --- | --- |
 | Sparrow or Crow | Select the flock for population, activity, counters and detection rings. Activity uses the same live command as the Inspector. |
-| Goat | Select the herd for activity, travel gait, hit counters and detection rings. See [individual goat hits](#phase-811--individual-goat-hits). |
+| Goat | Select the herd for activity, travel gait, hit counters and detection rings. See [goat death and cleanup](#phase-821--shared-mortality-and-goat-death). |
 | Population − / + | Choose 0–8 goats. The two flocks share 24 spawn places. Resizing one flock replaces it and clears its hits and deaths. Set the other flock to zero to use all 24 places. |
 | Fear | On by default. Turn it off to clear threat reactions for all three groups and suppress new reactions to movement, gunfire and alarms. Birds and goats continue their activities and take hits. |
 | Hitboxes | Yellow outlines follow active body triggers on birds and goats. Equip the pistol and move into range. An outline does not guarantee a clear shot. |
@@ -301,7 +301,7 @@ In **WildlifeTesting**, press **Home**, select **Goat**, turn **Fear** off and e
 Select **== WILDLIFE == → Test Goats → Herd Authoring**. **Herd hits** shows total hits and how many goats were struck. Use **Inspect member** to check each goat. You can also select the individual **Ground Animal**. The same controls work on Downtown Goats and Fishing Village Goats in Game.
 
 - Three torso regions, one neck region and one head region follow the skeleton. Legs, horns and tail have no separate regions. The pistol applies one damage value to the nearest hit, even where regions overlap.
-- Changing activity, gait or weapon preserves the record. Removing a member discards its record. Adding it back creates a fresh entity. **Reset all wildlife** clears the range counters.
+- Changing activity, gait or weapon preserves damage. Removing a living member discards its record. A lethal hit transfers the record to the herd totals. Adding a member back creates a fresh entity. **Reset all wildlife** clears the range counters.
 - To adjust the rig, edit **Ground Animal → Hit Regions** on [GrazingGoat.prefab](../../Assets/_Game/Environment/Wildlife/Goats/GrazingGoat.prefab). **Bone** is the exact transform name, **Center** is relative to that bone and **Radius** is in metres. Restart Play Mode after edits. A missing bone logs a warning. If no regions resolve, the animal gets one sphere based on its NavMeshAgent dimensions.
 
 ## Phase 8.2 — Bird death and cleanup
@@ -318,6 +318,23 @@ Edit the species asset before Play Mode. The range and island share these assets
 - A lethal hit disables the hitbox. The bird stops calling, steering and visiting habitats. It releases its landing spot and one reserved place. Surviving birds keep their entities, needs and damage.
 - A perched bird settles where it was hit. An airborne bird retains its velocity, falls under gravity and settles on contact with a supporting surface. The visual freezes in its last pose and rolls onto its side. A fall without support times out after 20 seconds.
 - Cleanup returns the visual to the pool. Splitting and rejoining count surviving members. An empty flock stays empty until reset, a population rebuild or scene reload. Deaths are local to the running population.
+
+## Phase 8.2.1 — Shared mortality and goat death
+
+**Try it in WildlifeTesting.** Press **Home**, select **Goat**, disable **Fear** and enable **Hitboxes**. Close the panel. Shoot the same goat three times with the standard pistol. Select **Test Goats → Herd Authoring → Inspect member** to check health after each nonlethal hit. Health falls from 60 to 40 to 20. The third hit removes that goat from the live count. With the starting herd, three goats remain.
+
+| Species setting | Birds | Goats |
+| --- | ---: | ---: |
+| Health | 20 | 60 |
+| Cleanup Seconds | 8 | 8 |
+
+Edit **Health** and **Cleanup Seconds** on the species asset before spawning. The range and island use the same [Goat.asset](../../Assets/_Game/Environment/Wildlife/Goats/Goat.asset). **Fear** controls reactions independently of damage.
+
+- A lethal hit disables the goat’s hitboxes and NavMeshAgent, ends its activity and releases its habitat place. The existing posture solver folds the legs, lowers the body and rolls it onto its side. Breathing stops.
+- Cleanup starts when the body settles. The scene object remains available for reuse after it becomes inactive. The shared system removes bodies that cannot settle after 20 seconds.
+- **Survivors** shows the live count and configured size. **Herd hits** and the Home panel retain damage from dead members. **Inspect member** lists living animals. Changing gait or activity does not restore dead goats. **Reset all wildlife** clears losses and restores the original groups.
+
+**Implementation.** AnimalSpecies supplies health and cleanup time. AnimalDeathSystem detects lethal damage, records losses, removes living components and handles cleanup. BirdDeathSystem handles flight and shared route capacity. GroundDeathSystem stops navigation and directs the ground posture solver. Both use the existing weapon trace and damage interface.
 
 ## Ground travel
 

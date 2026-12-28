@@ -25,11 +25,6 @@ namespace SaintAveline.Birds
         private bool _obstacleAvoidance = true;
         [SerializeField] private GroupSettings _flocking = GroupSettings.Default;
 
-        [SerializeField, Min(0.01f)] private float _health = 20;
-        [SerializeField, Min(0), Tooltip("Seconds to keep a bird visible after it lands.")]
-        private float _cleanupSeconds = 8;
-        public float Health => Mathf.Max(0.01f, _health);
-        public float CleanupSeconds => Mathf.Max(0, _cleanupSeconds);
         public BirdVisual VisualPrefab => _visualPrefab;
         public Vector2 Altitude => _altitude;
         public Vector2 Speed => _speed;

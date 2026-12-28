@@ -1,4 +1,4 @@
-// AI: Verify bird death and cleanup, goat hit regions, wildlife range, physical cover, first hits and versioned entity bindings in an isolated test world.
+// AI: Verify shared mortality, herd and flock cleanup, goat hit regions, wildlife range, physical cover, first hits and versioned entity bindings in an isolated test world.
 using SaintAveline.Shared;
 using SaintAveline.Birds;
 using Unity.Mathematics;
@@ -39,6 +39,64 @@ public sealed class WildlifeHitTests
         _world.Dispose();
     }
 
+    [Test]
+    public void CleanupStartsAfterSettlingAndBoundsUnsupportedFalls()
+    {
+        var remains = new AnimalRemains { TimeLeft = 8 };
+        Assert.IsFalse(remains.Expired(false, 10));
+        Assert.IsFalse(remains.Expired(true, 7));
+        Assert.IsTrue(remains.Expired(true, 1));
+        remains = new AnimalRemains { TimeLeft = 8 };
+        Assert.IsTrue(remains.Expired(false, 20));
+    }
+
+    [Test]
+    public void LethalGoatHitReleasesItsPlaceAndPreservesHerdTotalsAfterCleanup()
+    {
+        var system = _world.CreateSystemManaged<GroundDeathSystem>();
+        var species = AssetDatabase.LoadAssetAtPath<GroundSpecies>("Assets/_Game/Environment/Wildlife/Goats/Goat.asset");
+        var prefab = AssetDatabase.LoadAssetAtPath<GroundAnimal>("Assets/_Game/Environment/Wildlife/Goats/GrazingGoat.prefab");
+        _root.SetActive(false);
+        var goat = Object.Instantiate(prefab, _root.transform, false);
+        goat.GetComponent<UnityEngine.AI.NavMeshAgent>().enabled = false;
+        _root.SetActive(true);
+        _body.Bind(_world, _first);
+        var owner = Manager.CreateEntity(typeof(AnimalGroup));
+        Manager.AddComponentData(_first, new Animal { Population = owner });
+        Manager.AddComponentData(_first, new GroundBody { Visual = goat });
+        Manager.AddComponentData(_first, LocalTransform.Identity);
+        Manager.AddComponentData(_first, new HabitatReservation { Site = owner, Slots = 1 });
+        Manager.SetComponentData(_first, species.CreateDamage());
+        Manager.AddComponentData(_second, new Animal { Population = owner, Slot = 1 });
+        Manager.SetComponentData(_second, species.CreateDamage());
+        _world.SetTime(new Unity.Core.TimeData(1, 0.05f));
+        Assert.AreEqual(40, _body.TakeDamage(20));
+        Assert.AreEqual(20, _body.TakeDamage(20));
+        system.Update();
+        Assert.IsTrue(Manager.HasComponent<HabitatReservation>(_first));
+        Assert.AreEqual(0, _body.TakeDamage(20));
+        system.Update();
+        Assert.IsFalse(Manager.HasComponent<HabitatReservation>(_first));
+        Assert.IsFalse(Manager.HasComponent<AnimalDamage>(_first));
+        Assert.IsTrue(goat.gameObject.activeSelf);
+        for (int i = 0; i < 12; i++)
+        {
+            system.Update();
+        }
+        Assert.AreEqual(species.CleanupSeconds, Manager.GetComponentData<AnimalRemains>(_first).TimeLeft);
+        for (int i = 0; i < 180; i++)
+        {
+            system.Update();
+        }
+        Assert.IsFalse(Manager.Exists(_first));
+        Assert.IsFalse(goat.gameObject.activeSelf);
+        Assert.AreEqual(60, Manager.GetComponentData<AnimalDamage>(_second).Remaining);
+        var losses = PopulationLosses.Read(Manager, owner);
+        Assert.AreEqual(1, losses.Deaths);
+        Assert.AreEqual(3, losses.Damage.Hits);
+        Assert.AreEqual(60, losses.Damage.Total);
+    }
+
     [TestCase(true)]
     [TestCase(false)]
     public void LethalHitReleasesOneSlotAndCleansUpOnlyTheVictim(bool perched)
@@ -74,7 +132,7 @@ public sealed class WildlifeHitTests
                 Manager.SetComponentEnabled<BirdHopping>(id, false);
                 Manager.SetComponentEnabled<BirdPerched>(id, perched);
             }
-            Manager.SetComponentData(_first, new AnimalDamage { MaxHealth = 40 });
+            Manager.SetComponentData(_first, new AnimalDamage { MaxHealth = 40, CleanupSeconds = 8 });
             _world.SetTime(new Unity.Core.TimeData(1, 0.05f));
             Assert.AreEqual(20, _body.TakeDamage(20));
             system.Update();
@@ -86,7 +144,7 @@ public sealed class WildlifeHitTests
             Assert.AreEqual(19, Manager.GetComponentData<HabitatReservation>(owner).Slots);
             Assert.AreEqual(19, Manager.GetComponentData<FlockRoute>(owner).Count);
             Assert.AreEqual(20, Manager.GetComponentData<BirdSpawner>(owner).Count);
-            Assert.AreEqual(2, Manager.GetComponentData<FlockRoute>(owner).LostDamage.Hits);
+            Assert.AreEqual(2, Manager.GetComponentData<PopulationLosses>(owner).Damage.Hits);
             using var survivors = Manager.CreateEntityQuery(typeof(BirdVelocity));
             Assert.AreEqual(19, survivors.CalculateEntityCount());
             for (int i = 0; i < 20; i++)

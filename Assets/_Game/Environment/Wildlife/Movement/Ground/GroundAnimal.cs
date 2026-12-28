@@ -1,4 +1,4 @@
-// AI: GroundAnimal restores standalone commands and connects individual needs, a schedule, body hitboxes, model, grazing cycle, posture and NavMeshAgent to one wildlife entity.
+// AI: GroundAnimal restores standalone commands and connects individual needs, a schedule, body hitboxes, retirement, model, grazing cycle, posture and NavMeshAgent to one wildlife entity.
 using Unity.Entities;
 using Unity.Transforms;
 using UnityEngine;
@@ -36,7 +36,9 @@ namespace SaintAveline.Wildlife
             Asset = Species.DefaultSchedule,
             Enabled = _activity == GroundActivity.Scheduled
         };
-        internal Entity MemberEntity => _entity;
+        private GroundPosture _posture;
+        private bool _retired;
+        internal Entity MemberEntity => _retired ? Entity.Null : _entity;
         [SerializeField, Min(0.1f)] private float _staySeconds = 10;
         [SerializeField, Min(0.1f)] private float _sampleDistance = 2;
         private bool _standalone;
@@ -73,18 +75,23 @@ namespace SaintAveline.Wildlife
 
         private void LateUpdate()
         {
-            BindHitboxes(_world, _entity);
+            BindHitboxes(_world, MemberEntity);
         }
 
         private void OnEnable()
         {
+            if (_retired)
+            {
+                _retired = false;
+                GetComponent<NavMeshAgent>().enabled = true;
+            }
             var herd = transform.parent ? transform.parent.GetComponent<HerdAuthoring>() : null;
             Join(herd, false);
         }
 
         internal void Join(HerdAuthoring herd, bool rebind)
         {
-            if (herd && herd.Owner == Entity.Null)
+            if (_retired || (herd && herd.Owner == Entity.Null))
             {
                 return;
             }
@@ -133,6 +140,8 @@ namespace SaintAveline.Wildlife
             var random = Unity.Mathematics.Random.CreateFromIndex(group.Population.Seed + (uint)slot);
             var member = group.Member(owner, _entity, transform.position, random.NextFloat());
             member.Sample.Solitary |= !herd;
+            manager.SetComponentData(_entity, species.CreateDamage());
+            manager.AddComponentData(_entity, new GroundBody { Visual = this });
             manager.AddComponentData(_entity, new AnimalThreat { Settings = species.Threats });
             manager.AddComponentData(_entity, AnimalNeeds.Create(group.Population.Seed, slot));
             manager.SetComponentData(_entity, member);
@@ -207,14 +216,40 @@ namespace SaintAveline.Wildlife
             }
         }
 
-        internal void Leave()
+        internal void Retire()
+        {
+            _posture = GetComponent<GroundPosture>();
+            _retired = true;
+            StopLiving();
+            GetComponent<NavMeshAgent>().enabled = false;
+        }
+
+        internal bool Collapse(float dt)
+        {
+            return !_posture || !_posture.isActiveAndEnabled || _posture.Collapse(dt);
+        }
+
+        internal void Recycle()
+        {
+            // AI: The death system owns final destruction of the ECS body.
+            _entity = Entity.Null;
+            gameObject.SetActive(false);
+        }
+
+        private void StopLiving()
         {
             ReleaseHitboxes();
             RoutineCheckpoint.Restored -= RestoreControls;
             _route?.Stop();
             _route = null;
-            _traveler?.ResetPose();
             _traveler = null;
+        }
+
+        internal void Leave()
+        {
+            _traveler?.ResetPose();
+            StopLiving();
+            _posture?.ResetPose();
             if (_world != null && _world.IsCreated && _world.EntityManager.Exists(_entity))
             {
                 _world.EntityManager.DestroyEntity(_entity);

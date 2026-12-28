@@ -1,4 +1,4 @@
-// AI: QuadrupedFootPlacement fits traveling, standing, kneeling and sleeping poses to terrain without moving its navigation root.
+// AI: QuadrupedFootPlacement fits traveling, standing, kneeling, sleeping and collapsed poses to terrain without moving its navigation root.
 using System;
 using SaintAveline.Wildlife;
 using UnityEngine;
@@ -143,13 +143,16 @@ public sealed class QuadrupedFootPlacement : GroundPosture
         float front = Mathf.SmoothStep(0, 1, Fold / 0.75f);
         float rear = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(0.25f, 1, Fold));
         float depth = (front + rear) * 0.5f;
-        float breath = Mathf.Sin(Time.time * 2.2f) * 0.004f;
+        float collapse = Mathf.SmoothStep(0, 1, CollapseWeight);
+        float breath = Mathf.Sin(Time.time * 2.2f) * 0.004f * (1 - collapse);
         var slope = Quaternion.FromToRotation(Vector3.up, normal);
         var forward = slope * transform.forward;
         var right = slope * transform.right;
         var tilt = Quaternion.AngleAxis(14 * (front - rear), right) * Quaternion.Slerp(Quaternion.identity, slope, depth);
         Vector3 pivot = _body.position - transform.position;
         float height = Mathf.Lerp(pivot.y, _restHeight + breath, depth);
+        height = Mathf.Lerp(height, _restHeight * 0.61f, collapse);
+        tilt = Quaternion.AngleAxis(72 * collapse, forward) * tilt;
         foreach (var leg in _legs)
         {
             leg.CaptureStandingPose();

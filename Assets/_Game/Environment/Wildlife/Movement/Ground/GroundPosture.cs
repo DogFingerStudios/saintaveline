@@ -1,4 +1,4 @@
-// AI: GroundPosture moves the body and head toward the active state’s posture target.
+// AI: GroundPosture moves the body and head toward the active posture or a final collapse.
 using UnityEngine;
 
 namespace SaintAveline.Wildlife
@@ -8,6 +8,15 @@ namespace SaintAveline.Wildlife
         [SerializeField, Min(0.1f)] private float _foldSeconds = 1.6f;
         [SerializeField, Min(0.1f)] private float _headSeconds = 0.8f;
         private float _phase;
+
+        protected float CollapseWeight { get; private set; }
+
+        internal bool Collapse(float dt)
+        {
+            Advance(2, dt * 4);
+            CollapseWeight = Mathf.MoveTowards(CollapseWeight, 1, dt * 1.5f);
+            return Settled && CollapseWeight >= 1;
+        }
 
         protected float Fold => Mathf.Clamp01(_phase);
         protected float Sleep => Mathf.SmoothStep(0, 1, _phase - 1);
@@ -26,6 +35,7 @@ namespace SaintAveline.Wildlife
 
         internal void ResetPose()
         {
+            CollapseWeight = 0;
             _phase = 0;
             Settled = true;
         }

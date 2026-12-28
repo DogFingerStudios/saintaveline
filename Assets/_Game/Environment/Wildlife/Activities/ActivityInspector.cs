@@ -111,7 +111,13 @@ namespace SaintAveline.Wildlife
 
         protected virtual void ShowHits(EntityManager manager, Entity owner, int hits, int struck, int count)
         {
-            EditorGUILayout.LabelField(HitLabel, $"{hits} hits on {struck} of {count} members");
+            var losses = PopulationLosses.Read(manager, owner);
+            if (manager.HasComponent<AnimalGroup>(owner))
+            {
+                var configured = manager.GetComponentData<AnimalGroup>(owner).Population.Count;
+                EditorGUILayout.LabelField("Survivors", $"{count} of {configured}   Deaths {losses.Deaths}");
+            }
+            EditorGUILayout.LabelField(HitLabel, $"{hits + losses.Damage.Hits} hits on {struck + losses.Deaths} animals");
         }
 
         protected void Status(EntityManager manager, Entity owner)

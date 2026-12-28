@@ -10,9 +10,6 @@ namespace SaintAveline.Birds
         public Entity Owner;
         public int Index;
         public int Count;
-        // AI: The owner retains totals for removed birds across route changes.
-        public int Deaths;
-        public AnimalDamage LostDamage;
         public DispersalPhase Phase;
         public bool Dispersed => Phase == DispersalPhase.Dispersed;
         public bool Draining;

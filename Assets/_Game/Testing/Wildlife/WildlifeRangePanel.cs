@@ -28,7 +28,6 @@ namespace SaintAveline.Testing
             }
 
             public virtual string Details => string.Empty;
-            public virtual AnimalDamage LostDamage(EntityManager manager) => default;
             public abstract void DrawCommands(EntityManager manager, AnimalGroup group);
             public abstract void Resize(World world, AnimalGroup group, int count);
 
@@ -40,11 +39,6 @@ namespace SaintAveline.Testing
 
         private sealed class RangeFlock : RangeGroup
         {
-            public override AnimalDamage LostDamage(EntityManager manager)
-            {
-                return manager.GetComponentData<FlockRoute>(Owner).LostDamage;
-            }
-
             // AI: The range shares four 24-place bird habitats. Reserve room for the other flock on reset.
             public override int Limit(EntityManager manager, IReadOnlyList<RangeGroup> groups)
             {
@@ -197,7 +191,7 @@ namespace SaintAveline.Testing
             }
             _selected = Mathf.Min(_selected, _groups.Count - 1);
             var selected = _groups[_selected];
-            var lost = selected.LostDamage(manager);
+            var lost = PopulationLosses.Read(manager, selected.Owner).Damage;
             int hits = lost.Hits;
             int firstSlot = int.MaxValue;
             int count = 0;

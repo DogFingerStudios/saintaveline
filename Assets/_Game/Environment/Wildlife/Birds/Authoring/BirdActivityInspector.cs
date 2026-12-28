@@ -14,14 +14,7 @@ namespace SaintAveline.Birds
     public sealed class BirdActivityInspector : ActivityInspector
     {
         private Entity _owner;
-        protected override void ShowHits(EntityManager manager, Entity owner, int hits, int struck, int count)
-        {
-            var route = manager.GetComponentData<FlockRoute>(owner);
-            int configured = manager.GetComponentData<BirdSpawner>(owner).Count;
-            EditorGUILayout.LabelField("Survivors", $"{configured - route.Deaths} of {configured}   Deaths {route.Deaths}");
-            EditorGUILayout.LabelField("Flock hits", $"{route.LostDamage.Hits + hits} hits on {route.Deaths + struck} birds");
-        }
-
+        protected override string HitLabel => "Flock hits";
         private readonly Dictionary<Entity, (HabitatReservation Claim, string Site, string Reason)> _routes = new();
 
         public override void OnInspectorGUI()

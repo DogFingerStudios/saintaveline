@@ -1,6 +1,6 @@
 %YAML 1.1
 %TAG !u! tag:unity3d.com,2011:
-# AI: Configure goat movement, threats and routines.
+# AI: Configure goat health, movement, threats and routines.
 --- !u!114 &11400000
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -14,6 +14,8 @@ MonoBehaviour:
   m_Name: Goat
   m_EditorClassIdentifier: 
   _defaultSchedule: {fileID: 11400000, guid: ea71bdd48f6d41d79e2f3ec8025a54c2, type: 2}
+  _health: 60
+  _cleanupSeconds: 8
   _animationSpeed: 1
   _threats:
     PlayerRadius: 6
