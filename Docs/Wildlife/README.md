@@ -1,4 +1,4 @@
-<!-- AI: Run the wildlife test range and configure traversal detection, sight and cover, shared animal health, impact reactions and cleanup, wildlife hits, threats and alarms, restore species routines, flock dispersal, wildlife needs, schedules, territories, activities, movement and animation. -->
+<!-- AI: Run the wildlife test range, isolate senses per group and configure traversal detection, sight and cover, shared animal health, impact reactions and cleanup, wildlife hits, threats and alarms, restore species routines, flock dispersal, wildlife needs, schedules, territories, activities, movement and animation. -->
 # Saint Aveline wildlife
 
 ## Wildlife test range
@@ -42,9 +42,23 @@ Press **Home** in the Game view to release the cursor and open the panel. The si
 | Goat | Select the herd for activity, travel gait, hit counters and detection rings. See [goat death and cleanup](#phase-821--shared-mortality-and-goat-death). |
 | Population − / + | Choose 0–8 goats. The two flocks share 24 spawn places. Resizing one flock replaces it and clears its hits and deaths. Set the other flock to zero to use all 24 places. |
 | Fear | On by default. Turn it off to clear threat reactions for all three groups and suppress new reactions to movement, gunfire and alarms. Birds and goats continue their activities and take hits. |
+| Hearing | Uncheck to ignore movement noise, gunshots and explosions for the selected group. The pink ring disappears. |
+| Sight | Uncheck to disable direct sight for the selected group. The cyan sector disappears. |
+| Group Alarms | Uncheck to stop witnesses in the selected group from warning other members or emitting alarm calls. Direct witnesses can still flee. |
 | Hitboxes | Yellow outlines follow active body triggers on birds and goats. Equip the pistol and move into range. An outline does not guarantee a clear shot. |
 | Detection | The cyan sector shows the lowest surviving member’s viewing angle and maximum sight range after soft cover. The pink ring shows movement hearing. Both work with Fear off. Walls do not clip the overlay. Zero ranges are hidden. |
-| Reset all wildlife | Restore eight feeding sparrows, four resting crows and four feeding goats with their original gait. Clear damage and release old reservations. Keep the player, ammo, fear setting and overlays unchanged. |
+| Reset all wildlife | Restore eight feeding sparrows, four resting crows and four feeding goats with their original gait. Clear damage and release old reservations. Keep the player, ammo, Fear, per-group toggles and overlays unchanged. |
+
+**Phase 8.1.0.5 — Test one sense at a time.** Press **Home**, select **Sparrow**, **Crow** or **Goat** and enable **Fear** and **Detection**. Fear controls all groups. The three controls below it apply only to the selected group.
+
+| Trial | Hearing | Sight | Group Alarms |
+| --- | :---: | :---: | :---: |
+| Vision only | Off | On | Off |
+| Hearing only | On | Off | Off |
+| Direct responses without group warnings | On | On | Off |
+| Normal species behavior | On | On | On |
+
+A checked box uses the species setting. A zero multiplier still disables that sense. The pink ring also disappears when movement is silent. Changing a toggle affects new threats. Let an existing escape finish or use **Reset all wildlife** before the next trial. Closing the panel, resizing a group and resetting wildlife preserve the selections. Leaving Play Mode discards them. Species assets stay unchanged.
 
 For a repeatable shot, turn **Fear** off, enable **Hitboxes**, select **Sparrow** and choose **Feed**. Close the panel, wait for landing and aim at the center of a yellow outline. Compare the counter after a miss and a direct hit.
 
@@ -277,7 +291,7 @@ Ground and airborne states use horizontal speed. Climbing uses actual travel alo
 | Walking | 8 m | 12.1 m | 5.4 m |
 | Sprinting | 12 m | 20.63 m | 9 m |
 
-Moving rows assume full speed. To measure direct detection, use one animal or set **Alarm Radius** to zero before Play Mode. Otherwise, nearby group members may flee after another animal warns them. Start outside detection range for each attempt and let the animal recover. Gunshots and explosions still use their own ranges multiplied by Hearing Multiplier, regardless of player stance.
+Moving rows assume full speed. To measure direct detection, use one animal or turn off **Group Alarms** in WildlifeTesting. Otherwise, nearby group members may flee after another animal warns them. Start outside detection range for each attempt and let the animal recover. Gunshots and explosions still use their own ranges multiplied by Hearing Multiplier, regardless of player stance.
 
 **Extend detection.** The shared `IDetectable` interface exposes a read-only `DetectionSignature`. FPSMovement selects a `TraversalState` and supplies measured speed. The threat system samples the signature once per update and evaluates it for each animal. Add a traversal profile or override `Sample` for custom behavior. No observer changes are required. Only the player is registered for continuous detection in this phase.
 
@@ -297,7 +311,7 @@ Use solid colliders for walls, terrain and trunks. Sight ignores triggers and th
 
 **Add soft cover** by placing an empty GameObject in a shrub or tall grass. Add **Wildlife Concealment**. Position, rotate and scale the green wire box around the hiding area. No collider is required. When the player's capsule center is inside, **Visibility Multiplier** scales sight range. The default is 0.5. Zero hides the player from sight. Overlapping boxes use the lowest multiplier. A box between the player and animal has no effect unless it contains the player. Existing decorative vegetation has no automatic concealment.
 
-**Test vision** in WildlifeTesting with **Home → Detection** and **Fear** on. Use one animal, temporarily set its **Hearing Multiplier** to zero before Play Mode and reset between trials. Compare front and rear approaches, then repeat with a solid cube between you and the animal. Restore hearing to test movement behind the wall. Group alarms can still warn animals that cannot see the player.
+**Test vision** in WildlifeTesting using the [range controls](#range-controls). Select one group, leave **Sight** on and turn **Hearing** and **Group Alarms** off. Compare front and rear approaches, then repeat with a solid cube between you and the animal. Switch to hearing only and sprint behind the wall.
 
 ## Phase 8.1 — Individual bird hits
 

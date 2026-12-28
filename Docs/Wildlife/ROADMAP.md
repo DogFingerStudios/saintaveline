@@ -1,4 +1,4 @@
-<!-- AI: Track the wildlife test range, shared detectability, species perception, sight and concealment, wildlife mortality, directional reactions, individual hits, wildlife threats, alarms, routine continuity, species routines, flock dispersal, individual needs, schedules and pending gameplay checks. -->
+<!-- AI: Track the wildlife test range and per-group sensory controls, shared detectability, species perception, sight and concealment, wildlife mortality, directional reactions, individual hits, wildlife threats, alarms, routine continuity, species routines, flock dispersal, individual needs, schedules and pending gameplay checks. -->
 # Wildlife simulation roadmap
 
 ## Phase overview
@@ -53,6 +53,7 @@
 | ☑ | 8.1.0.2 | Dedicated ECS SubScene with nearby sparrows, crows, four labeled habitats and visible boundaries |
 | ☑ | 8.1.0.3 | Home range controls, flock size and activity, fear toggle, live damage, hitbox and detection overlays, flock reset |
 | ☑ | 8.1.0.4 | Test goats, four labeled habitats, herd controls and a local Medium Quadruped NavMesh |
+| ☑ | 8.1.0.5 | Independent Hearing, Sight and Group Alarms controls in the WildlifeTesting Home panel |
 | ☑ | 8.1.1 | Track individual goat hits with animated body regions, herd totals and per-member damage |
 | ☑ | 8.2 | Bird health, lethal hits, gravity, landing, pooled cleanup and surviving flock counts |
 | ☑ | 8.2.1 | Shared mortality, goat collapse, herd survivor counts and cleanup |
@@ -389,6 +390,13 @@ Phase 5 silences sleeping birds. Phase 7.4 schedules sleep, reduces calls during
 - [x] Reuse the grazing prefab, herd authoring, species, travel gaits and habitat reservations. Add the herd to detection and reset controls.
 - [x] Compile player, editor and test assemblies. Check scene references, territory isolation and eight spawn offsets on a simulated flat floor.
 - [ ] Verify the runtime NavMesh in Unity Play Mode. Check all four trips, fear recovery, repeated resets and scene reload.
+
+**8.1.0.5 — [Isolate wildlife senses in the test range](README.md#range-controls).**
+
+- [x] Add independent Hearing, Sight and Group Alarms controls for the selected flock or herd. Keep Fear as the master control.
+- [x] Apply filters to the population in WildlifeTesting. Update detection overlays, retain selections across resizing and resets, and remove filters on shutdown. Leave species assets unchanged.
+- [x] Compile the player, editor and tests. Check all eight filter combinations, hearing thresholds and population isolation in a standalone harness.
+- [ ] Run WildlifeRoutineTests in Unity. In Play Mode, verify sight-only and hearing-only trials, alarm suppression, overlays, group isolation and reset behavior.
 
 **8.1.1 — [Individual goat hits](README.md#phase-811--individual-goat-hits).** Birds and ground animals share weapon range checks, hitbox binding, pistol targeting and ECS damage reporting. Each goat has five regions and one damage record.
 

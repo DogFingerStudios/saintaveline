@@ -1,4 +1,4 @@
-// AI: Build one temporary NavMesh for the flat test floor and control a herd through its scene authoring component.
+// AI: Build one temporary NavMesh for the flat test floor and restore the test herd through the shared range controls.
 using System.Collections.Generic;
 using SaintAveline.Wildlife;
 using Unity.Entities;
@@ -91,7 +91,7 @@ namespace SaintAveline.Testing
                 _source.Count = count;
             }
 
-            public override void Reset(World world)
+            protected override void Restore(World world)
             {
                 // AI: Leave the old ECS group and reuse its inactive scene members at their starting poses.
                 _source.enabled = false;

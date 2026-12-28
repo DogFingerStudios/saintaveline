@@ -1,4 +1,4 @@
-// AI: WildlifeRange controls live test groups and draws their damage colliders and sight sectors and hearing ranges.
+// AI: Control each test population’s senses and activities and display its hitboxes and detection ranges.
 using System.Collections.Generic;
 using SaintAveline.Birds;
 using SaintAveline.Wildlife;
@@ -31,7 +31,44 @@ namespace SaintAveline.Testing
             public abstract void DrawCommands(EntityManager manager, AnimalGroup group);
             public abstract void Resize(World world, AnimalGroup group, int count);
 
-            public virtual void Reset(World world)
+            public void DrawSenses(EntityManager manager)
+            {
+                var filter = WildlifeSenseFilter.Read(manager, Owner);
+                var previous = GUI.changed;
+                GUI.changed = false;
+                filter.MuteHearing = !GUI.Toggle(new Rect(24, 358, 90, 24), !filter.MuteHearing, "Hearing");
+                filter.MuteSight = !GUI.Toggle(new Rect(114, 358, 72, 24), !filter.MuteSight, "Sight");
+                filter.MuteAlarms = !GUI.Toggle(new Rect(186, 358, 130, 24), !filter.MuteAlarms, "Group Alarms");
+                if (GUI.changed)
+                {
+                    SetFilter(manager, filter);
+                }
+                GUI.changed |= previous;
+            }
+
+            private void SetFilter(EntityManager manager, WildlifeSenseFilter filter)
+            {
+                if (filter.MuteHearing || filter.MuteSight || filter.MuteAlarms)
+                {
+                    manager.AddComponentData(Owner, filter);
+                    return;
+                }
+                manager.RemoveComponent<WildlifeSenseFilter>(Owner);
+            }
+
+            public void Reset(World world)
+            {
+                var manager = world.EntityManager;
+                var owner = Owner;
+                var filter = WildlifeSenseFilter.Read(manager, owner);
+                Restore(world);
+                if (owner != Owner && manager.Exists(Owner))
+                {
+                    SetFilter(manager, filter);
+                }
+            }
+
+            protected virtual void Restore(World world)
             {
                 Resize(world, _initial, _initial.Population.Count);
             }
@@ -134,6 +171,14 @@ namespace SaintAveline.Testing
             if (_threats != null && _world.IsCreated)
             {
                 _threats.ReactionsEnabled = _initialFear;
+                var manager = _world.EntityManager;
+                foreach (var group in _groups)
+                {
+                    if (manager.HasComponent<WildlifeSenseFilter>(group.Owner))
+                    {
+                        manager.RemoveComponent<WildlifeSenseFilter>(group.Owner);
+                    }
+                }
             }
             foreach (var ring in _overlays)
             {
@@ -273,7 +318,8 @@ namespace SaintAveline.Testing
                 var pose = manager.GetComponentData<LocalTransform>(_subject);
                 Vector3 position = pose.Position;
                 var observer = manager.GetComponentData<AnimalThreat>(_subject);
-                var ranges = _threats.PlayerRanges(observer);
+                var owner = manager.GetComponentData<Animal>(_subject).Population;
+                var ranges = _threats.PlayerRanges(owner, observer);
                 float angle = observer.Settings.FieldOfView;
                 Vector3 forward = pose.Forward();
                 var heading = Quaternion.Euler(0, Mathf.Atan2(forward.x, forward.z) * Mathf.Rad2Deg, 0);
@@ -294,10 +340,10 @@ namespace SaintAveline.Testing
                 return;
             }
             var matrix = GUI.matrix;
-            float scale = Mathf.Min(1, Mathf.Min(Screen.width / 340f, Screen.height / 440f));
+            float scale = Mathf.Min(1, Mathf.Min(Screen.width / 340f, Screen.height / 470f));
             GUI.matrix = Matrix4x4.Scale(new Vector3(scale, scale, 1));
             GUI.color = new Color(0.045f, 0.08f, 0.1f, 0.94f);
-            GUI.DrawTexture(new Rect(12, 12, 316, _open ? 414 : _ranges ? 78 : 56), Texture2D.whiteTexture);
+            GUI.DrawTexture(new Rect(12, 12, 316, _open ? 444 : _ranges ? 78 : 56), Texture2D.whiteTexture);
             GUI.color = Color.white;
             GUI.Label(new Rect(24, 18, 292, 22), $"Home   Wildlife range     •     Fear {(_threats.ReactionsEnabled ? "on" : "off")}");
             GUI.Label(new Rect(24, 40, 292, 22), _stats);
@@ -344,7 +390,8 @@ namespace SaintAveline.Testing
             _threats.ReactionsEnabled = GUI.Toggle(new Rect(24, 328, 78, 24), _threats.ReactionsEnabled, "Fear");
             _hitboxes = GUI.Toggle(new Rect(102, 328, 96, 24), _hitboxes, "Hitboxes");
             _ranges = GUI.Toggle(new Rect(198, 328, 118, 24), _ranges, "Detection");
-            if (GUI.Button(new Rect(24, 362, 290, 28), "Reset all wildlife"))
+            selected.DrawSenses(manager);
+            if (GUI.Button(new Rect(24, 392, 290, 28), "Reset all wildlife"))
             {
                 foreach (var item in _groups)
                 {
@@ -354,7 +401,7 @@ namespace SaintAveline.Testing
                     }
                 }
             }
-            GUI.Label(new Rect(24, 395, 292, 24), "Press Home to resume player control");
+            GUI.Label(new Rect(24, 425, 292, 24), "Press Home to resume player control");
         }
     }
 }

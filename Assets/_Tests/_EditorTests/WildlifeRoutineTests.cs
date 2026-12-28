@@ -1,4 +1,4 @@
-// AI: WildlifeRoutineTests exercises vision, concealment, hearing, saved routines, silent clock changes and checkpoint recovery in an isolated ECS world.
+// AI: WildlifeRoutineTests exercises population sense filters, vision, concealment, hearing, saved routines, silent clock changes and checkpoint recovery in an isolated ECS world.
 using System.IO;
 using NUnit.Framework;
 using SaintAveline;
@@ -141,6 +141,71 @@ public sealed class WildlifeRoutineTests
             Object.DestroyImmediate(wall);
             Object.DestroyImmediate(player);
         }
+    }
+
+    [Test]
+    public void PopulationFiltersKeepSightHearingAndAlarmRangesIndependent()
+    {
+        var observer = new AnimalThreat
+        {
+            Settings = ThreatSettings.Default
+        };
+        var signature = new DetectionSignature(1, 0.5f);
+        for (int mask = 0; mask < 8; mask++)
+        {
+            var filter = new WildlifeSenseFilter
+            {
+                MuteSight = (mask & 1) != 0,
+                MuteHearing = (mask & 2) != 0,
+                MuteAlarms = (mask & 4) != 0
+            };
+            var ranges = filter.Ranges(observer, signature);
+            Assert.AreEqual(filter.MuteSight ? 0 : 7, ranges.x);
+            Assert.AreEqual(filter.MuteHearing ? 0 : 3.5f, ranges.y);
+            Assert.AreEqual(!filter.MuteHearing, filter.Hears(observer, 25, 5));
+        }
+        Assert.AreEqual(new float2(7, 3.5f), observer.DetectionRanges(signature));
+    }
+
+    [Test]
+    public void PopulationFiltersSurviveFearChangesAndDoNotMuteOtherGroups()
+    {
+        var threats = _world.CreateSystemManaged<WildlifeThreatSystem>();
+        var owner = _manager.CreateEntity(typeof(AnimalGroup));
+        var other = _manager.CreateEntity(typeof(AnimalGroup));
+        var caller = AddAnimal(owner, 1);
+        var listener = AddAnimal(owner, 20);
+        var outsider = AddAnimal(other, 1);
+        _manager.AddComponentData(owner, new WildlifeSenseFilter
+        {
+            MuteHearing = true,
+            MuteSight = true
+        });
+        _world.SetTime(new Unity.Core.TimeData(1, 0.1f));
+        threats.ReactionsEnabled = false;
+        threats.Update();
+        threats.ReactionsEnabled = true;
+        WildlifeSignals.Report(Vector3.zero, 2);
+        threats.Update();
+        Assert.IsFalse(_manager.GetComponentData<AnimalThreat>(caller).Active);
+        Assert.IsTrue(_manager.GetComponentData<AnimalThreat>(outsider).Active);
+        var observer = _manager.GetComponentData<AnimalThreat>(caller);
+        Assert.AreEqual(0, threats.PlayerRanges(owner, observer).x);
+        Assert.AreEqual(7, threats.PlayerRanges(other, observer).x);
+
+        _manager.SetComponentData(owner, new WildlifeSenseFilter
+        {
+            MuteAlarms = true
+        });
+        WildlifeSignals.Report(Vector3.zero, 2);
+        threats.Update();
+        Assert.IsTrue(_manager.GetComponentData<AnimalThreat>(caller).Active);
+        Assert.IsFalse(_manager.GetComponentData<AnimalThreat>(listener).Active);
+
+        _manager.RemoveComponent<WildlifeSenseFilter>(owner);
+        WildlifeSignals.Report(Vector3.zero, 2);
+        threats.Update();
+        Assert.IsTrue(_manager.GetComponentData<AnimalThreat>(listener).Active);
     }
 
     [Test]

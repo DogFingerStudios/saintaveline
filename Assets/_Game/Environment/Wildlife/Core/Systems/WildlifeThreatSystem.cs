@@ -1,4 +1,4 @@
-// AI: Combine independent hearing and staggered sight checks, update individual reactions and relay one local alarm per affected group.
+// AI: Filter hearing, sight and alarms by population, then update reactions and relay local group warnings.
 using System.Collections.Generic;
 using SaintAveline.Shared;
 using Unity.Entities;
@@ -51,6 +51,31 @@ namespace SaintAveline.Wildlife
         }
     }
 
+    // AI: An absent filter leaves the species settings intact, including any zero multipliers.
+    public struct WildlifeSenseFilter : IComponentData
+    {
+        public bool MuteHearing;
+        public bool MuteSight;
+        public bool MuteAlarms;
+
+        public static WildlifeSenseFilter Read(EntityManager manager, Entity owner)
+        {
+            return manager.HasComponent<WildlifeSenseFilter>(owner)
+                ? manager.GetComponentData<WildlifeSenseFilter>(owner) : default;
+        }
+
+        public float2 Ranges(in AnimalThreat observer, in DetectionSignature signature)
+        {
+            var ranges = observer.DetectionRanges(signature);
+            return new float2(MuteSight ? 0 : ranges.x, MuteHearing ? 0 : ranges.y);
+        }
+
+        public bool Hears(in AnimalThreat observer, float distanceSquared, float range)
+        {
+            return !MuteHearing && observer.Hears(distanceSquared, range);
+        }
+    }
+
     [UpdateBefore(typeof(HabitatRegistrySystem))]
     public partial class WildlifeThreatSystem : SystemBase
     {
@@ -78,9 +103,9 @@ namespace SaintAveline.Wildlife
             _cooldowns.Remove(group);
         }
 
-        public float2 PlayerRanges(in AnimalThreat animal)
+        public float2 PlayerRanges(Entity owner, in AnimalThreat animal)
         {
-            var ranges = animal.DetectionRanges(WildlifeSignals.PlayerSignature);
+            var ranges = WildlifeSenseFilter.Read(EntityManager, owner).Ranges(animal, WildlifeSignals.PlayerSignature);
             var player = WildlifeSignals.Player;
             if (player)
             {
@@ -127,10 +152,12 @@ namespace SaintAveline.Wildlife
             var signature = present ? WildlifeSignals.PlayerSignature : default;
             float3 origin = present ? (float3)player.position : default;
             float cover = present ? _sight.Begin(origin, WildlifeSignals.Controller) : 1;
+            var filters = SystemAPI.GetComponentLookup<WildlifeSenseFilter>(true);
             foreach (var (animal, pose, reaction, entity) in SystemAPI.Query<RefRO<Animal>, RefRO<LocalTransform>, RefRW<AnimalThreat>>().WithEntityAccess())
             {
                 ref var state = ref reaction.ValueRW;
                 state.Advance(dt);
+                filters.TryGetComponent(animal.ValueRO.Population, out var filter);
                 float3 position = pose.ValueRO.Position;
                 float3 source = origin;
                 bool approach = true;
@@ -138,7 +165,7 @@ namespace SaintAveline.Wildlife
                 foreach (var sound in WildlifeSignals.Sounds)
                 {
                     float distance = math.distancesq(position, sound.xyz);
-                    if (distance < nearest && state.Hears(distance, sound.w))
+                    if (distance < nearest && filter.Hears(state, distance, sound.w))
                     {
                         nearest = distance;
                         source = sound.xyz;
@@ -153,10 +180,11 @@ namespace SaintAveline.Wildlife
                     }
                     float3 offset = origin - position;
                     float distance = math.lengthsq(offset);
-                    if (!state.Hears(distance, state.Settings.PlayerRadius * signature.Noise))
+                    var ranges = filter.Ranges(state, signature);
+                    if (ranges.y <= 0 || distance > ranges.y * ranges.y)
                     {
                         _sight.Consider(entity, state, position, pose.ValueRO.Rotation, offset, distance,
-                            state.DetectionRanges(signature).x * cover);
+                            ranges.x * cover);
                         continue;
                     }
                 }
@@ -213,6 +241,7 @@ namespace SaintAveline.Wildlife
             state.Interrupt(position, source, animal.Slot);
             Entity group = animal.Group;
             if (state.Settings.AlarmRadius > 0 && !_cooldowns.ContainsKey(group) &&
+                !WildlifeSenseFilter.Read(EntityManager, animal.Population).MuteAlarms &&
                 (!_alarms.TryGetValue(group, out var prior) || (prior.Approach && !approach)))
             {
                 _alarms[group] = new Alarm
