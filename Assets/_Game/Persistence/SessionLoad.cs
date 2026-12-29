@@ -1,0 +1,44 @@
+// AI: SessionLoad validates the selected revision before a scene change and applies it once at startup.
+using System;
+using System.IO;
+
+namespace SaintAveline.Persistence
+{
+    public sealed class SessionLoad
+    {
+        private readonly GameSession _session;
+        private Action _apply;
+
+        public Guid SlotId { get; }
+        public string Scene => _session.Scene;
+
+        public SessionLoad(ISaveStorage storage, SaveSlot selected, string gameplayScene, Func<double> clock)
+        {
+            SlotId = selected.Id;
+            var data = storage.Read(SlotId);
+            if (data.Metadata.Scene != gameplayScene || data.Metadata.Scene != selected.Metadata.Scene)
+            {
+                throw new InvalidDataException("This save belongs to an unsupported scene.");
+            }
+            if (data.SavedUtcTicks != selected.SavedUtc.Ticks || data.Metadata.Name != selected.Metadata.Name)
+            {
+                throw new InvalidDataException("This save changed. Reopen the save list and try again.");
+            }
+
+            _session = new GameSession(storage, gameplayScene, clock);
+            _apply = _session.Manager.PrepareRestore(SlotId, data);
+        }
+
+        public GameSession Complete(string scene)
+        {
+            if (scene != Scene || _apply == null)
+            {
+                throw new InvalidOperationException("No pending restore for this scene.");
+            }
+            var apply = _apply;
+            _apply = null;
+            apply();
+            return _session;
+        }
+    }
+}

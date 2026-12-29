@@ -14,7 +14,7 @@ public class MainMenuController : MonoBehaviour
     [SerializeField] private PanelSettings _panelSettings;
 
     private UIDocument _document;
-    private ISaveCatalog _catalog;
+    private SaveFileStorage _storage;
     private SaveGameDialog _browser;
 
     private void Start()
@@ -26,7 +26,7 @@ public class MainMenuController : MonoBehaviour
         group.anchoredPosition = new Vector2(0, -50);
         var play = group.Find("PlayButton");
         play.GetComponentInChildren<TMP_Text>().text = "New Game";
-        _catalog = new SaveFileStorage();
+        _storage = new SaveFileStorage();
         AddButton("Continue", 0).interactable = false;
         var load = AddButton("Load Game", 2);
         load.onClick.AddListener(() => OpenLoadDialog(load));
@@ -47,7 +47,8 @@ public class MainMenuController : MonoBehaviour
         var screen = OpenDialog();
         if (screen != null)
         {
-            _browser = new SaveGameDialog(screen, _menuBackground, _catalog, () => CloseDialog(button));
+            _browser = new SaveGameDialog(screen, _menuBackground, _storage, () => CloseDialog(button),
+                slot => SceneLoader.LoadSave(_storage, slot));
         }
     }
 

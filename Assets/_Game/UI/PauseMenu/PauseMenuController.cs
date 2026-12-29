@@ -42,7 +42,16 @@ public class PauseMenuController : MonoBehaviour
 
     private void Start()
     {
-        Session = new GameSession(_storage, gameObject.scene.name, () => Time.timeAsDouble);
+        string scene = gameObject.scene.name;
+        Session = SceneLoader.TakeSession(scene);
+        if (Session == null)
+        {
+            Session = new GameSession(_storage, scene, () => Time.timeAsDouble);
+            return;
+        }
+
+        // AI: The input manager has started and the session has applied all registered state.
+        EnterGameplay(1f, Time.fixedDeltaTime);
     }
 
     private void OnDestroy()
@@ -71,7 +80,13 @@ public class PauseMenuController : MonoBehaviour
             ClearOverlay();
             SetMenuVisible(true);
             (source.enabledSelf ? source : _root.Q<Button>("btnSave")).Focus();
-        }, session);
+        }, LoadSave, session);
+    }
+
+    private void LoadSave(SaveSlot slot)
+    {
+        SceneLoader.LoadSave(_storage, slot);
+        Time.fixedDeltaTime = _cachedFixedDelta;
     }
 
     private void OpenOverlay()
@@ -123,22 +138,18 @@ public class PauseMenuController : MonoBehaviour
             return;
         }
 
-        InputManager.Instance.SetInputState(InputState.Gameplay);
-
         ClearOverlay();
         _isPaused = false;
-
-        // AI: Restore time and physics step
-        Time.timeScale = _cachedTimeScale > 0f ? _cachedTimeScale : 1f;
-        Time.fixedDeltaTime = _cachedFixedDelta > 0f ? _cachedFixedDelta : 0.02f;
-
-        // AI: Resume audio
-        AudioListener.pause = false;
-
-        // AI: Hide UI & restore cursor (optional: lock if your game uses it)
         SetMenuVisible(false);
+        EnterGameplay(_cachedTimeScale, _cachedFixedDelta);
+    }
 
-        // AI: If your game uses locked cursor during play, re-lock here:
+    private static void EnterGameplay(float timeScale, float fixedDelta)
+    {
+        InputManager.Instance.ReturnToGameplay();
+        Time.timeScale = timeScale > 0f ? timeScale : 1f;
+        Time.fixedDeltaTime = fixedDelta > 0f ? fixedDelta : 0.02f;
+        AudioListener.pause = false;
         Cursor.lockState = CursorLockMode.Locked;
         Cursor.visible = false;
     }

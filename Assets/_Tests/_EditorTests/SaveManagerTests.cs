@@ -348,4 +348,72 @@ public sealed class SaveManagerTests
         storage.Delete(id);
         Assert.IsEmpty(Directory.GetFiles(_directory));
     }
+
+    [Test]
+    public void LoadAppliesSelectedRevisionOnceAndExcludesTransitionTime()
+    {
+        var storage = new SaveFileStorage(_directory);
+        double now = 0;
+        var active = new GameSession(storage, "Game", () => now);
+        now = 75;
+        Guid selectedId = active.Save("Pier");
+        var selected = storage.Discover().Latest;
+        now = 200;
+        active.Save("Pier");
+        var request = new SessionLoad(storage, selected, "Game", () => now);
+        Assert.AreEqual(selectedId, request.SlotId);
+        Assert.AreEqual(200, active.PlaytimeSeconds);
+        now = 230;
+        var restored = request.Complete("Game");
+        Assert.AreEqual(75, restored.PlaytimeSeconds);
+        now += 5;
+        Assert.AreEqual(80, restored.PlaytimeSeconds);
+        Assert.Throws<InvalidOperationException>(() => request.Complete("Game"));
+        Assert.AreEqual(80, restored.PlaytimeSeconds);
+        Assert.AreEqual(2, storage.Discover().Slots.Count);
+    }
+
+    [Test]
+    public void LoadRejectsWrongSceneAndUnexpectedParticipantsBeforeSwitching()
+    {
+        var storage = new SaveFileStorage(_directory);
+        var session = new GameSession(storage, "MainMenu", () => 0);
+        session.Save("Not a gameplay scene");
+        var target = storage.Discover().Latest;
+        Assert.Throws<InvalidDataException>(() => new SessionLoad(storage, target, "Game", () => 0));
+        storage.Delete(target.Id);
+        session = new GameSession(storage, "Game", () => 0);
+        session.Manager.Register(_first);
+        session.Save("Unknown system");
+        target = storage.Discover().Latest;
+        Assert.Throws<InvalidDataException>(() => new SessionLoad(storage, target, "Game", () => 0));
+    }
+
+    [Test]
+    public void LoadChecksForStaleOrMissingFilesBeforeLeavingCurrentSession()
+    {
+        var storage = new SaveFileStorage(_directory);
+        var session = new GameSession(storage, "Game", () => 0);
+        Guid id = session.Save("Pier");
+        var selected = storage.Discover().Latest;
+        storage.Rename(id, "Changed");
+        Assert.Throws<InvalidDataException>(() => new SessionLoad(storage, selected, "Game", () => 0));
+        storage.Delete(id);
+        Assert.Throws<FileNotFoundException>(() => new SessionLoad(storage, selected, "Game", () => 0));
+    }
+
+    [Test]
+    public void ValidatedLoadDoesNotReadTheFileAgainDuringSceneStartup()
+    {
+        var storage = new SaveFileStorage(_directory);
+        double now = 0;
+        var session = new GameSession(storage, "Game", () => now);
+        now = 34;
+        Guid id = session.Save("Pier");
+        var request = new SessionLoad(storage, storage.Discover().Latest, "Game", () => now);
+        storage.Delete(id);
+        Assert.Throws<InvalidOperationException>(() => request.Complete("Other"));
+        Assert.AreEqual(34, request.Complete("Game").PlaytimeSeconds);
+        Assert.IsEmpty(storage.Discover().Slots);
+    }
 }

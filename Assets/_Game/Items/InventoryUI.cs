@@ -1,3 +1,4 @@
+// AI: InventoryUI manages item selection, equipment and the return to gameplay.
 #nullable enable
 
 using System.Collections.Generic;
@@ -537,7 +538,7 @@ public class InventoryUI : MonoBehaviour
 
     private void CloseDialog()
     {
-        InputManager.Instance.ReturnFromInventory();
+        InputManager.Instance.ReturnToGameplay();
         _inputState?.Dispose();
         _transferDropdown.Hide();
         EventSystem.current.SetSelectedGameObject(null);

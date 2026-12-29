@@ -18,15 +18,19 @@ internal sealed class SaveGameDialog
     private readonly Label _location = new();
     private readonly Label _details = new();
     private readonly Action _close;
+    private readonly Action<SaveSlot> _load;
+    private bool _loading;
     private readonly VisualElement _screen;
     private VisualElement _modal;
     private Button _row;
     private readonly Button _back;
 
-    public SaveGameDialog(VisualElement screen, Sprite background, ISaveCatalog catalog, Action close, GameSession session = null)
+    public SaveGameDialog(VisualElement screen, Sprite background, ISaveCatalog catalog, Action close,
+        Action<SaveSlot> load, GameSession session = null)
     {
         _screen = screen;
         _close = close;
+        _load = load;
         _catalog = catalog;
         _session = session;
         bool saving = session != null;
@@ -56,9 +60,8 @@ internal sealed class SaveGameDialog
         _delete = ActionButton(footer, "Delete", BeginDelete);
         _rename = ActionButton(footer, "Rename", BeginRename);
         Add(footer, new VisualElement(), "save-spacer");
-        _primary = ActionButton(footer, saving ? "Save" : "Load", saving ? BeginSave : null);
+        _primary = ActionButton(footer, saving ? "Save" : "Load", saving ? BeginSave : BeginLoad);
         _primary.AddToClassList("save-primary");
-        _primary.SetEnabled(saving);
         Refresh();
     }
 
@@ -156,14 +159,30 @@ internal sealed class SaveGameDialog
     private void SetSelection(SaveSlot slot)
     {
         _selected = slot;
+        _primary.SetEnabled(_session != null || slot != null);
         _rename.SetEnabled(slot != null);
         _delete.SetEnabled(slot != null);
+    }
+
+    private void BeginLoad()
+    {
+        var target = _selected;
+        string saved = target.SavedUtc.ToLocalTime().ToString("dd MMM yyyy   HH:mm:ss");
+        Prompt("Load game?", $"Load “{target.Metadata.Name}” saved {saved}? This restarts the scene and restores playtime only. Unsaved progress will be lost.",
+            null, "Load", _ =>
+            {
+                _load(target);
+                _loading = true;
+                _modal.Q<Label>(className: "save-place").text = "Loading…";
+                _modal.Q<Label>(className: "save-details").text = target.Metadata.Name;
+                _modal.Q(className: "save-line").SetEnabled(false);
+            });
     }
 
     private void BeginRename()
     {
         var target = _selected;
-        Prompt("Rename save", "Enter a save name.", target.Metadata.Name, "Rename", name =>
+        EditSlot("Rename save", "Enter a save name.", target.Metadata.Name, "Rename", name =>
         {
             _catalog.Rename(target.Id, name);
             return target.Id;
@@ -174,7 +193,7 @@ internal sealed class SaveGameDialog
     {
         var target = _selected;
         string saved = target.SavedUtc.ToLocalTime().ToString("dd MMM yyyy   HH:mm:ss");
-        Prompt("Delete save?", $"Permanently delete “{target.Metadata.Name}” saved {saved} and its backup?",
+        EditSlot("Delete save?", $"Permanently delete “{target.Metadata.Name}” saved {saved} and its backup?",
             null, "Delete", _ =>
             {
                 _catalog.Delete(target.Id);
@@ -187,14 +206,24 @@ internal sealed class SaveGameDialog
         var target = _selected;
         if (target == null)
         {
-            Prompt("New Save", "Enter a save name. Only session details and playtime are saved.", "", "Save", name => _session.Save(name), "Game saved.");
+            EditSlot("New Save", "Enter a save name. Only session details and playtime are saved.", "", "Save", name => _session.Save(name), "Game saved.");
             return;
         }
-        Prompt("Overwrite save?", $"Replace “{target.Metadata.Name}”? Only session details and playtime will be saved.",
+        EditSlot("Overwrite save?", $"Replace “{target.Metadata.Name}”? Only session details and playtime will be saved.",
             null, "Overwrite", _ => _session.Overwrite(target), "Game saved.");
     }
 
-    private void Prompt(string title, string message, string initial, string action, Func<string, Guid?> accept, string success = null)
+    private void EditSlot(string title, string message, string initial, string action, Func<string, Guid?> accept, string success)
+    {
+        Prompt(title, message, initial, action, value =>
+        {
+            Guid? written = accept(value);
+            Back();
+            Refresh(written, success);
+        });
+    }
+
+    private void Prompt(string title, string message, string initial, string action, Action<string> accept)
     {
         _frame.SetEnabled(false);
         _modal = Add(_screen, new VisualElement(), "save-scrim");
@@ -213,10 +242,9 @@ internal sealed class SaveGameDialog
         {
             var confirm = ActionButton(buttons, action, () =>
             {
-                Guid? written;
                 try
                 {
-                    written = accept(field?.value);
+                    accept(field?.value);
                 }
                 catch (Exception error)
                 {
@@ -225,8 +253,6 @@ internal sealed class SaveGameDialog
                     field?.Focus();
                     return;
                 }
-                Back();
-                Refresh(written, success);
             });
             confirm.AddToClassList("save-primary");
             if (field != null)
@@ -241,6 +267,10 @@ internal sealed class SaveGameDialog
 
     public void Back()
     {
+        if (_loading)
+        {
+            return;
+        }
         if (_modal == null)
         {
             _close();

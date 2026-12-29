@@ -110,7 +110,11 @@ namespace SaintAveline.Persistence
 
         public void Load(Guid slot, bool backup = false)
         {
-            var data = _storage.Read(slot, backup);
+            PrepareRestore(slot, _storage.Read(slot, backup))();
+        }
+
+        internal Action PrepareRestore(Guid slot, SaveData data)
+        {
             var sections = data.Sections.ToDictionary(section => section.Id, StringComparer.Ordinal);
             if (!_registry.Keys.SequenceEqual(sections.Keys.OrderBy(id => id, StringComparer.Ordinal)))
             {
@@ -124,10 +128,13 @@ namespace SaintAveline.Persistence
                 actions.Add(pair.Value.PrepareRestore(sections[pair.Key].Json)
                     ?? throw new InvalidDataException($"No restore action for {pair.Key}."));
             }
-            foreach (Action apply in actions)
+            return () =>
             {
-                apply();
-            }
+                foreach (Action apply in actions)
+                {
+                    apply();
+                }
+            };
         }
     }
 }
