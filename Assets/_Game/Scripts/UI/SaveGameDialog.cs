@@ -1,4 +1,4 @@
-// AI: Browse disk saves and confirm manual writes when the pause menu supplies a session.
+// AI: Manage named saves in both menus and allow manual saves during gameplay.
 using System;
 using UnityEngine;
 using UnityEngine.UIElements;
@@ -10,6 +10,8 @@ internal sealed class SaveGameDialog
     private readonly GameSession _session;
     private readonly Button _primary;
     private readonly Button _errors;
+    private readonly Button _rename;
+    private readonly Button _delete;
     private SaveSlot _selected;
     private readonly VisualElement _frame = new();
     private readonly ScrollView _list = new();
@@ -51,8 +53,8 @@ internal sealed class SaveGameDialog
 
         var footer = Add(_frame, new VisualElement(), "save-footer");
         _back = ActionButton(footer, "Back", close);
-        ActionButton(footer, "Delete", null).SetEnabled(false);
-        ActionButton(footer, "Rename", null).SetEnabled(false);
+        _delete = ActionButton(footer, "Delete", BeginDelete);
+        _rename = ActionButton(footer, "Rename", BeginRename);
         Add(footer, new VisualElement(), "save-spacer");
         _primary = ActionButton(footer, saving ? "Save" : "Load", saving ? BeginSave : null);
         _primary.AddToClassList("save-primary");
@@ -60,7 +62,7 @@ internal sealed class SaveGameDialog
         Refresh();
     }
 
-    private void Refresh(Guid? written = null)
+    private void Refresh(Guid? written = null, string success = null)
     {
         var catalog = _catalog.Discover();
         _errors.style.display = catalog.Errors.Count == 0 ? DisplayStyle.None : DisplayStyle.Flex;
@@ -72,7 +74,7 @@ internal sealed class SaveGameDialog
 
         _list.Clear();
         _row = null;
-        _selected = null;
+        SetSelection(null);
         if (_session != null)
         {
             AddRow(null, written);
@@ -86,11 +88,11 @@ internal sealed class SaveGameDialog
             _location.text = catalog.Errors.Count == 0 ? "No saved games found" : "No readable saves";
             _details.text = catalog.Errors.Count == 0 ? "" : "Check the player log for details.";
         }
-        if (written.HasValue)
+        if (success != null)
         {
-            _details.text += _selected?.Id == written
-                ? "\n\nGame saved."
-                : "\n\nFile written, but the save could not be listed. Check the player log.";
+            _details.text += written.HasValue && _selected?.Id != written
+                ? "\n\nFile updated, but the save could not be listed. Check the player log."
+                : $"\n\n{success}";
         }
         (_row ?? _back).Focus();
         var selectedRow = _row;
@@ -136,7 +138,7 @@ internal sealed class SaveGameDialog
         _row?.RemoveFromClassList("save-selected");
         _row = row;
         _row.AddToClassList("save-selected");
-        _selected = slot;
+        SetSelection(slot);
         _location.enableRichText = false;
         _details.enableRichText = false;
         if (_session != null)
@@ -151,19 +153,48 @@ internal sealed class SaveGameDialog
         _details.text = $"{description}\nPlaytime   {(int)playtime.TotalHours:00}h {playtime.Minutes:00}m {playtime.Seconds:00}s";
     }
 
+    private void SetSelection(SaveSlot slot)
+    {
+        _selected = slot;
+        _rename.SetEnabled(slot != null);
+        _delete.SetEnabled(slot != null);
+    }
+
+    private void BeginRename()
+    {
+        var target = _selected;
+        Prompt("Rename save", "Enter a save name.", target.Metadata.Name, "Rename", name =>
+        {
+            _catalog.Rename(target.Id, name);
+            return target.Id;
+        }, "Save renamed.");
+    }
+
+    private void BeginDelete()
+    {
+        var target = _selected;
+        string saved = target.SavedUtc.ToLocalTime().ToString("dd MMM yyyy   HH:mm:ss");
+        Prompt("Delete save?", $"Permanently delete “{target.Metadata.Name}” saved {saved} and its backup?",
+            null, "Delete", _ =>
+            {
+                _catalog.Delete(target.Id);
+                return null;
+            }, "Save deleted.");
+    }
+
     private void BeginSave()
     {
         var target = _selected;
         if (target == null)
         {
-            Prompt("New Save", "Enter a save name. Only session details and playtime are saved.", "", "Save", name => _session.Save(name));
+            Prompt("New Save", "Enter a save name. Only session details and playtime are saved.", "", "Save", name => _session.Save(name), "Game saved.");
             return;
         }
         Prompt("Overwrite save?", $"Replace “{target.Metadata.Name}”? Only session details and playtime will be saved.",
-            null, "Overwrite", _ => _session.Overwrite(target));
+            null, "Overwrite", _ => _session.Overwrite(target), "Game saved.");
     }
 
-    private void Prompt(string title, string message, string initial, string action, Func<string, Guid> accept)
+    private void Prompt(string title, string message, string initial, string action, Func<string, Guid?> accept, string success = null)
     {
         _frame.SetEnabled(false);
         _modal = Add(_screen, new VisualElement(), "save-scrim");
@@ -173,7 +204,7 @@ internal sealed class SaveGameDialog
         TextField field = null;
         if (initial != null)
         {
-            field = Add(card, new TextField { maxLength = 42, value = initial }, "save-field");
+            field = Add(card, new TextField { maxLength = SaveMetadata.MaxNameLength, value = initial }, "save-field");
         }
         var buttons = Add(card, new VisualElement(), "save-line");
         var cancel = ActionButton(buttons, accept == null ? "OK" : "Cancel", Back);
@@ -182,7 +213,7 @@ internal sealed class SaveGameDialog
         {
             var confirm = ActionButton(buttons, action, () =>
             {
-                Guid written;
+                Guid? written;
                 try
                 {
                     written = accept(field?.value);
@@ -190,12 +221,12 @@ internal sealed class SaveGameDialog
                 catch (Exception error)
                 {
                     Debug.LogException(error);
-                    feedback.text = "Could not save. Check the save name, free space and folder permissions, then retry.";
+                    feedback.text = $"{message}\n\n{action} failed. Check the player log and retry.";
                     field?.Focus();
                     return;
                 }
                 Back();
-                Refresh(written);
+                Refresh(written, success);
             });
             confirm.AddToClassList("save-primary");
             if (field != null)

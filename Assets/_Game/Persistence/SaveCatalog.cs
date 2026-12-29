@@ -15,6 +15,7 @@ namespace SaintAveline.Persistence
     [Serializable]
     public sealed class SaveMetadata
     {
+        public const int MaxNameLength = 42;
         public string Name;
         public string Scene;
         public SaveKind Kind;
@@ -28,7 +29,7 @@ namespace SaintAveline.Persistence
 
         internal void Validate()
         {
-            if (string.IsNullOrWhiteSpace(Name) || Name.Length > 42 || Name.Any(char.IsControl) ||
+            if (string.IsNullOrWhiteSpace(Name) || Name.Length > MaxNameLength || Name.Any(char.IsControl) ||
                 string.IsNullOrWhiteSpace(Scene) || !Enum.IsDefined(typeof(SaveKind), Kind))
             {
                 throw new InvalidDataException("Invalid save name, scene or save type.");
@@ -60,6 +61,8 @@ namespace SaintAveline.Persistence
     public interface ISaveCatalog
     {
         SaveCatalog Discover();
+        void Rename(Guid slot, string name);
+        void Delete(Guid slot);
     }
 
     public sealed class SaveCatalog

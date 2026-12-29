@@ -40,6 +40,34 @@ namespace SaintAveline.Persistence
             AtomicFile.Write(path, JsonUtility.ToJson(data, true), path + ".bak");
         }
 
+        public void Rename(Guid slot, string name)
+        {
+            var data = Read(slot);
+            data.Metadata = new SaveMetadata(name, data.Metadata.Scene, data.Metadata.Kind);
+            data.Metadata.Validate();
+
+            // AI: Rename only the primary document. Keep the previous gameplay revision intact.
+            AtomicFile.Write(SlotPath(slot), JsonUtility.ToJson(data, true));
+        }
+
+        public void Delete(Guid slot)
+        {
+            string path = SlotPath(slot);
+            string pending = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
+            // AI: Keep the primary recoverable until the optional backup has been removed.
+            File.Move(path, pending);
+            try
+            {
+                File.Delete(path + ".bak");
+                File.Delete(pending);
+            }
+            catch
+            {
+                File.Move(pending, path);
+                throw;
+            }
+        }
+
         public SaveData Read(Guid slot, bool backup = false)
         {
             string path = SlotPath(slot) + (backup ? ".bak" : string.Empty);

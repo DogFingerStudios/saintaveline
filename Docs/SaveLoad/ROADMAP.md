@@ -3,8 +3,9 @@
 
 Use **Pause → Save Game → New Save → Save** to name a manual save. Select an existing slot
 and choose **Overwrite** to replace it after confirmation. Both menus list the same files.
-**Only session details and elapsed playtime are saved.** Loading, renaming, deleting and
-Continue remain disabled until their respective phases. No file is created automatically.
+Select a saved slot in either menu to **Rename** it or **Delete** it and its backup after confirmation.
+**Only session details and elapsed playtime are saved.** Loading and Continue remain disabled until
+their respective phases. No file is created automatically.
 
 | Done | Phase | Description |
 | --- | --- | --- |
@@ -16,7 +17,7 @@ Continue remain disabled until their respective phases. No file is created autom
 | [x] | 2.3.1 | **Metadata and session.** Store the display name, type and scene with the GUID and UTC timestamp. Register game.session to capture and restore elapsed playtime. |
 | [x] | 2.3.2 | **Disk catalog.** Replace the sample catalog and mock previews in both menus. Sort primary saves newest first. Skip backups and temporary files. Report damaged or incompatible slots independently. |
 | [x] | 2.3.3 | **Save and overwrite.** Create named manual saves, confirm replacements, preserve slot IDs and backups, then refresh and select the written slot. |
-| [ ] | 2.3.4 | **Rename and delete.** Preserve ID, timestamp and gameplay backup on rename. Confirm deletion and remove the slot and its backup. |
+| [x] | 2.3.4 | **Rename and delete.** Preserve ID, timestamp and gameplay backup on rename. Confirm deletion and remove the slot and its backup. |
 | [ ] | 2.3.5 | **Load Game.** Carry the selected GUID across scene changes, wait for participant readiness and restore the session once before resuming. |
 | [ ] | 2.3.6 | **Continue.** Use the same load flow for the newest compatible save. Disable Continue when none qualify. |
 | [ ] | 2.4 | Capture gameplay screenshots before the menu appears and display them in slot previews. |
@@ -48,6 +49,8 @@ Continue remain disabled until their respective phases. No file is created autom
 3. Create another save with the same name. Verify a second GUID exists. Overwrite one slot and verify only its timestamp, playtime and backup change.
 4. Cancel or press Escape during each prompt. Check that selection and pause state are preserved and no files change.
 5. Simulate a failed write in an isolated test directory. Verify the prompt remains open, the prior file survives and retry succeeds after correcting the failure.
+6. Rename an older save in the Main Menu. Check the new name in the Pause Menu after a restart. Verify its save time, order, slot ID, playtime and backup did not change.
+7. Delete one of two identically named slots after checking the confirmation timestamp. Verify only that slot and its backup disappear. Delete the last save and verify Rename and Delete are disabled.
 
 For each menu operation, test cancellation and failure as well as success. Keep errors visible, preserve the current selection where possible and never report success after a failed operation. Verify that renaming an older save does not change which slot Continue selects.
 
@@ -60,6 +63,7 @@ For each menu operation, test cancellation and failure as well as success. Keep 
 - `Load(slot)` requires matching IDs. Each participant must parse and validate without mutation in `PrepareRestore`. The manager then runs the returned actions in ordinal ID order. An exception during application does not roll back earlier actions. Resolve cross-system references after all data is available in a future integration phase.
 - Version 2 stores the slot GUID, UTC ticks, metadata and an array of ID/JSON pairs at `Application.persistentDataPath/Saves/<guid>.json`. The GUID uses 32 hexadecimal digits. Display names remain separate from filenames. Version 1 development files lack metadata and are reported as incompatible. The catalog validates the envelope and session. Each additional participant validates its own data on load.
 - Writes flush a temporary file in the same directory and move or replace it. Overwrites check the previous envelope before rotating it to `.json.bak`. This check cannot validate gameplay semantics. `Load(slot, backup: true)` reads the previous revision without changing disk files. Save recovered state to a new slot if the original is corrupt.
+- Both browsers use `ISaveCatalog` to manage slots by GUID. Rename atomically updates primary metadata without rotating the backup. Delete temporarily moves the primary aside and restores it if backup removal fails. This two-file operation is not crash-atomic.
 - File and validation errors propagate to the caller. Phase 2.3 must report them without dismissing the dialog or indicating success. Settings remain in `settings.json` and reuse only the atomic file writer.
 
 ## Verification
@@ -67,6 +71,6 @@ For each menu operation, test cancellation and failure as well as success. Keep 
 Run `SaveManagerTests` in the Unity Edit Mode Test Runner. These tests use temporary directories.
 Also change a volume setting, restart and confirm the saved preference survives.
 
-The Player and Editor assemblies compiled during implementation. Fourteen persistence test bodies passed outside Unity
+The Player and Editor assemblies compiled during implementation. Eighteen persistence test bodies passed outside Unity
 with a temporary JSON adapter. Native Edit Mode execution remains pending because the sandbox blocked
 the Unity Package Manager socket. Verify Unity JSON handling and backup rotation on each target platform.

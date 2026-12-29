@@ -278,4 +278,74 @@ public sealed class SaveManagerTests
         session.Overwrite(target);
         Assert.AreEqual(25, storage.Discover().Latest.Playtime.TotalSeconds);
     }
+
+    [Test]
+    public void RenamePreservesOrderGameplayAndPreviousRevision()
+    {
+        var storage = new SaveFileStorage(_directory);
+        var session = new GameSession(storage, "Game", () => 0);
+        Guid older = session.Save("Original", SaveKind.Quicksave);
+        var data = storage.Read(older);
+        data.SavedUtcTicks = 1;
+        storage.Write(older, data);
+        Guid latest = session.Save("Latest");
+        string backup = Path.Combine(_directory, older.ToString("N") + ".json.bak");
+        byte[] before = File.ReadAllBytes(backup);
+
+        storage.Rename(older, "  West / Pier  ");
+
+        var reopened = new SaveFileStorage(_directory);
+        var renamed = reopened.Read(older);
+        Assert.AreEqual("West / Pier", renamed.Metadata.Name);
+        Assert.AreEqual(data.Metadata.Scene, renamed.Metadata.Scene);
+        Assert.AreEqual(data.Metadata.Kind, renamed.Metadata.Kind);
+        Assert.AreEqual(data.SavedUtcTicks, renamed.SavedUtcTicks);
+        Assert.AreEqual(data.Sections[0].Json, renamed.Sections[0].Json);
+        Assert.AreEqual(latest, reopened.Discover().Latest.Id);
+        CollectionAssert.AreEqual(before, File.ReadAllBytes(backup));
+    }
+
+    [Test]
+    public void InvalidRenameLeavesOriginalFileUnchanged()
+    {
+        var storage = new SaveFileStorage(_directory);
+        Guid id = new GameSession(storage, "Game", () => 0).Save("Pier");
+        string path = Path.Combine(_directory, id.ToString("N") + ".json");
+        byte[] before = File.ReadAllBytes(path);
+        Assert.Throws<InvalidDataException>(() => storage.Rename(id, "   "));
+        Assert.Throws<InvalidDataException>(() => storage.Rename(id, new string('x', SaveMetadata.MaxNameLength + 1)));
+        CollectionAssert.AreEqual(before, File.ReadAllBytes(path));
+        Assert.AreEqual(1, Directory.GetFiles(_directory).Length);
+    }
+
+    [Test]
+    public void DeleteRemovesOnlySelectedSlotAndItsBackup()
+    {
+        var storage = new SaveFileStorage(_directory);
+        var session = new GameSession(storage, "Game", () => 0);
+        Guid selected = session.Save("Pier");
+        session.Overwrite(storage.Discover().Latest);
+        Guid other = session.Save("Pier");
+        storage.Delete(selected);
+        Assert.AreEqual(1, Directory.GetFiles(_directory).Length);
+        Assert.AreEqual(other, storage.Discover().Latest.Id);
+        storage.Delete(other);
+        Assert.IsEmpty(Directory.GetFiles(_directory));
+        Assert.IsEmpty(storage.Discover().Slots);
+    }
+
+    [Test]
+    public void BlockedBackupDeletionRestoresPrimaryAndAllowsRetry()
+    {
+        var storage = new SaveFileStorage(_directory);
+        Guid id = new GameSession(storage, "Game", () => 0).Save("Pier");
+        string backup = Path.Combine(_directory, id.ToString("N") + ".json.bak");
+        Directory.CreateDirectory(backup);
+        Assert.Catch(() => storage.Delete(id));
+        Assert.AreEqual(id, storage.Discover().Latest.Id);
+        Assert.AreEqual(1, Directory.GetFiles(_directory).Length);
+        Directory.Delete(backup);
+        storage.Delete(id);
+        Assert.IsEmpty(Directory.GetFiles(_directory));
+    }
 }
