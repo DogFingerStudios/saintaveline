@@ -37,8 +37,19 @@ public class MainMenuController : MonoBehaviour
         if (error != null)
         {
             OpenLoadDialog(load, error);
+            return;
         }
+#if UNITY_EDITOR
+        SaintAveline.UI.LoadingBenchmark.MenuReady(this);
+#endif
     }
+
+#if UNITY_EDITOR
+    internal void StartBenchmark(SceneLoader.GameLoad load, System.Action<string> failed)
+    {
+        SceneLoader.Begin(_panelSettings, failed, load: load);
+    }
+#endif
 
     private void OnApplicationFocus(bool focused)
     {

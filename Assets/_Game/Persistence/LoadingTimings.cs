@@ -9,7 +9,7 @@ namespace SaintAveline.Persistence
         private double _lastFrame;
         private double _activationStart;
         private double _maxGap;
-        private string _stage = "scene loading";
+        private bool _inActivation;
         private string _gapStage;
 
         public bool Restoring { get; }
@@ -17,6 +17,7 @@ namespace SaintAveline.Persistence
         public double ActivationSeconds { get; private set; }
         public double SessionSeconds { get; private set; }
         public double MaxFrameGap => _maxGap;
+        public double ActivationFrameGap { get; private set; }
 
         public LoadingTimings(double start, bool restoring)
         {
@@ -27,17 +28,21 @@ namespace SaintAveline.Persistence
         public void Frame(double now)
         {
             double gap = now - _lastFrame;
+            if (_inActivation)
+            {
+                ActivationFrameGap = Math.Max(ActivationFrameGap, gap);
+            }
             if (gap > _maxGap)
             {
                 _maxGap = gap;
-                _gapStage = _stage;
+                _gapStage = _inActivation ? "activation and startup" : "scene loading";
             }
             _lastFrame = now;
         }
 
         public void BeginActivation(double now)
         {
-            _stage = "activation and startup";
+            _inActivation = true;
             _activationStart = now;
             LoadSeconds = now - _start;
         }

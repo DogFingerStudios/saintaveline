@@ -36,6 +36,8 @@ Loading a game leaves the save files unchanged.
 | [x] | 3.5.3 | **Adaptive progress.** Weight stages by duration. Ease toward each milestone and catch up quickly when work finishes early. |
 | [x] | 3.5.4 | **Completion and recovery.** Verify input and duplicate request guards. Show 100% only on success. Clear failed requests, explain the error and return to a usable menu. |
 | [x] | 3.6.1 | Measure scene integration, rank startup callbacks and add an optional Editor CPU capture. |
+| [x] | 3.6.1.1 | Mark the activation interval, wait for CPU samples and reject frames that do not match the measured gap. |
+| [x] | 3.6.1.2 | Compare eight isolated scene variants against two baseline loads in the Editor. |
 | [ ] | 3.6.2 | Defer expensive work in `Awake` and `OnEnable` where dependencies permit. |
 | [ ] | 3.6.3 | Spread independent startup work across frames. |
 | [ ] | 3.6.4 | Report initialization milestones to the adaptive progress tracker. |
@@ -189,16 +191,54 @@ lighting, environment, inventory, codex, settlement preparation and session setu
 runs in the measurement window appears. Time outside these scopes includes waits, unmeasured scripts
 and engine work. A missing entry does not mean a system is free.
 
-**Optional CPU capture in the Editor**
+## Phase 3.6.1.1 — Capture the blocking frame
 
-1. Select **Tools → Saint Aveline → Profile Next Game Load**. Use the local Editor as the Profiler target with CPU Usage enabled.
-2. Start New Game, Continue or Load Game in Play Mode. Direct Play Mode entry into `Game` bypasses the loader.
-3. Filter for `[Loading]`. Find the slowest captured activation frame and its top ten main-thread markers by self time. Inspect that frame in the Profiler Timeline for parent calls and waits.
-4. Arm the command again for another transition. It starts recording only when needed and leaves an existing recording running. If frames expired, increase the Profiler frame history and repeat.
+The first profiled reload showed a 24.106 s gap. Unity reported 24.049 s for integration, but
+the earlier tool ranked an unrelated 825 ms frame. Zone crossings took 3.053 s across 240 edges.
+About 22.223 s of activation and startup fell outside the measured scopes.
 
-Run `StartupProfileTests` for attribution and cleanup. Before Phase 3.6.2, compare repeated New Game
-and in-game reload captures. Confirm the dominant callback or native marker before deferring work.
-The baseline predates these probes. A live capture is still required to attribute the stall.
+1. In the Unity Profiler, target the local Editor with CPU Usage enabled.
+2. Select **Tools → Saint Aveline → Profile Next Game Load** and use New Game, Continue or Load Game.
+3. Keep Play Mode running for a few frames after gameplay appears. Filter the Console for `[Loading]`.
+4. Compare the reported peak frame with the activation gap. Inspect the reported frame in the CPU Timeline.
+
+Each capture marks activation release and readiness with a unique pair of Profiler markers.
+The tool waits for frame delivery, searches between both markers and compares the slowest frame
+with the activation gap. The tolerance is 20% or 10 ms, whichever is larger. An incomplete capture
+produces a warning instead of a misleading ranking. Check CPU Usage and increase frame history
+before retrying. Recording stays on if it was already running.
+
+## Phase 3.6.1.2 — Isolate scene systems
+
+In **Play Mode**, wait for **Main Menu**, then select **Tools → Saint Aveline → Benchmark Game Loading**.
+The suite automatically loads ten temporary versions of the saved Game scene and returns to Main Menu
+between trials. Allow several minutes. Stop Play Mode to interrupt it. Use this separately from CPU
+capture to avoid recording overhead.
+
+| Trial | Change from baseline |
+| --- | --- |
+| Baseline | No changes |
+| Zone crossings | Disable the 144 crossing scripts, leaving Unity navigation surfaces enabled |
+| AI Navigation | Deactivate the navigation hierarchy, including crossings |
+| Terrain foliage | Disable tree and foliage drawing on 16 terrain components |
+| Terrain colliders | Disable the 16 terrain colliders |
+| Terrain rendering | Disable the 16 Terrain components, leaving their colliders enabled |
+| Settlement groups | Deactivate the 16 active groups with a SettlementDetail component |
+| Wildlife | Deactivate the wildlife hierarchy |
+| Road system | Deactivate the road hierarchy |
+| Repeat baseline | No changes. Compare with the first baseline for drift |
+
+Filter for `[Loading] Benchmark results`. Each row gives scene loading time, activation including
+session setup, the longest activation gap and the difference from the first baseline in seconds.
+Positive differences mean faster loads. Compare the two baselines before interpreting small differences.
+Repeat the suite to confirm large changes. Effects can overlap. For example, disabling terrain can
+also reduce navigation sampling. Do not add the differences together.
+
+Each case starts from the same text snapshot. Only the temporary scene under `Assets/LoadBenchmark_*`
+is imported. The tool removes it after the suite or upon returning to Edit Mode. Benchmark loads
+bypass normal timing history and use fresh sessions. Never save gameplay from a benchmark scene.
+Run `StartupProfileTests` and `LoadingBenchmarkTests` for attribution and isolation checks.
+Use live results to choose the work for Phase 3.6.2.
 
 ## Phases 3.6.2–3.6.5 — Planned initialization work
 

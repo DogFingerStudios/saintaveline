@@ -15,6 +15,26 @@ using UnityEngine.UIElements;
 
 public class SceneLoader : MonoBehaviour
 {
+    // AI: Editor benchmarks replace the scene source and results destination, keeping the same loading sequence.
+    internal class GameLoad
+    {
+#if UNITY_EDITOR
+        internal virtual LoadingCpuCapture StartCapture() => LoadingCpuCapture.Start();
+#endif
+        internal virtual AsyncOperation Load() => SceneManager.LoadSceneAsync(_gameplayScene, LoadSceneMode.Single);
+
+        internal virtual void Record(LoadingHistory history, LoadingTimings timings)
+        {
+            history.Record(LoadingHistory.FilePath, timings);
+            Debug.Log($"{timings} {history.DescribeMedians(timings.Restoring)}");
+        }
+
+        internal virtual void Failed()
+        {
+        }
+    }
+
+    private GameLoad _load;
     private const string _gameplayScene = "Game";
     private const string _menuScene = "MainMenu";
     private static SceneLoader _active;
@@ -61,7 +81,7 @@ public class SceneLoader : MonoBehaviour
         Begin(settings, failed, new SessionLoad(storage, slot, _gameplayScene, () => Time.timeAsDouble));
     }
 
-    internal static void Begin(PanelSettings settings, Action<string> failed, SessionLoad request = null)
+    internal static void Begin(PanelSettings settings, Action<string> failed, SessionLoad request = null, GameLoad load = null)
     {
         if (IsLoading)
         {
@@ -87,6 +107,7 @@ public class SceneLoader : MonoBehaviour
             host.SetActive(true);
             var screen = new LoadingScreen(request?.Name);
             document.rootVisualElement.Add(screen);
+            loader._load = load ?? new GameLoad();
             loader._request = request;
             _active = loader;
             loader.StartCoroutine(loader.Run(screen, failed));
@@ -134,11 +155,11 @@ public class SceneLoader : MonoBehaviour
 
         if (_failure != null)
         {
+            _load.Failed();
             Recover(failed);
             yield break;
         }
-        _history.Record(LoadingHistory.FilePath, _timings);
-        Debug.Log($"{_timings} {_history.DescribeMedians(_timings.Restoring)}");
+        _load.Record(_history, _timings);
     }
 
     private bool Advance(IEnumerator steps)
@@ -182,7 +203,7 @@ public class SceneLoader : MonoBehaviour
     private IEnumerator<object> LoadGameplay(LoadingScreen screen)
     {
 #if UNITY_EDITOR
-        using var capture = LoadingCpuCapture.Start();
+        using var capture = _load.StartCapture();
 #endif
         _history = LoadingHistory.Read(LoadingHistory.FilePath);
         // AI: UI events can arrive after the panel update. Allow a full frame to render zero.
@@ -191,7 +212,7 @@ public class SceneLoader : MonoBehaviour
         double start = Time.realtimeSinceStartupAsDouble;
         var progress = new LoadingProgress(_history, _request != null, start);
         _timings = new LoadingTimings(start, _request != null);
-        _operation = SceneManager.LoadSceneAsync(_gameplayScene, LoadSceneMode.Single);
+        _operation = _load.Load();
         if (_operation == null)
         {
             throw new InvalidOperationException("Unity could not start loading the gameplay scene.");
@@ -246,6 +267,9 @@ public class SceneLoader : MonoBehaviour
         string report = _profile.Report();
         _profile.Dispose();
         _prepareInput();
+#if UNITY_EDITOR
+        capture?.Ready(_timings.ActivationFrameGap);
+#endif
         screen.SetProgress(100);
         yield return null;
         Debug.Log(report);
