@@ -1,8 +1,10 @@
+// AI: Drive the truck and restore the seated player and truck camera from a save.
 using KeepDriving;
+using SaintAveline.Persistence;
 using UnityEngine;
 
 [RequireComponent(typeof(Rigidbody), typeof(CarMotion), typeof(CarAudio))]
-public sealed class TruckEntity : VehicleEntity
+public sealed class TruckEntity : VehicleEntity, ITraversalTarget
 {
     [SerializeField] private Transform _driver;
     [SerializeField] private SkinnedMeshRenderer _driverHead;
@@ -53,6 +55,50 @@ public sealed class TruckEntity : VehicleEntity
         GetComponent<BoxCollider>().sharedMaterial = _grip;
         _ground = new TruckGround(_body, _suspensionTravel);
         _effects = new TruckEffects(transform, _audio);
+    }
+
+    [SerializeField] private string _traversalId;
+    public string TraversalId => _traversalId;
+
+    private void OnEnable()
+    {
+        TraversalTargets.Register(this);
+    }
+
+    protected override void OnDisable()
+    {
+        TraversalTargets.Unregister(this);
+        base.OnDisable();
+    }
+
+    public bool TryCapture(FPSMovement movement, TraversalSnapshot state)
+    {
+        if (!Occupied)
+        {
+            return false;
+        }
+        state.Cabin = _cabin;
+        state.Zoom = _zoom;
+        state.CaptureVehicle(_body, _yaw, _pitch);
+        return true;
+    }
+
+    public bool TryResume(FPSMovement movement, TraversalSnapshot state)
+    {
+        var input = PlayerInteractor.Instance;
+        if (!input || input.Player.transform != movement.transform || !TryEnter(input))
+        {
+            return false;
+        }
+        state.PlaceVehicle(_body);
+        _lastBodyPosition = _body.position;
+        _cabin = state.Cabin;
+        UpdateDriverView();
+        _zoom = Mathf.Clamp(state.Zoom, 6f, 11f);
+        _yaw = state.LookYaw;
+        _pitch = Mathf.Clamp(state.LookPitch, -45f, 70f);
+        FollowSeat(_driver.parent.TransformPoint(_seat));
+        return true;
     }
 
     private void Start()

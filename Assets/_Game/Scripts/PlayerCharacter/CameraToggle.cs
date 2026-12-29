@@ -156,15 +156,17 @@ public class CameraToggle : MonoBehaviour
         ApplyFollowSettings();
     }
 
+    internal void SetPerspective(bool thirdPerson)
+    {
+        _thirdPerson.Priority = _firstPerson.Priority.Value + (thirdPerson ? 1 : -1);
+    }
+
     private void Update()
     {
         UpdateLadderCamera();
         if (!SceneLoader.IsLoading && OnFoot && Cursor.lockState == CursorLockMode.Locked && Input.GetKeyDown(_toggleKey))
         {
-            int firstPriority = _firstPerson.Priority.Value;
-            _thirdPerson.Priority = ThirdPerson
-                ? firstPriority - 1
-                : firstPriority + 1;
+            SetPerspective(!ThirdPerson);
         }
     }
 }

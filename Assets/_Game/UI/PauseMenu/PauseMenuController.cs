@@ -6,6 +6,8 @@ using UnityEngine.SceneManagement;
 using UnityEngine.UIElements;
 using Cursor = UnityEngine.Cursor;
 
+// AI: Restore only after movement, vehicle physics and input handlers have initialized.
+[DefaultExecutionOrder(100)]
 public class PauseMenuController : MonoBehaviour
 {
     public static PauseMenuController Instance { get; private set; }

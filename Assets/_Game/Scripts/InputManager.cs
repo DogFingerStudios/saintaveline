@@ -23,6 +23,7 @@ public class InputManager : MonoBehaviour
     private bool _gameplayOnly;
 
     public static InputManager Instance { get; private set; }
+    private InputState _playState = InputState.Gameplay;
     private InputState _currentState = InputState.Gameplay;
     public InputState CurrentState => SceneLoader.IsLoading ? InputState.Loading : _currentState;
 
@@ -63,11 +64,17 @@ public class InputManager : MonoBehaviour
     public bool CanAttack => (!_gameplayOnly || Cursor.lockState == CursorLockMode.Locked) &&
         CurrentState == InputState.Gameplay && Time.frameCount != _gameplayResumedFrame && !_waitForMouseRelease;
 
+    public void SetPlayState(InputState state)
+    {
+        _playState = state;
+        SetInputState(state);
+    }
+
     public void ReturnToGameplay()
     {
         _gameplayResumedFrame = Time.frameCount;
         _waitForMouseRelease = Input.GetMouseButton(0);
-        SetInputState(InputState.Gameplay);
+        SetInputState(_playState);
     }
 
     private void Update()
@@ -147,7 +154,7 @@ public class InputManager : MonoBehaviour
         }
         else if (Input.GetKeyDown(KeyCode.Escape))
         {
-            if (CurrentState == InputState.Gameplay)
+            if (CurrentState == _playState)
             {
                 PauseMenuController.Instance.PauseGame();
                 this.SetInputState(InputState.PauseMenu);

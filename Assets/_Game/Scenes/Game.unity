@@ -1,5 +1,6 @@
 %YAML 1.1
 %TAG !u! tag:unity3d.com,2011:
+# AI: The main gameplay scene assigns persistent IDs to the ladder, truck and boat.
 --- !u!29 &1
 OcclusionCullingSettings:
   m_ObjectHideFlags: 0
@@ -47135,6 +47136,10 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 1165786314}
     m_Modifications:
+    - target: {fileID: 1608317397246759995, guid: 67983a0d7ec8d4f6ab99828aa636a80f, type: 3}
+      propertyPath: _traversalId
+      value: 189b831612044dba8bcff34a54f3011f
+      objectReference: {fileID: 0}
     - target: {fileID: 1543479163862836, guid: 67983a0d7ec8d4f6ab99828aa636a80f, type: 3}
       propertyPath: m_Name
       value: boat_1
@@ -63364,6 +63369,10 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 7139822126000000001}
     m_Modifications:
+    - target: {fileID: 90100, guid: c13ce55c9a49b407cfa1f99974821374, type: 3}
+      propertyPath: _traversalId
+      value: e3508209b776487d8154c18c6fe36e21
+      objectReference: {fileID: 0}
     - target: {fileID: 10065, guid: c13ce55c9a49b407cfa1f99974821374, type: 3}
       propertyPath: m_Name
       value: RadioTower
@@ -127614,6 +127623,10 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 1231386068}
     m_Modifications:
+    - target: {fileID: 245214897, guid: caffda144e3c7d34d94adc25d7428e3f, type: 3}
+      propertyPath: _traversalId
+      value: 1abc00ea9dcc4d15b2a5a28c95e84799
+      objectReference: {fileID: 0}
     - target: {fileID: 7066738055900061832, guid: caffda144e3c7d34d94adc25d7428e3f, type: 3}
       propertyPath: m_LocalScale.x
       value: 1

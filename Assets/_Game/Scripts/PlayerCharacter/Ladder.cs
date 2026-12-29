@@ -1,10 +1,28 @@
 // AI: Manage ladder access, climbing speeds and shared traversal for a leader and follower.
 using System.Collections.Generic;
+using SaintAveline.Persistence;
 using UnityEngine;
 
 [DisallowMultipleComponent]
-public sealed class Ladder : MonoBehaviour, IInteractable
+public sealed class Ladder : MonoBehaviour, IInteractable, ITraversalTarget
 {
+    [SerializeField] private string _traversalId;
+    public string TraversalId => _traversalId;
+
+    public bool TryCapture(FPSMovement movement, TraversalSnapshot state)
+    {
+        if (movement.Climber?.Rail != this)
+        {
+            return false;
+        }
+        state.Height = movement.Climber.Height;
+        state.StartedAbove = movement.Climber.StartedAbove;
+        state.LookYaw = movement.LookYaw;
+        return true;
+    }
+
+    public bool TryResume(FPSMovement movement, TraversalSnapshot state) => movement.ResumeClimb(this, state);
+
     [SerializeField] private Transform _bottom;
     [SerializeField] private Transform _top;
     [SerializeField] private Transform _deck;
@@ -78,6 +96,7 @@ public sealed class Ladder : MonoBehaviour, IInteractable
         if (_bottom && _top && _deck && Height > 1.5f)
         {
             _active.Add(this);
+            TraversalTargets.Register(this);
         }
     }
 
@@ -86,6 +105,7 @@ public sealed class Ladder : MonoBehaviour, IInteractable
         _follower?.Release();
         _leader?.Release();
         _active.Remove(this);
+        TraversalTargets.Unregister(this);
     }
 
     // AI: The upper interaction must work from the safe side of the lip without looking straight down.

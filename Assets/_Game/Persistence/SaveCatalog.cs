@@ -69,6 +69,11 @@ namespace SaintAveline.Persistence
             {
                 new InventoryPersistence(GameSession.InventoryId).ReadState(data.SectionJson(GameSession.InventoryId));
             }
+            if (state.Version >= 5)
+            {
+                var traversal = new TraversalPersistence();
+                traversal.ReadState(data.SectionJson(traversal.PersistenceId));
+            }
             Id = id;
             SavedUtc = new DateTime(data.SavedUtcTicks, DateTimeKind.Utc);
             Metadata = data.Metadata;

@@ -1,6 +1,7 @@
 // AI: BoatDriver.cs - throttle, rudder, and camera handoff for piloting a floating boat
 // AI: Unity 6000.0.43f1, ASCII only, braces on new lines, private fields use underscore.
 #nullable enable
+using SaintAveline.Persistence;
 using System;
 using System.Collections.Generic;
 using UnityEngine;
@@ -8,7 +9,7 @@ using UnityEngine;
 [DefaultExecutionOrder(0)]
 [RequireComponent(typeof(Rigidbody))]
 [RequireComponent(typeof(AudioSource))]
-public class BoatDriver : MonoBehaviour
+public class BoatDriver : MonoBehaviour, ITraversalTarget
 {
     [Header("References")]
     public BoatWaterDetector WaterDetector = null!;
@@ -79,6 +80,42 @@ public class BoatDriver : MonoBehaviour
     private FPSMovement? _fpsMovement = null!;
     private FootstepAudio? _footstepAudio = null!;
     private CharacterController? _characterController = null!;
+
+    [SerializeField] private string _traversalId = "";
+    public string TraversalId => _traversalId;
+
+    private void OnEnable()
+    {
+        TraversalTargets.Register(this);
+    }
+
+    public bool TryCapture(FPSMovement movement, TraversalSnapshot state)
+    {
+        if (!_isPiloting || movement != _fpsMovement)
+        {
+            return false;
+        }
+        state.CaptureVehicle(_rb, _yRotation, _xRotation);
+        return true;
+    }
+
+    public bool TryResume(FPSMovement movement, TraversalSnapshot state)
+    {
+        if (movement != _fpsMovement || !_dismountPoint1 || !movement.enabled || _isPiloting)
+        {
+            return false;
+        }
+        BeginPiloting(movement.transform);
+        if (!_isPiloting)
+        {
+            return false;
+        }
+        state.PlaceVehicle(_rb);
+        _xRotation = Mathf.Clamp(state.LookPitch, 4f, _maxLookAngle);
+        _yRotation = state.LookYaw;
+        _pilotCameraAnchor.rotation = Quaternion.Euler(_xRotation, transform.eulerAngles.y + _yRotation, 0f);
+        return true;
+    }
 
     private void Start()
     {
@@ -312,12 +349,13 @@ public class BoatDriver : MonoBehaviour
         _footstepAudio!.IsEnabled = false;
 
         BottomTypewriter.Instance?.Enqueue("Press [Q] to stop piloting the boat.");
-        InputManager.Instance.SetInputState(InputState.BoatDriving);
+        InputManager.Instance.SetPlayState(InputState.BoatDriving);
         this.StartCoolDown();
     }
 
     private void OnDisable()
     {
+        TraversalTargets.Unregister(this);
         if (_isPiloting && _playerRoot && _dismountPoint1 && InputManager.Instance)
         {
             EndPiloting();
@@ -380,7 +418,7 @@ public class BoatDriver : MonoBehaviour
         _fpsMovement!.IsInDrivingMode = false;
         _footstepAudio!.IsEnabled = true;
         this.StartCoolDown();
-        InputManager.Instance.SetInputState(InputState.Gameplay);
+        InputManager.Instance.SetPlayState(InputState.Gameplay);
     }
 
     // AI: utility to find and disable a component by type name

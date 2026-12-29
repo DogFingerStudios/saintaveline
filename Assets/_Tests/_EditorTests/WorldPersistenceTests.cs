@@ -1,4 +1,4 @@
-// AI: Exercise clock, weather, player and inventory persistence across new controller instances with isolated save files.
+// AI: Exercise clock, weather, player, inventory and traversal persistence across new controller instances with isolated save files.
 using System;
 using System.IO;
 using System.Reflection;
@@ -359,7 +359,7 @@ public sealed class WorldPersistenceTests
         var player = CreatePlayer();
         var id = new GameSession(_storage, "Game", () => 0).WithPlayer(player).Save("Phase 5.1");
         var data = _storage.Read(id);
-        data.Sections = Array.FindAll(data.Sections, section => section.Id != "player.inventory");
+        data.Sections = Array.FindAll(data.Sections, section => section.Id != "player.inventory" && section.Id != "player.traversal");
         Array.Find(data.Sections, section => section.Id == GameSession.SectionId).Json =
             JsonUtility.ToJson(new GameSession.State { Version = 3, PlaytimeSeconds = 70 });
         _storage.Write(id, data);
@@ -369,7 +369,7 @@ public sealed class WorldPersistenceTests
         Assert.AreSame(starter, player.Inventory[0]);
         Assert.AreEqual(4, _storage.Read(id).Sections.Length);
         session.Overwrite(slot);
-        Assert.AreEqual(5, _storage.Read(id).Sections.Length);
+        Assert.AreEqual(6, _storage.Read(id).Sections.Length);
         Assert.AreEqual(4, _storage.Read(id, true).Sections.Length);
     }
 
@@ -490,5 +490,153 @@ public sealed class WorldPersistenceTests
         Assert.Throws<InvalidDataException>(() => new SessionLoad(_storage, slot, "Game", () => 0));
         Assert.AreEqual(good, SessionLoad.PrepareLatest(_storage, "Game", () => 0).SlotId);
         Assert.AreEqual(1, _storage.Discover().Slots.Count);
+    }
+
+    private FPSMovement CreateTraveler()
+    {
+        var prefab = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Game/Prefabs/Player.prefab");
+        var body = UnityEngine.Object.Instantiate(prefab, _host.transform);
+        var movement = body.GetComponent<FPSMovement>();
+        typeof(FPSMovement).GetMethod("Awake", BindingFlags.NonPublic | BindingFlags.Instance).Invoke(movement, null);
+        return movement;
+    }
+
+    [Test]
+    public void RestoreCrouchAndCameraAfterSceneChange()
+    {
+        var source = CreateTraveler();
+        var camera = source.GetComponent<CameraToggle>();
+        bool third = !camera.ThirdPerson;
+        var session = new GameSession(_storage, "Game", () => 0).WithPlayer(source.GetComponent<PlayerEntity>());
+        var id = session.Save("Crouched");
+        var data = _storage.Read(id);
+        var section = Array.Find(data.Sections, item => item.Id == "player.traversal");
+        var snapshot = JsonUtility.FromJson<TraversalSnapshot>(section.Json);
+        snapshot.ThirdPerson = third;
+        snapshot.Crouching = true;
+        snapshot.VerticalSpeed = -3.25f;
+        section.Json = JsonUtility.ToJson(snapshot);
+        _storage.Write(id, data);
+        RemoveWorld();
+        var pending = SessionLoad.PrepareLatest(_storage, "Game", () => 0);
+        CreateWorld();
+        var target = CreateTraveler();
+        var controller = target.GetComponent<CharacterController>();
+        float height = controller.height;
+        float feet = controller.center.y - height * .5f;
+        var loaded = pending.Complete("Game", target.GetComponent<PlayerEntity>());
+        Assert.IsTrue(target.isCrouching);
+        Assert.Less(controller.height, height);
+        Assert.AreEqual(feet, controller.center.y - controller.height * .5f, .001f);
+        Assert.AreEqual(third, target.GetComponent<CameraToggle>().ThirdPerson);
+        Assert.AreEqual(-3.25f, target.VerticalSpeed);
+        var saved = _storage.Read(loaded.Save("Again"));
+        var next = JsonUtility.FromJson<TraversalSnapshot>(
+            Array.Find(saved.Sections, item => item.Id == "player.traversal").Json);
+        Assert.IsTrue(next.Crouching);
+        Assert.AreEqual(third, next.ThirdPerson);
+    }
+
+    [Test]
+    public void LadderRestoresHeldHeightFacingAndReservation()
+    {
+        var traveler = CreateTraveler();
+        var ladder = _host.AddComponent<Ladder>();
+        var setup = new UnityEditor.SerializedObject(ladder);
+        foreach (string field in new[] { "_bottom", "_top", "_deck" })
+        {
+            var point = new GameObject(field).transform;
+            point.SetParent(_host.transform);
+            point.position = new Vector3(2, field == "_bottom" ? 0 : 12, 3);
+            point.rotation = Quaternion.Euler(0, 90, 0);
+            setup.FindProperty(field).objectReferenceValue = point;
+        }
+        setup.FindProperty("_traversalId").stringValue = Guid.NewGuid().ToString("N");
+        setup.ApplyModifiedPropertiesWithoutUndo();
+        TraversalTargets.Register(ladder);
+        try
+        {
+            var state = new TraversalSnapshot { Height = 5f, StartedAbove = true, LookYaw = 42 };
+            Assert.IsTrue(ladder.TryResume(traveler, state));
+            new GameSession(_storage, "Game", () => 0).WithPlayer(traveler.GetComponent<PlayerEntity>()).Save("Ladder");
+            traveler.Climber.Release();
+            var next = CreateTraveler();
+            SessionLoad.PrepareLatest(_storage, "Game", () => 0).Complete("Game", next.GetComponent<PlayerEntity>());
+            Assert.IsTrue(next.Climber.Holding);
+            Assert.AreSame(ladder, next.Climber.Rail);
+            Assert.AreEqual(5f, next.Climber.Height);
+            Assert.AreEqual(42f, next.LookYaw);
+            var captured = new TraversalSnapshot();
+            Assert.IsTrue(ladder.TryCapture(next, captured));
+            Assert.IsTrue(captured.StartedAbove);
+            Assert.Less(Vector3.Distance(ladder.Bottom + Vector3.up * 5, next.Climber.Feet), .001f);
+            Assert.IsFalse(ladder.TryResume(traveler, state));
+            next.Climber.Release();
+        }
+        finally
+        {
+            TraversalTargets.Unregister(ladder);
+        }
+    }
+
+    [Test]
+    public void MissingTraversalTargetFallsBackToDestinationSpawn()
+    {
+        var player = CreatePlayer();
+        var id = new GameSession(_storage, "Game", () => 0).WithPlayer(player).Save("Missing");
+        var data = _storage.Read(id);
+        var section = Array.Find(data.Sections, item => item.Id == "player.traversal");
+        var state = JsonUtility.FromJson<TraversalSnapshot>(section.Json);
+        state.TargetId = Guid.NewGuid().ToString("N");
+        section.Json = JsonUtility.ToJson(state);
+        _storage.Write(id, data);
+        var spawn = new Vector3(10, 3, 8);
+        player.transform.position = spawn;
+        SessionLoad.PrepareLatest(_storage, "Game", () => 0).Complete("Game", player);
+        Assert.AreEqual(spawn, player.transform.position);
+    }
+
+    [Test]
+    public void VehicleResumesAtSavedPoseWithoutMomentum()
+    {
+        var body = _host.AddComponent<Rigidbody>();
+        var position = new Vector3(105, 5, -14);
+        var rotation = Quaternion.Euler(0, 128, 0);
+        body.position = position;
+        body.rotation = rotation;
+        var state = new TraversalSnapshot();
+        state.CaptureVehicle(body, 25f, 10f);
+        body.position = Vector3.zero;
+        body.rotation = Quaternion.identity;
+        body.linearVelocity = Vector3.forward;
+        body.angularVelocity = Vector3.up;
+        state.PlaceVehicle(body);
+        Assert.AreEqual(position, body.position);
+        Assert.Less(Quaternion.Angle(rotation, body.rotation), .05f);
+        Assert.AreEqual(Vector3.zero, body.linearVelocity);
+        Assert.AreEqual(Vector3.zero, body.angularVelocity);
+    }
+
+    [TestCase(4)]
+    [TestCase(5)]
+    public void OnlyLegacySlotsCanOmitTraversal(int version)
+    {
+        var player = CreatePlayer();
+        var id = new GameSession(_storage, "Game", () => 0).WithPlayer(player).Save("Legacy");
+        var data = _storage.Read(id);
+        data.Sections = Array.FindAll(data.Sections, item => item.Id != "player.traversal");
+        Array.Find(data.Sections, item => item.Id == GameSession.SectionId).Json =
+            JsonUtility.ToJson(new GameSession.State { Version = version, PlaytimeSeconds = 45 });
+        _storage.Write(id, data);
+        var pending = SessionLoad.PrepareLatest(_storage, "Game", () => 0);
+        if (version == 5)
+        {
+            Assert.IsNull(pending);
+            return;
+        }
+        var restored = pending.Complete("Game", player);
+        Assert.AreEqual(5, _storage.Read(id).Sections.Length);
+        restored.Overwrite(_storage.Discover().Latest);
+        Assert.AreEqual(6, _storage.Read(id).Sections.Length);
     }
 }

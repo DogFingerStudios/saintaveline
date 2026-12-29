@@ -1,3 +1,4 @@
+// AI: Manage ladder attachment, saved holds and movement between landings.
 using UnityEngine;
 
 // AI: Movement is driven by signed travel input so players and NPCs share the same transitions.
@@ -71,6 +72,27 @@ public sealed class LadderClimber
         Lip = _fromDeck ? 1f : 0f;
         Weight = 0f;
         _phase = Phase.Align;
+        return true;
+    }
+
+    internal bool TryResume(Ladder ladder, float height, bool startedAbove)
+    {
+        // AI: Resume a mount or dismount on the rail instead of replaying a partial animation.
+        if (Attached || height > ladder.Height - .9f || !ladder.Reserve(this, null, startedAbove))
+        {
+            return false;
+        }
+        Rail = ladder;
+        Height = height;
+        StartedAbove = _fromDeck = startedAbove;
+        ExitedAbove = _moving = false;
+        _phase = Phase.Travel;
+        Lip = _progress = 0f;
+        Weight = 1f;
+        var position = _body.position + (OnRail - Feet);
+        _controller.enabled = false;
+        _body.SetPositionAndRotation(position, Quaternion.LookRotation(Rail.Forward));
+        _controller.enabled = true;
         return true;
     }
 

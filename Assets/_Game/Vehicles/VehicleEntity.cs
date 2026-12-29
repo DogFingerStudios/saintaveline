@@ -1,3 +1,4 @@
+// AI: Share normal and restored driver entry, movement suspension and safe exit.
 #nullable enable
 using System.Collections.Generic;
 using UnityEngine;
@@ -48,22 +49,31 @@ public abstract class VehicleEntity : GameEntity, IPlayerControl
         }
 
         var input = PlayerInteractor.Instance;
-        if (!IsAlive || input == null || input.ActiveControl != null || input.FocusedObject != gameObject)
+        if (input == null || input.FocusedObject != gameObject)
         {
             return;
         }
 
+        TryEnter(input);
+    }
+
+    protected bool TryEnter(PlayerInteractor input)
+    {
+        if (Occupied || !IsAlive || !input || input.ActiveControl != null)
+        {
+            return false;
+        }
         var player = input.Player;
         _controller = player.GetComponent<CharacterController>();
         var movement = player.GetComponent<FPSMovement>();
         if (!_controller || !_controller.enabled || !movement || !movement.enabled)
         {
-            return;
+            return false;
         }
 
         if (!player.TryGetComponent(out _cameras) || !_cameras.isActiveAndEnabled || !_cameras.OnFoot)
         {
-            return;
+            return false;
         }
 
         _controls = input;
@@ -85,6 +95,7 @@ public abstract class VehicleEntity : GameEntity, IPlayerControl
         input.SetControl(this);
         _blocked = false;
         SetDriving(true);
+        return true;
     }
 
     private void Suspend(Behaviour component)
