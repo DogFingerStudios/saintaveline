@@ -53,7 +53,7 @@ Shader "Saint Aveline/Weather Terrain"
             Name "ForwardLit"
             Tags { "LightMode" = "UniversalForward" }
             HLSLPROGRAM
-            #pragma target 3.0
+            #pragma target 3.5
 
             #pragma vertex SplatmapVert
             #pragma fragment WeatherTerrainFragment

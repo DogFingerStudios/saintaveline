@@ -27,7 +27,7 @@ Shader "Hidden/Saint Aveline/Weather Terrain (Base Pass)"
             Tags{"LightMode" = "UniversalForward"}
 
             HLSLPROGRAM
-            #pragma target 2.0
+            #pragma target 3.5
 
             #define _METALLICSPECGLOSSMAP 1
             #define _SMOOTHNESS_TEXTURE_ALBEDO_CHANNEL_A 1

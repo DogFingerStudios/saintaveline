@@ -51,7 +51,7 @@ Shader "Hidden/Saint Aveline/Weather Terrain (Add Pass)"
             ZWrite Off
             Blend One One
             HLSLPROGRAM
-            #pragma target 3.0
+            #pragma target 3.5
 
             #pragma vertex SplatmapVert
             #pragma fragment WeatherTerrainFragment

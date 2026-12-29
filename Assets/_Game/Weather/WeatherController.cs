@@ -195,7 +195,7 @@ namespace KeepDriving
             Shader.SetGlobalFloat(_TreeTurbulence, gust * .15f);
             _wetness = Mathf.MoveTowards(_wetness, ActiveRainIntensity, dt * .10f);
             Shader.SetGlobalFloat(_RoadWetness, _wetness);
-            UpdateRoadPuddles(dt);
+            UpdateGroundPuddles(dt);
             UpdateSnowCover(dt);
             // AI: Steady wind tips falling drops slightly. Gusts carry them further sideways.
             UpdatePrecipitation(direction * (_windSpeed * .19f + gustPulse * (_gustStrength + gust) * .6f), windVelocity, dt);
@@ -250,7 +250,7 @@ namespace KeepDriving
             _snowTracks = null;
         }
 
-        private void UpdateRoadPuddles(float dt)
+        private void UpdateGroundPuddles(float dt)
         {
             float rainfall = ActiveRainIntensity;
             if (rainfall > .001f)
@@ -494,8 +494,10 @@ namespace KeepDriving
                 }
 
                 bool road = hit.collider is not TerrainCollider;
-                bool inPuddle = road && hit.normal.y > .94f &&
-                    IsInRoadPuddle(new Vector2(hit.point.x, hit.point.z), _puddleLevel);
+                // AI: Match the terrain fill and slope limits in TerrainWeather.hlsl.
+                float level = road ? _puddleLevel : _puddleLevel * .65f;
+                bool inPuddle = hit.normal.y > (road ? .94f : .99f) &&
+                    IsInPuddle(new Vector2(hit.point.x, hit.point.z), level);
                 var drop = new ParticleSystem.EmitParams
                 {
                     position = hit.point + Vector3.up * .025f,
@@ -513,8 +515,8 @@ namespace KeepDriving
             }
         }
 
-        // AI: Match the world-space mask in RoadWeather.hlsl.
-        private static bool IsInRoadPuddle(Vector2 mapPosition, float level)
+        // AI: Match the world-space mask in GroundWeather.hlsl.
+        private static bool IsInPuddle(Vector2 mapPosition, float level)
         {
             if (level <= .08f)
             {

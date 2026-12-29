@@ -1,5 +1,5 @@
 // AI: Adapted from Unity URP 17.3 Lit passes for Saint Aveline.
-#include "SnowCover.hlsl"
+#include "GroundWeather.hlsl"
 #ifdef TERRAIN_GBUFFER
 GBufferFragOutput WeatherTerrainFragment(Varyings IN)
 #else
@@ -81,6 +81,12 @@ void WeatherTerrainFragment(
 #endif
 
     half snow = SnowCoverAmount(inputData.positionWS, inputData.normalWS.y);
+    // AI: Use the ground slope before texture detail. Soil retains less standing water than roads.
+    float3 face = cross(ddx(IN.positionWS), ddy(IN.positionWS));
+    float up = abs(face.y) * rsqrt(max(dot(face, face), 1e-20));
+    ApplyGroundRain(inputData.positionWS, inputData.normalWS, albedo, smoothness,
+        _StAvRoadPuddles * .65, smoothstep(.975, .998, up));
+
     albedo = lerp(albedo, half3(.86, .91, .95), snow);
     smoothness = lerp(smoothness, .24, snow);
     metallic *= 1.0 - snow;
