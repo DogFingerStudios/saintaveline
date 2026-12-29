@@ -77,7 +77,15 @@ namespace SaintAveline.Wildlife
             _links.Clear();
         }
 
-        public void RefreshLinks()
+        public void EnsureConnected()
+        {
+            if (!_loaded.Contains(this))
+            {
+                RefreshLinks();
+            }
+        }
+
+        public void RefreshLinks(ZoneCrossingBake destination = null, Terrain[] terrains = null)
         {
             Disconnect();
             if (!isActiveAndEnabled || !_profile || !Surface.isActiveAndEnabled || !Surface.navMeshData)
@@ -91,7 +99,7 @@ namespace SaintAveline.Wildlife
                 {
                     continue;
                 }
-                var links = ZoneCrossings.Connect(this, neighbor);
+                var links = ZoneCrossings.Connect(this, neighbor, destination, terrains);
                 if (links != null)
                 {
                     _links.Add(neighbor, links);

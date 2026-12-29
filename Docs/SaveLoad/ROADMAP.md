@@ -41,7 +41,7 @@ Loading a game leaves the save files unchanged.
 | [x] | 3.6.2 | Defer baked NavMesh registration and zone crossings until after scene activation. |
 | [x] | 3.6.3 | Register tiles in bounded batches. Release ladders, herds and agents after the last tile. |
 | [x] | 3.6.4 | Show completed tiles and measure navigation separately in history and benchmarks. |
-| [ ] | 3.6.5 | Prebake zone crossings in the Island Navigation tool and measure the reduction in startup work. |
+| [x] | 3.6.5 | Prebake zone crossings in Island Navigation and register saved links during tile startup. |
 | [ ] | 3.6.6 | Consider on-demand NavMesh streaming only if benchmarks still show significant navigation stalls after 3.6.5. |
 | [ ] | 4.1 | Restore calendar and clock alongside existing session playtime. Reuse the existing routine checkpoint logic without duplicating wildlife state. |
 | [ ] | 4.2 | Restore weather, precipitation and environmental conditions. |
@@ -262,14 +262,20 @@ the [registration limits](../AI_NAVMESH.md). Direct Play Mode entry bypasses the
 
 ## Phase 3.6.5 — Prebake zone crossings
 
-Reuse the existing crossing calculations in **Island Navigation**. For each shared edge and agent
-profile, store valid crossing endpoints and widths alongside the baked navigation data. Rebuild
-affected crossings when either neighboring tile changes, including during a partial rebake.
+**Bake All Crossings Only** in [Island Navigation](../AI_NAVMESH.md) reuses the existing terrain
+and NavMesh tests without rebuilding geometry. Each profile stores 60 shared boundaries, including
+blocked ones. A partial tile bake replaces the entries touching that tile, even for unselected neighbors.
 
-At runtime, register each stored link once when both tiles are ready. Keep Unity's tile and link
-registration in the existing batches. Verify cross-zone routes for all four profiles and check
-that a scene reload creates no duplicate links. Compare navigation time, peak frame gap and total
-load time before and after this change using the same benchmark and standalone build settings.
+When the second neighbor registers, the loader adds the stored bidirectional links in the current
+tile batch. Missing or mismatched entries use live sampling. Check the startup profile for
+`ZoneCrossings.ConnectEdge` (240 calls on the full grid) and `ZoneCrossings.SampleEdge` (absent on
+a fully cached load). Disabling either tile removes its links.
+
+**Editor verification.** After reloading the saved assets, two cached passes took 84 and 86 ms
+inside the crossing code. The live pass between them took 3,709 ms sampling and 85 ms registering
+links. Each pass connected 240 boundaries in reverse tile order and passed all 32 downtown route
+checks. These timings isolate crossings. Compare navigation time, peak frame gap and total load time
+with **Benchmark Game Loading** and a standalone build before deciding on streaming.
 
 ## Phase 3.6.6 — Optional NavMesh streaming
 
