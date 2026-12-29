@@ -74,6 +74,11 @@ namespace SaintAveline.Persistence
                 var traversal = new TraversalPersistence();
                 traversal.ReadState(data.SectionJson(traversal.PersistenceId));
             }
+            if (state.Version >= 6)
+            {
+                var npcs = new NPCPersistence();
+                npcs.ReadState(data.SectionJson(npcs.PersistenceId));
+            }
             Id = id;
             SavedUtc = new DateTime(data.SavedUtcTicks, DateTimeKind.Utc);
             Metadata = data.Metadata;

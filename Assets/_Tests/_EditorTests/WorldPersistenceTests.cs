@@ -1,4 +1,4 @@
-// AI: Exercise clock, weather, player, inventory and traversal persistence across new controller instances with isolated save files.
+// AI: Exercise clock, weather, player, inventory, traversal and NPC persistence across new controller instances with isolated save files.
 using System;
 using System.IO;
 using System.Reflection;
@@ -40,6 +40,8 @@ public sealed class WorldPersistenceTests
     private void CreateWorld()
     {
         _host = new GameObject("Persistence test") { hideFlags = HideFlags.HideAndDontSave };
+        var scene = UnityEditor.SceneManagement.EditorSceneManager.NewPreviewScene();
+        UnityEngine.SceneManagement.SceneManager.MoveGameObjectToScene(_host, scene);
         _time = _host.AddComponent<GameTimeController>();
         _weather = _host.AddComponent<WeatherController>();
         InvokeLifecycle("OnEnable");
@@ -60,7 +62,9 @@ public sealed class WorldPersistenceTests
         if (_host)
         {
             InvokeLifecycle("OnDisable");
+            var scene = _host.scene;
             UnityEngine.Object.DestroyImmediate(_host);
+            UnityEditor.SceneManagement.EditorSceneManager.ClosePreviewScene(scene);
         }
     }
 
@@ -359,7 +363,7 @@ public sealed class WorldPersistenceTests
         var player = CreatePlayer();
         var id = new GameSession(_storage, "Game", () => 0).WithPlayer(player).Save("Phase 5.1");
         var data = _storage.Read(id);
-        data.Sections = Array.FindAll(data.Sections, section => section.Id != "player.inventory" && section.Id != "player.traversal");
+        data.Sections = Array.FindAll(data.Sections, section => section.Id != "player.inventory" && section.Id != "player.traversal" && section.Id != "npc.bodies");
         Array.Find(data.Sections, section => section.Id == GameSession.SectionId).Json =
             JsonUtility.ToJson(new GameSession.State { Version = 3, PlaytimeSeconds = 70 });
         _storage.Write(id, data);
@@ -369,7 +373,7 @@ public sealed class WorldPersistenceTests
         Assert.AreSame(starter, player.Inventory[0]);
         Assert.AreEqual(4, _storage.Read(id).Sections.Length);
         session.Overwrite(slot);
-        Assert.AreEqual(6, _storage.Read(id).Sections.Length);
+        Assert.AreEqual(7, _storage.Read(id).Sections.Length);
         Assert.AreEqual(4, _storage.Read(id, true).Sections.Length);
     }
 
@@ -624,7 +628,7 @@ public sealed class WorldPersistenceTests
         var player = CreatePlayer();
         var id = new GameSession(_storage, "Game", () => 0).WithPlayer(player).Save("Legacy");
         var data = _storage.Read(id);
-        data.Sections = Array.FindAll(data.Sections, item => item.Id != "player.traversal");
+        data.Sections = Array.FindAll(data.Sections, item => item.Id != "player.traversal" && item.Id != "npc.bodies");
         Array.Find(data.Sections, item => item.Id == GameSession.SectionId).Json =
             JsonUtility.ToJson(new GameSession.State { Version = version, PlaytimeSeconds = 45 });
         _storage.Write(id, data);
@@ -637,6 +641,125 @@ public sealed class WorldPersistenceTests
         var restored = pending.Complete("Game", player);
         Assert.AreEqual(5, _storage.Read(id).Sections.Length);
         restored.Overwrite(_storage.Discover().Latest);
-        Assert.AreEqual(6, _storage.Read(id).Sections.Length);
+        Assert.AreEqual(7, _storage.Read(id).Sections.Length);
+    }
+
+    private BaseNPC CreateNPC(string id)
+    {
+        var obj = new GameObject("Guard");
+        obj.transform.SetParent(_host.transform);
+        var npc = obj.AddComponent<BaseNPC>();
+        var setup = new UnityEditor.SerializedObject(npc);
+        setup.FindProperty("_persistentId").stringValue = id;
+        setup.ApplyModifiedPropertiesWithoutUndo();
+        return npc;
+    }
+
+    [Test]
+    public void NPCsRestoreByIdentityAcrossReorderingAndRenaming()
+    {
+        string first = Guid.NewGuid().ToString("N");
+        string second = Guid.NewGuid().ToString("N");
+        var guard = CreateNPC(first);
+        guard.transform.SetPositionAndRotation(Vector3.right * 27, Quaternion.Euler(0, 73, 0));
+        guard.Health = 36;
+        guard.MaxHealth = 125;
+        CreateNPC(second).gameObject.SetActive(false);
+        new GameSession(_storage, "Game", () => 0).WithPlayer(CreatePlayer()).Save("Guards");
+        RemoveWorld();
+        var load = SessionLoad.PrepareLatest(_storage, "Game", () => 0);
+        CreateWorld();
+        var inactive = CreateNPC(second);
+        guard = CreateNPC(first);
+        guard.name = "Renamed";
+        guard.gameObject.SetActive(false);
+        var extra = CreateNPC(Guid.NewGuid().ToString("N"));
+        extra.Health = 57;
+        load.Complete("Game", CreatePlayer());
+        Assert.IsTrue(guard.gameObject.activeSelf);
+        Assert.IsFalse(inactive.gameObject.activeSelf);
+        Assert.AreEqual(36, guard.Health);
+        Assert.AreEqual(125, guard.MaxHealth);
+        Assert.AreEqual(Vector3.right * 27, guard.transform.position);
+        Assert.AreEqual(73, guard.transform.eulerAngles.y, .01);
+        Assert.AreEqual(57, extra.Health);
+    }
+
+    [Test]
+    public void NPCDeathSurvivesDestructionAndRepeatedSaves()
+    {
+        string id = Guid.NewGuid().ToString("N");
+        var npc = CreateNPC(id);
+        var session = new GameSession(_storage, "Game", () => 0).WithPlayer(CreatePlayer());
+        npc.TakeDamage(100);
+        UnityEngine.Object.DestroyImmediate(npc.gameObject);
+        session.Save("After fade");
+        for (int i = 0; i < 2; i++)
+        {
+            RemoveWorld();
+            var load = SessionLoad.PrepareLatest(_storage, "Game", () => 0);
+            CreateWorld();
+            npc = CreateNPC(id);
+            session = load.Complete("Game", CreatePlayer());
+            Assert.IsFalse(npc.IsAlive);
+            Assert.IsFalse(npc.gameObject.activeSelf);
+            Assert.IsNull(npc.StateMachine.CurrentState);
+            UnityEngine.Object.DestroyImmediate(npc.gameObject);
+            session.Overwrite(_storage.Discover().Latest);
+        }
+    }
+
+    [Test]
+    public void DuplicateSceneNPCIdsAreRejected()
+    {
+        string id = Guid.NewGuid().ToString("N");
+        CreateNPC(id);
+        CreateNPC(id.ToUpperInvariant());
+        var session = new GameSession(_storage, "Game", () => 0);
+        Assert.Throws<InvalidDataException>(() => session.WithPlayer(CreatePlayer()));
+    }
+
+    [TestCase(5)]
+    [TestCase(6)]
+    public void OnlyLegacySessionsCanOmitNPCs(int version)
+    {
+        var guard = CreateNPC(Guid.NewGuid().ToString("N"));
+        var player = CreatePlayer();
+        var id = new GameSession(_storage, "Game", () => 0).WithPlayer(player).Save("Legacy");
+        var data = _storage.Read(id);
+        data.Sections = Array.FindAll(data.Sections, item => item.Id != "npc.bodies");
+        Array.Find(data.Sections, item => item.Id == GameSession.SectionId).Json =
+            JsonUtility.ToJson(new GameSession.State { Version = version, PlaytimeSeconds = 45 });
+        _storage.Write(id, data);
+        var pending = SessionLoad.PrepareLatest(_storage, "Game", () => 0);
+        if (version == 6)
+        {
+            Assert.IsNull(pending);
+            return;
+        }
+        guard.Health = 72;
+        var session = pending.Complete("Game", player);
+        Assert.AreEqual(72, guard.Health);
+        session.Overwrite(_storage.Discover().Latest);
+        Assert.AreEqual(7, _storage.Read(id).Sections.Length);
+        Assert.AreEqual(6, _storage.Read(id, true).Sections.Length);
+    }
+
+    [TestCase(true)]
+    [TestCase(false)]
+    public void CorruptNPCsAreRejectedBeforeLoading(bool duplicate)
+    {
+        string first = Guid.NewGuid().ToString("N");
+        string second = Guid.NewGuid().ToString("N");
+        CreateNPC(first).Health = 42;
+        CreateNPC(second);
+        var id = new GameSession(_storage, "Game", () => 0).WithPlayer(CreatePlayer()).Save("Guard");
+        var data = _storage.Read(id);
+        var section = Array.Find(data.Sections, item => item.Id == "npc.bodies");
+        string original = section.Json;
+        section.Json = duplicate ? original.Replace(first, second) : original.Replace("\"Health\":42", "\"Health\":-1");
+        Assert.AreNotEqual(original, section.Json);
+        _storage.Write(id, data);
+        Assert.IsNull(SessionLoad.PrepareLatest(_storage, "Game", () => 0));
     }
 }

@@ -35,6 +35,18 @@ public class SceneLoader : MonoBehaviour
     }
 
     private NavigationStartup _navigation;
+    private Action _afterNavigation;
+
+    internal static void WhenNavigationReady(Action restore)
+    {
+        if (_active && _active._navigation && _active._navigation.Total > 0)
+        {
+            _active._afterNavigation += restore;
+            return;
+        }
+        restore();
+    }
+
     private GameLoad _load;
     private const string _gameplayScene = "Game";
     private const string _menuScene = "MainMenu";
@@ -285,6 +297,9 @@ public class SceneLoader : MonoBehaviour
                 _navigation.RegisterBatch();
             }
             _navigation.ReleaseClients();
+            _navigation = null;
+            _afterNavigation?.Invoke();
+            _afterNavigation = null;
             // AI: Give newly enabled agents a frame to run Start while gameplay is still paused.
             yield return null;
             _timings.Frame(Time.realtimeSinceStartupAsDouble);

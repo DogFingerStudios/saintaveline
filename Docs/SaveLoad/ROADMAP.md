@@ -8,7 +8,7 @@ Use **Load Game → select a slot → Load** from either menu and confirm the sc
 Each new manual save includes a preview of the gameplay frame captured before the pause menu opened.
 The save browser shows a thumbnail and a larger image for the selected slot. Older saves without
 images remain usable and show **No preview available**.
-**Saved gameplay state includes playtime, calendar, weather, player position, orientation, health, inventory, equipment, ammunition, traversal, occupied vehicle and camera perspective.**
+**Saved gameplay state includes playtime, calendar, weather, player position, orientation, health, inventory, equipment, ammunition, traversal, occupied vehicle, camera perspective and NPC physical state.**
 Earlier saves without player data use the default spawn and starting health. Saves without inventory data keep the starting items.
 Older slots marked **Playtime only** start with the scene clock and weather defaults.
 Choose **Main Menu → Continue** to load the newest compatible save directly, without a slot picker or confirmation.
@@ -54,7 +54,7 @@ Loading a game leaves the save files unchanged.
 | [x] | 5.1 | Restore player position, body rotation, look pitch and current and maximum health. |
 | [x] | 5.2 | Restore inventory, equipment, weapons and ammunition. |
 | [x] | 5.3 | Restore traversal, occupied vehicle and camera perspective. |
-| [ ] | 6.1 | Restore NPC identity, position, health and death. |
+| [x] | 6.1 | Restore NPC identity, position, health and death. |
 | [ ] | 6.2 | Restore NPC inventories and equipment. |
 | [ ] | 6.3 | Restore each NPC’s mental state and personality changes made during gameplay. |
 | [ ] | 6.4 | Restore relationships between NPCs and each NPC’s relationship with the player. |
@@ -398,6 +398,26 @@ a transition the displayed preset is the target. The saved state also retains th
 Restore NPC identities and physical state first, then inventories and equipment. Complete
 the following steps before NPCs make their first decision after loading.
 
+### Phase 6.1 — NPC identity, position, health and death
+
+- **Scene setup.** Each placed `BaseNPC` needs a unique **Persistent Id**. Use a 32-digit
+  hexadecimal GUID without hyphens. Set it on the scene instance. Assign a new ID when
+  duplicating an NPC. Keep the ID when renaming or moving the same character.
+  The Game scene has eight IDs, including six inactive guards.
+- **Loading.** Session version 6 adds `npc.bodies`. Each record stores the ID, world position,
+  rotation, active flag, health and maximum health. Restore after the navigation tiles are ready.
+  Active agents use `NavMeshAgent.Warp`. A failed warp logs a warning and keeps the spawn.
+- **Death.** Zero health records death even after the body fades. Loading removes the dead
+  character without replaying damage or the death animation. New Game uses scene defaults.
+- **Compatibility.** Versions 1–5 use the scene NPCs until the next save. New NPCs keep
+  scene defaults. Preserve saved records for absent IDs. Invalid or duplicate scene IDs
+  stop session initialization. Invalid save records fail validation before switching scenes.
+- **Scope.** The roster covers NPCs present at session startup. Runtime spawning and
+  reconstruction of corpses are outside this phase.
+
+### Remaining NPC work
+
+- **6.2 Inventory and equipment.** Restore items and equipment by NPC ID using the player inventory system.
 - **6.3 Mental state and personality.** Save each NPC’s `MentalState` values for `Comfort`,
   `Calmness` and `Composure`. Save personality changes and overrides to `BaseComfortRate`,
   `BaseCalmRate` and `ReturnToBaseComposureRate` only when gameplay changes them.
@@ -415,7 +435,7 @@ relationships match the save before he acts. Verify that recovery resumes when c
 
 - Continue rechecks availability at menu startup, on focus, after closing a dialog and on click. `SessionLoad.PrepareLatest` checks primary slots by descending saved UTC time, then ascending GUID for ties. The save type, display name and file modification time do not affect ordering. Skip any slot that fails normal load validation. The click passes the prepared request to the shared scene loader.
 - Both menus call `SceneLoader.LoadSave`. `SessionLoad` reads the selected GUID once at confirmation, checks the saved scene, timestamp and name, and prepares restoration through the session manager. The only supported gameplay scene is `Game`. Validation must succeed before the asynchronous scene switch starts.
-- `PauseMenuController.Start` consumes the prepared session once before resuming gameplay, or creates a fresh session for a normal start. Gameplay registers `game.session`, `player.body`, `player.inventory`, `player.traversal`, `world.clock` and `world.weather`. When adding participants that depend on scene objects, separate preflight checks from binding those objects in the destination scene. The session uses scaled Unity time so pausing stops the counter. Tests and simulations can inject their own storage or directory. Run capture and restore synchronously on the main thread with gameplay paused.
+- `PauseMenuController.Start` consumes the prepared session once before resuming gameplay, or creates a fresh session for a normal start. Gameplay registers `game.session`, `npc.bodies`, `player.body`, `player.inventory`, `player.traversal`, `world.clock` and `world.weather`. When adding participants that depend on scene objects, separate preflight checks from binding those objects in the destination scene. The session uses scaled Unity time so pausing stops the counter. Tests and simulations can inject their own storage or directory. Run capture and restore synchronously on the main thread with gameplay paused.
 - Implement `SaintAveline.Shared.IPersistent` or derive a plain C# adapter from `JsonPersistent<T>` with a serializable state class. Use a permanent ID such as `world.clock`. Use authored or persisted GUIDs for individual objects. Never derive IDs from display names, scene order or runtime instance IDs.
 - Register each participant once and unregister it on teardown. IDs must stay fixed while registered. Group dynamic populations under stable system IDs so a different animal count does not change the set of sections.
 - `GameSession.Save(name, kind)` returns a new slot GUID. `GameSession.Overwrite(slot)` keeps its GUID, name and type while recording the current scene and playtime. The manager rejects empty registries. Capture must be side-effect free. Store data and stable references instead of Unity objects.
@@ -431,6 +451,6 @@ relationships match the save before he acts. Verify that recovery resumes when c
 Run `SaveManagerTests` and `WorldPersistenceTests` in the Unity Edit Mode Test Runner.
 The storage tests use temporary directories. Also change a volume setting, restart and confirm the saved preference survives.
 
-The Player and Editor assemblies compiled. All 58 persistence test cases passed when invoked in Unity Edit Mode
-with Unity's JSON serializer. Verify ladders, vehicle controls, camera perspective, inventory, reloading, player placement, movement, the health bar, lighting, weather, save previews and both
+The Player and Editor assemblies compiled. All 65 persistence test cases passed when invoked in Unity Edit Mode
+with Unity's JSON serializer. Verify NPC navigation, death, ladders, vehicle controls, camera perspective, inventory, reloading, player placement, movement, the health bar, lighting, weather, save previews and both
 menu paths in Play Mode and in a standalone build.

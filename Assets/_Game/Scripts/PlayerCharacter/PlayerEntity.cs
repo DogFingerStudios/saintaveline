@@ -24,13 +24,6 @@ public class PlayerEntity : CharacterEntity
         }
     }
 
-    internal void RestoreHealth(float health, float maxHealth)
-    {
-        MaxHealth = maxHealth;
-        Health = health;
-        RaiseOnHealthChanged(Health);
-    }
-
     protected override void Update()
     {
         if (Health <= 0)

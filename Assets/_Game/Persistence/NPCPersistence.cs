@@ -1,0 +1,154 @@
+// AI: Match scene NPCs by permanent ID and retain deaths after the corpse fades.
+using System;
+using System.Collections.Generic;
+using System.IO;
+using UnityEngine;
+using UnityEngine.AI;
+using UnityEngine.SceneManagement;
+
+namespace SaintAveline.Persistence
+{
+    internal sealed class NPCPersistence : JsonPersistent<NPCPersistence.State>
+    {
+        [Serializable]
+        internal sealed class State
+        {
+            public int Version;
+            public Body[] Members;
+        }
+
+        [Serializable]
+        internal sealed class Body
+        {
+            public string Id;
+            public Vector3 Position;
+            public Quaternion Rotation;
+            public float Health;
+            public float MaxHealth;
+            public bool Active;
+
+            public void Capture(BaseNPC npc)
+            {
+                npc.transform.GetPositionAndRotation(out Position, out Rotation);
+                Health = npc.Health;
+                MaxHealth = npc.MaxHealth;
+                Active = npc.IsAlive && npc.gameObject.activeSelf;
+            }
+
+            public void Apply(BaseNPC npc)
+            {
+                // AI: Do not replay damage, death animations or their side effects.
+                npc.RestoreHealth(Health, MaxHealth);
+                npc.gameObject.SetActive(Active);
+                if (Health == 0)
+                {
+                    if (Application.isPlaying)
+                    {
+                        UnityEngine.Object.Destroy(npc.gameObject);
+                    }
+                    return;
+                }
+
+                if (npc.TryGetComponent<NavMeshAgent>(out var agent) && agent.isActiveAndEnabled)
+                {
+                    if (!agent.Warp(Position))
+                    {
+                        Debug.LogWarning($"Cannot place {npc.name} at {Position}. Keeping the scene spawn.", npc);
+                        return;
+                    }
+                    npc.transform.rotation = Rotation.normalized;
+                    return;
+                }
+                npc.transform.SetPositionAndRotation(Position, Rotation.normalized);
+            }
+        }
+
+        public override string PersistenceId => "npc.bodies";
+        private readonly Dictionary<string, BaseNPC> _actors = new(StringComparer.OrdinalIgnoreCase);
+        private readonly SortedDictionary<string, Body> _records = new(StringComparer.OrdinalIgnoreCase);
+
+        public void Bind(Scene scene)
+        {
+            var members = new List<BaseNPC>();
+            foreach (var root in scene.GetRootGameObjects())
+            {
+                root.GetComponentsInChildren(true, members);
+                foreach (var npc in members)
+                {
+                    Bind(npc);
+                }
+            }
+        }
+
+        private void Bind(BaseNPC npc)
+        {
+            string id = npc.PersistentId;
+            if (!Guid.TryParseExact(id, "N", out var guid) || guid == Guid.Empty || !_actors.TryAdd(id, npc))
+            {
+                throw new InvalidDataException($"NPC '{npc.name}' needs a unique persistent ID. Found '{id}'.");
+            }
+
+            var body = new Body { Id = id };
+            _records.Add(id, body);
+            // AI: The normal death state destroys the GameObject before the next save can run.
+            npc.OnHealthChanged += health =>
+            {
+                if (health == 0)
+                {
+                    body.Capture(npc);
+                }
+            };
+        }
+
+        protected override State Capture()
+        {
+            foreach (var pair in _actors)
+            {
+                if (pair.Value)
+                {
+                    _records[pair.Key].Capture(pair.Value);
+                }
+            }
+            var members = new Body[_records.Count];
+            _records.Values.CopyTo(members, 0);
+            return new State { Version = 1, Members = members };
+        }
+
+        protected override void Validate(State state)
+        {
+            if (state.Version != 1 || state.Members == null)
+            {
+                throw new InvalidDataException("Invalid NPC roster.");
+            }
+            var ids = new HashSet<Guid>();
+            foreach (var body in state.Members)
+            {
+                if (body == null || !Guid.TryParseExact(body.Id, "N", out var id) ||
+                    id == Guid.Empty || !ids.Add(id) || !float.IsFinite(body.Position.sqrMagnitude) ||
+                    !(Mathf.Abs(Quaternion.Dot(body.Rotation, body.Rotation) - 1f) < .001f) ||
+                    !(body.MaxHealth > 0 && float.IsFinite(body.MaxHealth)) ||
+                    !(body.Health >= 0 && body.Health <= body.MaxHealth) || (body.Active && body.Health == 0))
+                {
+                    throw new InvalidDataException("Invalid NPC identity, pose or health.");
+                }
+            }
+        }
+
+        protected override void Restore(State state)
+        {
+            SceneLoader.WhenNavigationReady(() =>
+            {
+                foreach (var body in state.Members)
+                {
+                    if (_actors.TryGetValue(body.Id, out var npc))
+                    {
+                        body.Apply(npc);
+                        continue;
+                    }
+                    // AI: Preserve records for NPCs temporarily absent from this scene revision.
+                    _records[body.Id] = body;
+                }
+            });
+        }
+    }
+}

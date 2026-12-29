@@ -11,6 +11,10 @@ using UnityEngine.Assertions;
 
 public class BaseNPC : CharacterEntity, IHearingSensor
 {
+    [SerializeField, Tooltip("Unique 32-digit hexadecimal save ID for this scene instance.")]
+    private string _persistentId = string.Empty;
+    public string PersistentId => _persistentId;
+
     private static WaitForSeconds _waitForSeconds0_4 = new WaitForSeconds(0.4f);
 
     // TODO: Come back in here and clean up these ugly variable names

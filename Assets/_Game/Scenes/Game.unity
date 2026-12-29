@@ -1,6 +1,6 @@
 %YAML 1.1
 %TAG !u! tag:unity3d.com,2011:
-# AI: The main gameplay scene assigns persistent IDs to the ladder, truck and boat.
+# AI: The main gameplay scene assigns persistent IDs to NPCs, the ladder, truck and boat.
 --- !u!29 &1
 OcclusionCullingSettings:
   m_ObjectHideFlags: 0
@@ -1034,6 +1034,10 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 540243012}
     m_Modifications:
+    - target: {fileID: 4174098608106142634, guid: bd2794bf9e64d463991405af546f3cc4, type: 3}
+      propertyPath: _persistentId
+      value: d4c9da4ff1754ac2926b53a13528a559
+      objectReference: {fileID: 0}
     - target: {fileID: 807902537088747893, guid: bd2794bf9e64d463991405af546f3cc4, type: 3}
       propertyPath: m_Enabled
       value: 0
@@ -15776,6 +15780,10 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 540243012}
     m_Modifications:
+    - target: {fileID: 4174098608106142634, guid: bd2794bf9e64d463991405af546f3cc4, type: 3}
+      propertyPath: _persistentId
+      value: 293b3a44c1d844fa94abd3c03ec13afd
+      objectReference: {fileID: 0}
     - target: {fileID: -2698667393064116215, guid: bd2794bf9e64d463991405af546f3cc4, type: 3}
       propertyPath: m_IsKinematic
       value: 1
@@ -38460,6 +38468,10 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 540243012}
     m_Modifications:
+    - target: {fileID: 4174098608106142634, guid: bd2794bf9e64d463991405af546f3cc4, type: 3}
+      propertyPath: _persistentId
+      value: 321ad9f284eb41cc94a19a8e16f12e54
+      objectReference: {fileID: 0}
     - target: {fileID: 1358416168918477603, guid: bd2794bf9e64d463991405af546f3cc4, type: 3}
       propertyPath: OutputAudioMixerGroup
       value: 
@@ -47014,6 +47026,10 @@ PrefabInstance:
     m_TransformParent: {fileID: 540243012}
     m_Modifications:
     - target: {fileID: 4174098608106142634, guid: bd2794bf9e64d463991405af546f3cc4, type: 3}
+      propertyPath: _persistentId
+      value: a474d494b2b84ce69841745a29e80f1c
+      objectReference: {fileID: 0}
+    - target: {fileID: 4174098608106142634, guid: bd2794bf9e64d463991405af546f3cc4, type: 3}
       propertyPath: moveSpeed
       value: 10
       objectReference: {fileID: 0}
@@ -49972,6 +49988,10 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 540243012}
     m_Modifications:
+    - target: {fileID: 4174098608106142634, guid: bd2794bf9e64d463991405af546f3cc4, type: 3}
+      propertyPath: _persistentId
+      value: b2a097f58fec406ebdf962d6468458de
+      objectReference: {fileID: 0}
     - target: {fileID: 4174098608106142634, guid: bd2794bf9e64d463991405af546f3cc4, type: 3}
       propertyPath: stopDistance
       value: 22.5
@@ -62305,6 +62325,10 @@ PrefabInstance:
     m_TransformParent: {fileID: 540243012}
     m_Modifications:
     - target: {fileID: 4174098608106142634, guid: bd2794bf9e64d463991405af546f3cc4, type: 3}
+      propertyPath: _persistentId
+      value: a08c7af5e672490caed44c169e3e8b93
+      objectReference: {fileID: 0}
+    - target: {fileID: 4174098608106142634, guid: bd2794bf9e64d463991405af546f3cc4, type: 3}
       propertyPath: stopDistance
       value: 22.5
       objectReference: {fileID: 0}
@@ -65175,6 +65199,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d7fe1494ead26de4396127076aaff28f, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  _persistentId: 02be06b746f84e4a851f21bc244d0bb9
   Health: 100
   MaxHealth: 100
   Name: 
@@ -67868,6 +67893,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 03c2a7dd0cbe83042baaefc90c58b149, type: 3}
   m_Name: 
   m_EditorClassIdentifier: GameCore::InteractableEnemyNPC
+  _persistentId: 72cbf935de1141e29d254ec6e05898e1
   Health: 100
   MaxHealth: 100
   Name: FlavaPop
