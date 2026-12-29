@@ -490,4 +490,58 @@ public sealed class SaveManagerTests
         var latest = storage.Discover().Latest;
         Assert.AreEqual(latest.Id, SessionLoad.PrepareLatest(storage, "Game", () => 0).SlotId);
     }
+
+    [Test]
+    public void PreviewFollowsTheSlotThroughRestartRenameOverwriteAndDelete()
+    {
+        var storage = new SaveFileStorage(_directory);
+        var session = new GameSession(storage, "Game", () => 0);
+        string original = Convert.ToBase64String(new byte[] { 1, 2, 3 });
+        string replacement = Convert.ToBase64String(new byte[] { 4, 5, 6 });
+        Guid id = session.Save("Docks", previewJpeg: original);
+
+        var reopened = new SaveFileStorage(_directory);
+        Assert.AreEqual(original, reopened.Discover().Latest.Metadata.PreviewJpeg);
+        reopened.Rename(id, "Pier");
+        var slot = reopened.Discover().Latest;
+        Assert.AreEqual(original, slot.Metadata.PreviewJpeg);
+        session.Overwrite(slot, replacement);
+        Assert.AreEqual(replacement, reopened.Read(id).Metadata.PreviewJpeg);
+        Assert.AreEqual(original, reopened.Read(id, backup: true).Metadata.PreviewJpeg);
+        reopened.Rename(id, "Harbour");
+        Assert.AreEqual(replacement, reopened.Read(id).Metadata.PreviewJpeg);
+        Assert.AreEqual(original, reopened.Read(id, backup: true).Metadata.PreviewJpeg);
+        reopened.Delete(id);
+        Assert.IsEmpty(Directory.GetFiles(_directory));
+    }
+
+    [Test]
+    public void MissingOrDamagedPreviewDoesNotBlockDiscoveryOrLoad()
+    {
+        var storage = new SaveFileStorage(_directory);
+        double now = 0;
+        var session = new GameSession(storage, "Game", () => now);
+        now = 42;
+        Guid id = session.Save("Docks", previewJpeg: "invalid image");
+        Assert.IsEmpty(storage.Discover().Errors);
+        var load = SessionLoad.PrepareLatest(storage, "Game", () => now);
+        Assert.AreEqual(42, load.Complete("Game").PlaytimeSeconds);
+        session.Overwrite(storage.Discover().Latest);
+        Assert.IsTrue(string.IsNullOrEmpty(storage.Read(id).Metadata.PreviewJpeg));
+        Assert.AreEqual(id, SessionLoad.PrepareLatest(storage, "Game", () => now).SlotId);
+    }
+
+    [Test]
+    public void FailedOverwriteCannotReplaceTheSavedPreview()
+    {
+        var storage = new SaveFileStorage(_directory);
+        double now = 0;
+        var session = new GameSession(storage, "Game", () => now);
+        Guid id = session.Save("Pier", previewJpeg: "AQID");
+        var target = storage.Discover().Latest;
+        now = double.NaN;
+        Assert.Throws<InvalidDataException>(() => session.Overwrite(target, "BAUG"));
+        Assert.AreEqual("AQID", storage.Read(id).Metadata.PreviewJpeg);
+        Assert.AreEqual(1, Directory.GetFiles(_directory).Length);
+    }
 }

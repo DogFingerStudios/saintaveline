@@ -43,7 +43,7 @@ namespace SaintAveline.Persistence
         public void Rename(Guid slot, string name)
         {
             var data = Read(slot);
-            data.Metadata = new SaveMetadata(name, data.Metadata.Scene, data.Metadata.Kind);
+            data.Metadata.Name = name?.Trim();
             data.Metadata.Validate();
 
             // AI: Rename only the primary document. Keep the previous gameplay revision intact.

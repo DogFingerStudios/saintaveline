@@ -19,12 +19,14 @@ namespace SaintAveline.Persistence
         public string Name;
         public string Scene;
         public SaveKind Kind;
+        public string PreviewJpeg;
 
-        public SaveMetadata(string name, string scene, SaveKind kind = SaveKind.Manual)
+        public SaveMetadata(string name, string scene, SaveKind kind = SaveKind.Manual, string previewJpeg = null)
         {
             Name = name?.Trim();
             Scene = scene;
             Kind = kind;
+            PreviewJpeg = previewJpeg;
         }
 
         internal void Validate()

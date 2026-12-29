@@ -1,5 +1,6 @@
 // AI: Manage named saves in both menus and allow manual saves during gameplay.
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UIElements;
 using SaintAveline.Persistence;
@@ -15,6 +16,10 @@ internal sealed class SaveGameDialog
     private SaveSlot _selected;
     private readonly VisualElement _frame = new();
     private readonly ScrollView _list = new();
+    private readonly string _previewJpeg;
+    private readonly List<SavePreview> _previews = new();
+    private readonly Image _picture = new() { scaleMode = ScaleMode.ScaleToFit };
+    private readonly Label _missing = new("No preview available");
     private readonly Label _location = new();
     private readonly Label _details = new();
     private readonly Action _close;
@@ -26,13 +31,14 @@ internal sealed class SaveGameDialog
     private readonly Button _back;
 
     public SaveGameDialog(VisualElement screen, Sprite background, ISaveCatalog catalog, Action close,
-        Action<SaveSlot> load, GameSession session = null)
+        Action<SaveSlot> load, GameSession session = null, string previewJpeg = null)
     {
         _screen = screen;
         _close = close;
         _load = load;
         _catalog = catalog;
         _session = session;
+        _previewJpeg = previewJpeg;
         bool saving = session != null;
         StyleScreen(screen, background);
 
@@ -44,7 +50,12 @@ internal sealed class SaveGameDialog
         Add(_frame, new Label(saving ? "Save Game" : "Load Game"), "save-title");
         var body = Add(_frame, new VisualElement(), "save-body");
         Add(body, _list, "save-list");
+        _list.verticalScroller.valueChanged += _ => UpdatePreviews();
+        _list.contentViewport.RegisterCallback<GeometryChangedEvent>(_ => UpdatePreviews());
+        _screen.RegisterCallback<DetachFromPanelEvent>(_ => ReleasePreviews());
         var info = Add(body, new VisualElement(), "save-info");
+        Add(info, _picture, "save-image");
+        Add(_picture, _missing, "save-missing");
         Add(info, _location, "save-place");
         Add(info, _details, "save-details");
 
@@ -93,6 +104,8 @@ internal sealed class SaveGameDialog
             Debug.LogWarning($"[Saves] {error}");
         }
 
+        ReleasePreviews();
+        _picture.style.display = DisplayStyle.None;
         _list.Clear();
         _row = null;
         SetSelection(null);
@@ -119,7 +132,11 @@ internal sealed class SaveGameDialog
         var selectedRow = _row;
         if (selectedRow != null)
         {
-            selectedRow.schedule.Execute(() => _list.ScrollTo(selectedRow));
+            selectedRow.schedule.Execute(() =>
+            {
+                _list.ScrollTo(selectedRow);
+                UpdatePreviews();
+            });
         }
     }
 
@@ -137,9 +154,31 @@ internal sealed class SaveGameDialog
         return button;
     }
 
+    private void UpdatePreviews()
+    {
+        Rect viewport = _list.contentViewport.worldBound;
+        foreach (var preview in _previews)
+        {
+            preview.UpdateVisibility(viewport, _row);
+        }
+    }
+
+    private void ReleasePreviews()
+    {
+        _picture.image = null;
+        foreach (var preview in _previews)
+        {
+            preview.Release();
+        }
+        _previews.Clear();
+    }
+
     private void AddRow(SaveSlot slot, Guid? written)
     {
         var row = Add(_list, new Button(), "save-row");
+        var thumb = Add(row, new Image { scaleMode = ScaleMode.ScaleAndCrop }, "save-thumb");
+        var preview = new SavePreview(thumb, slot == null ? _previewJpeg : slot.Metadata.PreviewJpeg);
+        _previews.Add(preview);
         var labels = Add(row, new VisualElement(), "save-labels");
         Add(labels, new Label(slot?.Metadata.Name ?? "+   New Save") { enableRichText = false }, "save-name");
         string saved = slot?.SavedUtc.ToLocalTime().ToString("dd MMM yyyy   HH:mm");
@@ -147,19 +186,23 @@ internal sealed class SaveGameDialog
         {
             Add(labels, new Label($"{saved}    /    {slot.Metadata.Kind}"), "save-time");
         }
-        row.clicked += () => Select(slot, row, saved);
+        row.clicked += () => Select(slot, row, saved, preview);
         if (_row == null || (written.HasValue && slot?.Id == written))
         {
-            Select(slot, row, saved);
+            Select(slot, row, saved, preview);
         }
     }
 
-    private void Select(SaveSlot slot, Button row, string saved)
+    private void Select(SaveSlot slot, Button row, string saved, SavePreview preview)
     {
         _row?.RemoveFromClassList("save-selected");
         _row = row;
         _row.AddToClassList("save-selected");
         SetSelection(slot);
+        UpdatePreviews();
+        _picture.style.display = DisplayStyle.Flex;
+        _picture.image = preview.Texture;
+        _missing.style.display = _picture.image ? DisplayStyle.None : DisplayStyle.Flex;
         _location.enableRichText = false;
         _details.enableRichText = false;
         if (_session != null)
@@ -224,11 +267,11 @@ internal sealed class SaveGameDialog
         var target = _selected;
         if (target == null)
         {
-            EditSlot("New Save", "Enter a save name. Only session details and playtime are saved.", "", "Save", name => _session.Save(name), "Game saved.");
+            EditSlot("New Save", "Enter a save name. Only session details and playtime are saved.", "", "Save", name => _session.Save(name, previewJpeg: _previewJpeg), "Game saved.");
             return;
         }
         EditSlot("Overwrite save?", $"Replace “{target.Metadata.Name}”? Only session details and playtime will be saved.",
-            null, "Overwrite", _ => _session.Overwrite(target), "Game saved.");
+            null, "Overwrite", _ => _session.Overwrite(target, _previewJpeg), "Game saved.");
     }
 
     private void EditSlot(string title, string message, string initial, string action, Func<string, Guid?> accept, string success)

@@ -39,6 +39,16 @@
     width: 55%; padding-left: 15px;
     border-left-width: 1px; border-left-color: rgb(87, 120, 110);
 }
+.save-image {
+    flex-grow: 1; flex-basis: 0; min-height: 0; overflow: hidden;
+    background-color: rgb(7, 22, 23);
+    align-items: center; justify-content: center;
+}
+.save-missing { font-size: 14px; color: rgb(176, 207, 193); }
+.save-thumb {
+    width: 28%; height: 100%; margin-right: 10px;
+    flex-shrink: 0; background-color: rgb(7, 22, 23);
+}
 .save-place { margin-top: 7px; font-size: 20px; white-space: normal; }
 .save-details { font-size: 14px; white-space: normal; color: rgb(208, 226, 215); margin: 5px 0; }
 .save-card .save-details { margin-bottom: 18px; }

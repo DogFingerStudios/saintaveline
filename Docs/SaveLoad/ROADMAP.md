@@ -5,6 +5,9 @@ Use **Pause → Save Game → New Save → Save** to name a manual save. Select 
 and choose **Overwrite** to replace it after confirmation. Both menus list the same files.
 Select a saved slot in either menu to **Rename** it or **Delete** it and its backup after confirmation.
 Use **Load Game → select a slot → Load** from either menu and confirm the scene restart.
+Each new manual save includes a preview of the gameplay frame captured before the pause menu opened.
+The save browser shows a thumbnail and a larger image for the selected slot. Older saves without
+images remain usable and show **No preview available**.
 **Only elapsed playtime resumes.** The player starts at the default spawn with the initial world state.
 Choose **Main Menu → Continue** to load the newest compatible save directly, without a slot picker or confirmation.
 The loading screen shows the selected name. Continue is disabled when no compatible primary save is available.
@@ -23,27 +26,32 @@ Neither loading path writes to disk.
 | [x] | 2.3.4 | **Rename and delete.** Preserve ID, timestamp and gameplay backup on rename. Confirm deletion and remove the slot and its backup. |
 | [x] | 2.3.5 | **Load Game.** Carry the selected GUID across scene changes, wait for participant readiness and restore the session once before resuming. |
 | [x] | 2.3.6 | **Continue.** Use the same load flow for the newest compatible save. Disable Continue when none qualify. |
-| [ ] | 2.4 | Capture gameplay screenshots before the menu appears and display them in slot previews. |
-| [ ] | 3.1 | Restore calendar and clock alongside existing session playtime. Reuse the existing routine checkpoint logic without duplicating wildlife state. |
-| [ ] | 3.2 | Restore weather, precipitation and environmental conditions. |
-| [ ] | 4.1 | Restore player position, orientation, health and survival statistics. |
-| [ ] | 4.2 | Restore inventory, equipment, weapons and ammunition. |
-| [ ] | 4.3 | Restore traversal, occupied vehicle and camera perspective. |
-| [ ] | 5.1 | Restore NPC identity, position, health and death. |
-| [ ] | 5.2 | Restore NPC inventories and equipment. |
-| [ ] | 5.3 | Restore NPC behavior, routines, relationships and objectives. |
-| [ ] | 6.1 | Restore doors, lights, switches, containers and destructible objects. |
-| [ ] | 6.2 | Restore vehicles, fuel, damage, occupants and cargo. |
-| [ ] | 6.3 | Reconcile spawned, collected and destroyed objects. |
-| [ ] | 7.1 | Restore wildlife populations, groups and individual animals. |
-| [ ] | 7.2 | Restore wildlife routines, habitats, deaths and awareness. |
-| [ ] | 8.1 | Restore missions, objectives and story progression. |
-| [ ] | 8.2 | Restore dialogue history, decisions, consequences and world events. |
-| [ ] | 9.1 | Implement autosaves and quicksaves. |
-| [ ] | 9.2 | Enforce permadeath and save restrictions. |
-| [ ] | 10.1 | Migrate older file and component versions. |
-| [ ] | 10.2 | Add recovery UI, deeper corruption checks and performance tuning. |
-| [ ] | 10.3 | Automate full-game round trips and regression tests in player builds. |
+| [x] | 2.4 | Capture gameplay before the pause menu appears. Show thumbnails and a larger selected preview in both menus. Preserve older saves without previews. |
+| [ ] | 3.1 | **Loading screen layout.** Reuse the full-screen Main Menu and Splash Screen background, cover scaling and menu typography. Add a read-only horizontal slider and a whole-number percentage. |
+| [ ] | 3.2 | **Progress tracking.** Drive the slider and percentage from one value. Render 0% before loading starts, advance with actual asynchronous progress and reserve 100% for gameplay readiness. Use unscaled time while paused. |
+| [ ] | 3.3 | **New Game.** Route the existing New Game button through the shared asynchronous scene loader. Keep the screen visible across scene activation and start a fresh session. |
+| [ ] | 3.4 | **Load Game and Continue.** Use the same screen for Main Menu Load Game, Main Menu Continue and Pause Menu Load Game. Retain the save name and wait for the selected session to finish restoring. |
+| [ ] | 3.5 | **Completion and recovery.** Block duplicate requests and gameplay input. Render the full bar at 100% before revealing gameplay. On failure, clear the pending request, explain the error and return to a usable menu. |
+| [ ] | 4.1 | Restore calendar and clock alongside existing session playtime. Reuse the existing routine checkpoint logic without duplicating wildlife state. |
+| [ ] | 4.2 | Restore weather, precipitation and environmental conditions. |
+| [ ] | 5.1 | Restore player position, orientation, health and survival statistics. |
+| [ ] | 5.2 | Restore inventory, equipment, weapons and ammunition. |
+| [ ] | 5.3 | Restore traversal, occupied vehicle and camera perspective. |
+| [ ] | 6.1 | Restore NPC identity, position, health and death. |
+| [ ] | 6.2 | Restore NPC inventories and equipment. |
+| [ ] | 6.3 | Restore NPC behavior, routines, relationships and objectives. |
+| [ ] | 7.1 | Restore doors, lights, switches, containers and destructible objects. |
+| [ ] | 7.2 | Restore vehicles, fuel, damage, occupants and cargo. |
+| [ ] | 7.3 | Reconcile spawned, collected and destroyed objects. |
+| [ ] | 8.1 | Restore wildlife populations, groups and individual animals. |
+| [ ] | 8.2 | Restore wildlife routines, habitats, deaths and awareness. |
+| [ ] | 9.1 | Restore missions, objectives and story progression. |
+| [ ] | 9.2 | Restore dialogue history, decisions, consequences and world events. |
+| [ ] | 10.1 | Implement autosaves and quicksaves. |
+| [ ] | 10.2 | Enforce permadeath and save restrictions. |
+| [ ] | 11.1 | Migrate older file and component versions. |
+| [ ] | 11.2 | Add recovery UI, deeper corruption checks and performance tuning. |
+| [ ] | 11.3 | Automate full-game round trips and regression tests in player builds. |
 
 ## Phase 2.3 verification
 
@@ -64,6 +72,21 @@ Neither loading path writes to disk.
 
 For each menu operation, test cancellation and failure as well as success. Keep errors visible, preserve the current selection where possible and never report success after a failed operation. Verify that renaming an older save does not change which slot Continue selects.
 
+## Phase 2.4 verification
+
+1. Face a landmark and pause. Open New Save and verify the preview includes the gameplay HUD, excludes the pause menu and matches the orientation and colors of the Game view.
+2. Save two different views. Restart and select each slot in the Main Menu. Verify thumbnails match the larger images. Scroll through a long list and check newly visible rows.
+3. Resume, move and overwrite a slot. Verify the new view replaces the old one and the backup retains the previous image.
+4. Rename, cancel deletion, then delete a slot. Verify the image remains after rename and cancellation. Other slots keep their own images.
+5. Open a pre-2.4 save and a test save with invalid preview text. Verify the fallback appears and both slots remain loadable. Repeat at wide and narrow resolutions in Play Mode and a standalone build.
+
+## Phase 3 acceptance checks
+
+- Test New Game, Continue and both Load Game paths in the Editor and a standalone build. Verify the same background fills wide and narrow windows without stretching or side bars.
+- Check fast and slow loads. The bar starts empty at 0%, stays synchronized with the number, never moves backward and visibly reaches 100% before gameplay appears. Avoid artificial delays.
+- Load from paused gameplay. Verify progress continues while paused, the old scene never flashes through and gameplay input, audio and time resume only when ready.
+- Cancel before confirming a load, then test a missing save and a failed scene transition. Verify no false 100%, stuck overlay or stale restore on the next New Game.
+
 ## Integration contract
 
 - Continue rechecks availability at menu startup, on focus, after closing a dialog and on click. `SessionLoad.PrepareLatest` checks primary slots by descending saved UTC time, then ascending GUID for ties. The save type, display name and file modification time do not affect ordering. Skip any slot that fails normal load validation. The click passes the prepared request to the shared scene loader.
@@ -74,6 +97,7 @@ For each menu operation, test cancellation and failure as well as success. Keep 
 - `GameSession.Save(name, kind)` returns a new slot GUID. `GameSession.Overwrite(slot)` keeps its GUID, name and type while recording the current scene and playtime. The manager rejects empty registries. Capture must be side-effect free. Store data and stable references instead of Unity objects.
 - `Load(slot)` requires matching IDs. Each participant must parse and validate without mutation in `PrepareRestore`. The manager then runs the returned actions in ordinal ID order. An exception during application does not roll back earlier actions. Resolve cross-system references after all data is available in a future integration phase.
 - Version 2 stores the slot GUID, UTC ticks, metadata and an array of ID/JSON pairs at `Application.persistentDataPath/Saves/<guid>.json`. The GUID uses 32 hexadecimal digits. Display names remain separate from filenames. Version 1 development files lack metadata and are reported as incompatible. The catalog validates the envelope and session. Each additional participant validates its own data on load.
+- Phase 2.4 adds optional `Metadata.PreviewJpeg` to version 2. Each pause captures one frame at the end of rendering before the pause UI appears. The image retains its aspect ratio, with a maximum long edge of 640 pixels. JPEG quality is 80. Base64 storage keeps the image and gameplay state together in the same atomic write and backup. The browser decodes textures for visible rows and the selection only. A failed capture leaves the new revision without a preview.
 - Writes flush a temporary file in the same directory and move or replace it. Overwrites check the previous envelope before rotating it to `.json.bak`. This check cannot validate gameplay semantics. `Load(slot, backup: true)` reads the previous revision without changing disk files. Save recovered state to a new slot if the original is corrupt.
 - Both browsers use `ISaveCatalog` to manage slots by GUID. Rename atomically updates primary metadata without rotating the backup. Delete temporarily moves the primary aside and restores it if backup removal fails. This two-file operation is not crash-atomic.
 - File and validation errors propagate to the caller. Phase 2.3 must report them without dismissing the dialog or indicating success. Settings remain in `settings.json` and reuse only the atomic file writer.
@@ -83,6 +107,6 @@ For each menu operation, test cancellation and failure as well as success. Keep 
 Run `SaveManagerTests` in the Unity Edit Mode Test Runner. These tests use temporary directories.
 Also change a volume setting, restart and confirm the saved preference survives.
 
-The Player and Editor assemblies compiled during implementation. All 26 persistence test bodies passed outside Unity
+The Player and Editor assemblies compiled during implementation. All 29 persistence test bodies passed outside Unity
 with a temporary JSON adapter. Native Edit Mode execution remains pending because the sandbox blocked
-the Unity Package Manager socket. Verify Unity JSON handling and backup rotation on each target platform.
+the Unity Package Manager socket. Verify Unity JSON handling, backup rotation, frame capture and preview rendering on each target platform.

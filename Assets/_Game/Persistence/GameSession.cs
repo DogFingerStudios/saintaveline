@@ -40,18 +40,18 @@ namespace SaintAveline.Persistence
 
         public double PlaytimeSeconds => _previous + (_clock() - _started);
 
-        public Guid Save(string name, SaveKind kind = SaveKind.Manual)
+        public Guid Save(string name, SaveKind kind = SaveKind.Manual, string previewJpeg = null)
         {
-            return Manager.Save(new SaveMetadata(name, Scene, kind));
+            return Manager.Save(new SaveMetadata(name, Scene, kind, previewJpeg));
         }
 
-        public Guid Overwrite(SaveSlot slot)
+        public Guid Overwrite(SaveSlot slot, string previewJpeg = null)
         {
             if (slot == null)
             {
                 throw new ArgumentNullException(nameof(slot));
             }
-            Manager.Save(slot.Id, new SaveMetadata(slot.Metadata.Name, Scene, slot.Metadata.Kind));
+            Manager.Save(slot.Id, new SaveMetadata(slot.Metadata.Name, Scene, slot.Metadata.Kind, previewJpeg));
             return slot.Id;
         }
 

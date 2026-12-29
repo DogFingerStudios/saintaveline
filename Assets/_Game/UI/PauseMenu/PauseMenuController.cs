@@ -1,4 +1,5 @@
 // AI: Manage pause state and host the settings and save dialogs without resuming gameplay.
+using System.Collections;
 using SaintAveline.Persistence;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -17,6 +18,8 @@ public class PauseMenuController : MonoBehaviour
     public GameSession Session { get; private set; }
     private SaveFileStorage _storage;
     private SaveGameDialog _browser;
+    private string _previewJpeg;
+    private Coroutine _capture;
 
     // AI: Pause state and original times
     private bool _isPaused = false;
@@ -80,7 +83,7 @@ public class PauseMenuController : MonoBehaviour
             ClearOverlay();
             SetMenuVisible(true);
             (source.enabledSelf ? source : _root.Q<Button>("btnSave")).Focus();
-        }, LoadSave, session);
+        }, LoadSave, session, _previewJpeg);
     }
 
     private void LoadSave(SaveSlot slot)
@@ -125,7 +128,15 @@ public class PauseMenuController : MonoBehaviour
         // AI: Pause audio globally
         AudioListener.pause = true;
 
-        // AI: Show UI & unlock cursor
+        // AI: Keep the pause UI out of the last gameplay frame.
+        _capture = StartCoroutine(CaptureAndShowMenu());
+    }
+
+    private IEnumerator CaptureAndShowMenu()
+    {
+        yield return new WaitForEndOfFrame();
+        _capture = null;
+        _previewJpeg = SavePreview.Capture();
         SetMenuVisible(true);
         Cursor.visible = true;
         Cursor.lockState = CursorLockMode.None;
@@ -138,6 +149,12 @@ public class PauseMenuController : MonoBehaviour
             return;
         }
 
+        if (_capture != null)
+        {
+            StopCoroutine(_capture);
+            _capture = null;
+        }
+        _previewJpeg = null;
         ClearOverlay();
         _isPaused = false;
         SetMenuVisible(false);
