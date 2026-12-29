@@ -34,8 +34,12 @@ Loading a game leaves the save files unchanged.
 | [x] | 3.5.1 | **Measure loading stages.** Record real elapsed time and frame gaps to identify where the bar stalls at 90%. |
 | [x] | 3.5.2 | **Local timing history.** Store recent successful timings in `loading-history.json` and calculate median durations. |
 | [x] | 3.5.3 | **Adaptive progress.** Weight stages by duration. Ease toward each milestone and catch up quickly when work finishes early. |
-| [ ] | 3.5.4 | **Completion and recovery.** Verify input and duplicate request guards. Show 100% only on success. Clear failed requests, explain the error and return to a usable menu. |
-| [ ] | 3.6 | **Optimize initialization.** Profile the longest frame stalls, spread costly work across frames where safe and compare results with the baseline. |
+| [x] | 3.5.4 | **Completion and recovery.** Verify input and duplicate request guards. Show 100% only on success. Clear failed requests, explain the error and return to a usable menu. |
+| [ ] | 3.6.1 | Profile scene integration and identify expensive initialization systems. |
+| [ ] | 3.6.2 | Defer expensive work in `Awake` and `OnEnable` where dependencies permit. |
+| [ ] | 3.6.3 | Spread independent startup work across frames. |
+| [ ] | 3.6.4 | Report initialization milestones to the adaptive progress tracker. |
+| [ ] | 3.6.5 | Evaluate additive scene loading if significant integration stalls remain. |
 | [ ] | 4.1 | Restore calendar and clock alongside existing session playtime. Reuse the existing routine checkpoint logic without duplicating wildlife state. |
 | [ ] | 4.2 | Restore weather, precipitation and environmental conditions. |
 | [ ] | 5.1 | Restore player position, orientation, health and survival statistics. |
@@ -148,9 +152,23 @@ The estimates never add a wait to gameplay.
 Run `LoadingProgressTests` for median weighting, milestone limits, early completion and pacing.
 Run `LoadingScreenTests` to verify that the number and bar stay synchronized.
 
-## Phases 3.5.4 and 3.6 planned improvements
+## Phase 3.5.4 — Completion and recovery
 
-**Completion and recovery.** Verify input guards and recover to a usable menu after a failed transition.
+Only one request can run at a time. While it runs, `InputManager` reports `Loading` and suppresses
+gameplay controls, camera switching and pause shortcuts. The loader verifies session setup and
+prepares input before showing 100%. Time and audio resume after the full bar has rendered for a frame.
+Release the fire button before starting an attack.
+
+| Failure point | Recovery |
+| --- | --- |
+| A selected save changed or disappeared | Keep the confirmation open and report the validation failure. Cancel to return to the browser. |
+| The loading screen or scene request could not start | Show the error in the current menu. Preserve the original pause state and physics step. |
+| Unity accepted the scene switch but the session or input setup failed | Clear the request, return to Main Menu and show the error once in the load browser. The previous gameplay scene cannot safely resume. |
+
+Failed transitions never add a timing sample or modify player saves. Check the Console or player log
+for exception details. A slow frame alone does not trigger a failure.
+
+## Phase 3.6 — Planned initialization work
 
 **Address frame stalls separately.** The bar cannot animate while the main thread is blocked.
 Compare total load time and the longest frame gap before and after each optimization in a standalone build.
@@ -160,7 +178,9 @@ Compare total load time and the longest frame gap before and after each optimiza
 - Test New Game, Continue and both Load Game paths in the Editor and a standalone build. Verify the same background fills wide and narrow windows without stretching or side bars.
 - Check fast and slow loads. The bar starts empty at 0%, stays synchronized with the number, never moves backward and visibly reaches 100% before gameplay appears. Avoid artificial delays.
 - Load from paused gameplay. Verify progress continues while paused, the old scene never flashes through and gameplay input, audio and time resume only when ready.
-- Cancel before confirming a load, then test a missing save and a failed scene transition. Verify no false 100%, stuck overlay or stale restore on the next New Game.
+- Double-click Continue, press Escape and the camera toggle, and hold fire through the transition. Verify one load, no gameplay input until the overlay closes, and no shot until release and a fresh press.
+- Cancel before confirming a load, then test a missing save and a rejected scene request. Verify the original menu remains usable and a paused game stays paused.
+- In a disposable test scene, disable the destination pause controller to simulate missing session setup. Verify one Main Menu error, no 100% or timing sample, and no stale restore on a subsequent valid New Game.
 - Simulate early and late stage completion. Verify catch-up, the milestone cap and a synchronized label while paused.
 - Test missing, corrupt and incompatible history, an unwritable folder and more than 10 successful loads. Verify fallback estimates, sample retention and exclusion of failed loads.
 

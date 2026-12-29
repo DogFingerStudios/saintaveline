@@ -30,14 +30,19 @@ public class MainMenuController : MonoBehaviour
         _storage = new SaveFileStorage();
         _continue = AddButton("Continue", 0);
         _continue.onClick.AddListener(ContinueGame);
+        string error = SceneLoader.TakeMenuError();
         RefreshContinue();
         var load = AddButton("Load Game", 2);
         load.onClick.AddListener(() => OpenLoadDialog(load));
+        if (error != null)
+        {
+            OpenLoadDialog(load, error);
+        }
     }
 
     private void OnApplicationFocus(bool focused)
     {
-        if (focused && _continue && _menuCanvas.activeInHierarchy)
+        if (focused && !SceneLoader.IsLoading && _continue && _menuCanvas.activeInHierarchy)
         {
             RefreshContinue();
         }
@@ -52,11 +57,21 @@ public class MainMenuController : MonoBehaviour
 
     public void NewGame()
     {
-        SceneLoader.Begin(_panelSettings);
+        SceneLoader.Begin(_panelSettings, ShowLoadError);
+    }
+
+    private void ShowLoadError(string message)
+    {
+        OpenLoadDialog(_continue, message);
     }
 
     private void ContinueGame()
     {
+        if (SceneLoader.IsLoading)
+        {
+            return;
+        }
+
         // AI: Recheck the files on click in case the catalog changed while the menu was open.
         var request = RefreshContinue();
         if (request == null)
@@ -65,15 +80,7 @@ public class MainMenuController : MonoBehaviour
             return;
         }
 
-        try
-        {
-            SceneLoader.Begin(_panelSettings, request);
-        }
-        catch (System.Exception error)
-        {
-            Debug.LogException(error);
-            OpenLoadDialog(_continue, "Could not start the gameplay scene. Check the player log.");
-        }
+        SceneLoader.Begin(_panelSettings, ShowLoadError, request);
     }
 
     private MenuButton AddButton(string title, int index)
@@ -92,7 +99,7 @@ public class MainMenuController : MonoBehaviour
         if (screen != null)
         {
             _browser = new SaveGameDialog(screen, _menuBackground, _storage, () => CloseDialog(button),
-                slot => SceneLoader.LoadSave(_panelSettings, _storage, slot));
+                slot => SceneLoader.LoadSave(_panelSettings, _storage, slot, _browser.ShowError));
             if (error != null)
             {
                 _browser.ShowError(error);
@@ -119,6 +126,11 @@ public class MainMenuController : MonoBehaviour
 
     private VisualElement OpenDialog()
     {
+        if (SceneLoader.IsLoading)
+        {
+            return null;
+        }
+
         if (!_document)
         {
             var host = new GameObject("Menu Dialogs");

@@ -1,3 +1,4 @@
+// AI: Manage the player cameras and suppress perspective changes during scene transitions.
 using Unity.Cinemachine;
 using UnityEngine;
 
@@ -158,7 +159,7 @@ public class CameraToggle : MonoBehaviour
     private void Update()
     {
         UpdateLadderCamera();
-        if (OnFoot && Cursor.lockState == CursorLockMode.Locked && Input.GetKeyDown(_toggleKey))
+        if (!SceneLoader.IsLoading && OnFoot && Cursor.lockState == CursorLockMode.Locked && Input.GetKeyDown(_toggleKey))
         {
             int firstPriority = _firstPerson.Priority.Value;
             _thirdPerson.Priority = ThirdPerson

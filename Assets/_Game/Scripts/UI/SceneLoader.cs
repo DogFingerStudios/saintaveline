@@ -1,6 +1,7 @@
-// AI: SceneLoader manages the shared progress screen and times successful gameplay transitions.
+// AI: SceneLoader coordinates gameplay entry, timing, input protection and recovery after a failed transition.
 using System;
 using System.Collections;
+using System.Collections.Generic;
 using SaintAveline.Persistence;
 using SaintAveline.UI;
 using UnityEngine;
@@ -14,18 +15,32 @@ using UnityEngine.UIElements;
 public class SceneLoader : MonoBehaviour
 {
     private const string _gameplayScene = "Game";
+    private const string _menuScene = "MainMenu";
     private static SceneLoader _active;
+    private static string _menuError;
+    private AsyncOperation _operation;
+    private Exception _failure;
+    private bool _sessionFailed;
     private PanelSettings _panel;
     private SessionLoad _request;
-    private Action _resume;
+    private Action _prepareInput;
     private LoadingTimings _timings;
+    private LoadingHistory _history;
 
-    internal static bool IsLoading => _active != null;
+    internal static bool IsLoading => _active != null || _menuError != null;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void ClearPendingLoad()
     {
         _active = null;
+        _menuError = null;
+    }
+
+    internal static string TakeMenuError()
+    {
+        string message = _menuError;
+        _menuError = null;
+        return message;
     }
 
     private static bool CanLoad => !IsLoading && Application.CanStreamedLevelBeLoaded(_gameplayScene);
@@ -35,20 +50,25 @@ public class SceneLoader : MonoBehaviour
         return CanLoad ? SessionLoad.PrepareLatest(storage, _gameplayScene, () => Time.timeAsDouble) : null;
     }
 
-    internal static void LoadSave(PanelSettings settings, ISaveStorage storage, SaveSlot slot)
-    {
-        Begin(settings, new SessionLoad(storage, slot, _gameplayScene, () => Time.timeAsDouble));
-    }
-
-    internal static void Begin(PanelSettings settings, SessionLoad request = null)
+    internal static void LoadSave(PanelSettings settings, ISaveStorage storage, SaveSlot slot, Action<string> failed)
     {
         if (IsLoading)
         {
             return;
         }
-        if (!CanLoad)
+        Begin(settings, failed, new SessionLoad(storage, slot, _gameplayScene, () => Time.timeAsDouble));
+    }
+
+    internal static void Begin(PanelSettings settings, Action<string> failed, SessionLoad request = null)
+    {
+        if (IsLoading)
         {
-            throw new InvalidOperationException("The gameplay scene is unavailable.");
+            return;
+        }
+        if (!CanLoad || !Application.CanStreamedLevelBeLoaded(_menuScene))
+        {
+            failed("The game or Main Menu scene is missing from this build.");
+            return;
         }
 
         var host = new GameObject("Loading Screen");
@@ -67,101 +87,170 @@ public class SceneLoader : MonoBehaviour
             document.rootVisualElement.Add(screen);
             loader._request = request;
             _active = loader;
-            loader.StartCoroutine(loader.LoadGameplay(screen));
+            loader.StartCoroutine(loader.Run(screen, failed));
         }
-        catch
+        catch (Exception error)
         {
             _active = null;
             Destroy(host);
-            throw;
+            Debug.LogException(error);
+            failed("Could not open the loading screen. Check the player log.");
         }
     }
 
-    private IEnumerator LoadGameplay(LoadingScreen screen)
+    private IEnumerator Run(LoadingScreen screen, Action<string> failed)
     {
         float previousScale = Time.timeScale;
+        float previousFixedDelta = Time.fixedDeltaTime;
         bool previousPause = AudioListener.pause;
-        string path = LoadingHistory.FilePath;
-        var history = LoadingHistory.Read(path);
         Time.timeScale = 0f;
         AudioListener.pause = true;
+        var steps = LoadGameplay(screen);
         try
         {
-            // AI: UI events can arrive after the panel update. Allow a full frame to render zero.
-            yield return null;
-            yield return null;
-            double start = Time.realtimeSinceStartupAsDouble;
-            var progress = new LoadingProgress(history, _request != null, start);
-            _timings = new LoadingTimings(start, _request != null);
-            var operation = SceneManager.LoadSceneAsync(_gameplayScene, LoadSceneMode.Single);
-            if (operation == null)
+            while (Advance(steps))
             {
-                throw new InvalidOperationException("Unity could not start loading the gameplay scene.");
+                yield return steps.Current;
             }
+        }
+        finally
+        {
+            steps.Dispose();
+            _request = null;
+            _prepareInput = null;
+            _active = null;
+            Time.timeScale = _operation == null ? previousScale : 1f;
+            AudioListener.pause = _operation == null && previousPause;
+            if (_operation == null)
+            {
+                Time.fixedDeltaTime = previousFixedDelta;
+            }
+            Destroy(gameObject);
+        }
 
-            // AI: Hold activation until we observe the 90% boundary, even on a fast load.
-            operation.allowSceneActivation = false;
-            try
-            {
-                while (operation.progress < 0.9f)
-                {
-                    screen.SetProgress(progress.Advance(Time.realtimeSinceStartupAsDouble));
-                    yield return null;
-                    _timings.Frame(Time.realtimeSinceStartupAsDouble);
-                }
-                double activation = Time.realtimeSinceStartupAsDouble;
-                _timings.BeginActivation(activation);
-                progress.BeginActivation(activation);
-            }
-            finally
-            {
-                operation.allowSceneActivation = true;
-            }
+        if (_failure != null)
+        {
+            Recover(failed);
+            yield break;
+        }
+        _history.Record(LoadingHistory.FilePath, _timings);
+        Debug.Log($"{_timings} {_history.DescribeMedians(_timings.Restoring)}");
+    }
 
-            while (!operation.isDone)
+    private bool Advance(IEnumerator steps)
+    {
+        // AI: Catch exceptions on the frame they occur, including those after the first yield.
+        try
+        {
+            return steps.MoveNext();
+        }
+        catch (Exception error)
+        {
+            _failure = error;
+            return false;
+        }
+    }
+
+    private void Recover(Action<string> failed)
+    {
+        Debug.LogException(_failure);
+        if (_operation == null)
+        {
+            failed("Could not start loading the game. Try again or check the player log.");
+            return;
+        }
+
+        // AI: Once Unity accepts the switch, the previous scene cannot safely resume.
+        _menuError = _sessionFailed
+            ? "The game could not initialize the session. Your saves are unchanged. Try another save or start a new game."
+            : "The game could not finish starting. Your saves are unchanged. Check the player log and try again.";
+        SceneManager.LoadScene(_menuScene);
+    }
+
+    private IEnumerator<object> LoadGameplay(LoadingScreen screen)
+    {
+        _history = LoadingHistory.Read(LoadingHistory.FilePath);
+        // AI: UI events can arrive after the panel update. Allow a full frame to render zero.
+        yield return null;
+        yield return null;
+        double start = Time.realtimeSinceStartupAsDouble;
+        var progress = new LoadingProgress(_history, _request != null, start);
+        _timings = new LoadingTimings(start, _request != null);
+        _operation = SceneManager.LoadSceneAsync(_gameplayScene, LoadSceneMode.Single);
+        if (_operation == null)
+        {
+            throw new InvalidOperationException("Unity could not start loading the gameplay scene.");
+        }
+
+        // AI: Hold activation until we observe the 90% boundary, even on a fast load.
+        _operation.allowSceneActivation = false;
+        try
+        {
+            while (!_operation.isDone && _operation.progress < 0.9f)
             {
                 screen.SetProgress(progress.Advance(Time.realtimeSinceStartupAsDouble));
                 yield return null;
                 _timings.Frame(Time.realtimeSinceStartupAsDouble);
             }
-            if (_resume == null)
-            {
-                // AI: Allow Start to run if the operation completed before session registration.
-                yield return null;
-                _timings.Frame(Time.realtimeSinceStartupAsDouble);
-            }
-            if (_resume == null)
-            {
-                throw new InvalidOperationException("The gameplay scene did not initialize its session.");
-            }
-
-            _timings.Complete(Time.realtimeSinceStartupAsDouble);
-            screen.SetProgress(100);
-            yield return null;
+            double activation = Time.realtimeSinceStartupAsDouble;
+            _timings.BeginActivation(activation);
+            progress.BeginActivation(activation);
         }
         finally
         {
-            _active = null;
-            Time.timeScale = previousScale;
-            AudioListener.pause = previousPause;
-            Destroy(gameObject);
+            _operation.allowSceneActivation = true;
         }
-        _resume();
-        history.Record(path, _timings);
-        Debug.Log($"{_timings} {history.DescribeMedians(_timings.Restoring)}");
+
+        while (!_operation.isDone)
+        {
+            screen.SetProgress(progress.Advance(Time.realtimeSinceStartupAsDouble));
+            yield return null;
+            _timings.Frame(Time.realtimeSinceStartupAsDouble);
+        }
+        if (_prepareInput == null && _failure == null)
+        {
+            // AI: Allow Start to run if the operation completed before session registration.
+            yield return null;
+            _timings.Frame(Time.realtimeSinceStartupAsDouble);
+        }
+        if (_failure != null)
+        {
+            yield break;
+        }
+        if (_prepareInput == null)
+        {
+            throw new InvalidOperationException("The gameplay scene did not initialize its session.");
+        }
+
+        _timings.Complete(Time.realtimeSinceStartupAsDouble);
+        _prepareInput();
+        screen.SetProgress(100);
+        yield return null;
     }
 
-    internal static GameSession OpenSession(ISaveStorage storage, string scene, Action resume)
+    internal static GameSession OpenSession(ISaveStorage storage, string scene, Action prepareInput)
     {
         var loader = scene == _gameplayScene ? _active : null;
-        double started = Time.realtimeSinceStartupAsDouble;
-        var session = loader?._request?.Complete(scene) ?? new GameSession(storage, scene, () => Time.timeAsDouble);
-        if (loader != null)
+        if (loader == null)
         {
-            loader._timings.SessionReady(Time.realtimeSinceStartupAsDouble - started);
-            loader._resume = resume;
+            return new GameSession(storage, scene, () => Time.timeAsDouble);
         }
-        return session;
+
+        // AI: Start runs outside the coroutine. Forward its failure to the transition owner.
+        try
+        {
+            double started = Time.realtimeSinceStartupAsDouble;
+            var session = loader._request?.Complete(scene) ?? new GameSession(storage, scene, () => Time.timeAsDouble);
+            loader._timings.SessionReady(Time.realtimeSinceStartupAsDouble - started);
+            loader._prepareInput = prepareInput;
+            return session;
+        }
+        catch (Exception error)
+        {
+            loader._sessionFailed = true;
+            loader._failure = error;
+            return null;
+        }
     }
 
     private void OnDestroy()
@@ -174,11 +263,18 @@ public class SceneLoader : MonoBehaviour
 
     public void LoadScene(string sceneName)
     {
-        SceneManager.LoadScene(sceneName);
+        if (!IsLoading)
+        {
+            SceneManager.LoadScene(sceneName);
+        }
     }
 
     public void QuitGame()
     {
+        if (IsLoading)
+        {
+            return;
+        }
 #if UNITY_EDITOR
         EditorApplication.isPlaying = false;
 #else
@@ -188,6 +284,6 @@ public class SceneLoader : MonoBehaviour
 
     public void ReloadScene()
     {
-        SceneManager.LoadScene(SceneManager.GetActiveScene().name);
+        LoadScene(SceneManager.GetActiveScene().name);
     }
 }

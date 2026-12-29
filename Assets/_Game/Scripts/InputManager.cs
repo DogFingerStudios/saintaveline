@@ -12,7 +12,8 @@ public enum InputState
     BoatDriving,
     PauseMenu,
     InteractionMenu,
-    Conversation
+    Conversation,
+    Loading
 }
 
 [DefaultExecutionOrder(-1)]
@@ -22,10 +23,11 @@ public class InputManager : MonoBehaviour
     private bool _gameplayOnly;
 
     public static InputManager Instance { get; private set; }
-    public InputState CurrentState { get; private set; } = InputState.Gameplay;
+    private InputState _currentState = InputState.Gameplay;
+    public InputState CurrentState => SceneLoader.IsLoading ? InputState.Loading : _currentState;
 
-    Dictionary<InputState, Action> _inputHandlers = new Dictionary<InputState, Action>();
-    Action _currentHandler;
+    private readonly Dictionary<InputState, Action> _inputHandlers = new();
+    private Action _currentHandler;
 
     private void Awake()
     {
@@ -44,15 +46,9 @@ public class InputManager : MonoBehaviour
 
     public void SetInputState(InputState newState)
     {
-        CurrentState = newState;
-        if (_inputHandlers.TryGetValue(CurrentState, out var newHandler))
-        {
-            _currentHandler = newHandler;
-        }
-        else
-        {
-            _currentHandler = null;
-        }
+        _currentState = newState;
+        // AI: Bind the requested handler while the loading screen temporarily masks the state.
+        _inputHandlers.TryGetValue(newState, out _currentHandler);
     }
 
     private void Start()
@@ -64,7 +60,7 @@ public class InputManager : MonoBehaviour
     private bool _waitForMouseRelease;
 
     // AI: Only a fresh press in gameplay can start an attack.
-    public bool CanAttack => !SceneLoader.IsLoading && (!_gameplayOnly || Cursor.lockState == CursorLockMode.Locked) &&
+    public bool CanAttack => (!_gameplayOnly || Cursor.lockState == CursorLockMode.Locked) &&
         CurrentState == InputState.Gameplay && Time.frameCount != _gameplayResumedFrame && !_waitForMouseRelease;
 
     public void ReturnToGameplay()
@@ -78,6 +74,7 @@ public class InputManager : MonoBehaviour
     {
         if (SceneLoader.IsLoading)
         {
+            _waitForMouseRelease = Input.GetMouseButton(0);
             return;
         }
 

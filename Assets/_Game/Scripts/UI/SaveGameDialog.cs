@@ -82,7 +82,8 @@ internal sealed class SaveGameDialog
 
     internal void ShowError(string message)
     {
-        Prompt("Unable to continue", message, null, null, null);
+        _modal?.RemoveFromHierarchy();
+        Prompt("Unable to load game", message, null, null, null);
     }
 
     private void Refresh(Guid? written = null, string success = null)
