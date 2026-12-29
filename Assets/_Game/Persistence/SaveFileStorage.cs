@@ -6,7 +6,7 @@ using UnityEngine;
 
 namespace SaintAveline.Persistence
 {
-    public sealed class SaveFileStorage : ISaveStorage
+    public sealed class SaveFileStorage : ISaveStorage, ISaveCatalog
     {
         private readonly string _directory;
 
@@ -56,15 +56,54 @@ namespace SaintAveline.Persistence
             }
         }
 
+        public SaveCatalog Discover()
+        {
+            var slots = new List<SaveSlot>();
+            var errors = new List<string>();
+            try
+            {
+                foreach (string path in Directory.EnumerateFiles(_directory, "*.json"))
+                {
+                    string key = Path.GetFileNameWithoutExtension(path);
+                    if (!Guid.TryParseExact(key, "N", out Guid id) || key != id.ToString("N"))
+                    {
+                        continue;
+                    }
+                    try
+                    {
+                        slots.Add(new SaveSlot(id, Read(id)));
+                    }
+                    catch (Exception error) when (IsCatalogError(error))
+                    {
+                        errors.Add($"{key}: {error.Message}");
+                    }
+                }
+            }
+            catch (DirectoryNotFoundException)
+            {
+                // AI: A new installation has no save directory until the first write.
+            }
+            catch (Exception error) when (IsCatalogError(error))
+            {
+                errors.Add($"Could not list saves: {error.Message}");
+            }
+            return new SaveCatalog(slots, errors);
+        }
+
+        private static bool IsCatalogError(Exception error) =>
+            error is IOException || error is UnauthorizedAccessException || error is InvalidDataException ||
+            error is ArgumentException || error is OverflowException;
+
         private static void Validate(Guid slot, SaveData data)
         {
-            if (data == null || data.Version != 1 || data.SlotId != slot.ToString("N") ||
+            if (data == null || data.Version != SaveData.CurrentVersion || data.Metadata == null || data.SlotId != slot.ToString("N") ||
                 data.SavedUtcTicks <= 0 || data.SavedUtcTicks > DateTime.MaxValue.Ticks ||
                 data.Sections == null || data.Sections.Length == 0)
             {
                 throw new InvalidDataException($"Invalid or incompatible save slot {slot:N}.");
             }
 
+            data.Metadata.Validate();
             var ids = new HashSet<string>(StringComparer.Ordinal);
             foreach (var section in data.Sections)
             {

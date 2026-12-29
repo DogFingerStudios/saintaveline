@@ -37,6 +37,7 @@ public sealed class SaveManagerTests
         protected override void Restore(State state) => Value = state.Value;
     }
 
+    private readonly SaveMetadata _metadata = new("Session", "Game");
     private string _directory;
     private SaveManager _manager;
     private Counter _first;
@@ -63,7 +64,7 @@ public sealed class SaveManagerTests
     public void NewSessionRestoresByIdInAnyRegistrationOrder()
     {
         _manager.Register(new Counter("b", 42));
-        Guid slot = _manager.Save();
+        Guid slot = _manager.Save(_metadata);
         var session = new SaveManager(new SaveFileStorage(_directory));
         var second = new Counter("b", 0);
         var first = new Counter("a", 0);
@@ -82,17 +83,17 @@ public sealed class SaveManagerTests
         Assert.Throws<ArgumentException>(() => _manager.Register(new Counter(" ", 8)));
         Assert.IsFalse(_manager.Unregister(duplicate));
         Assert.IsTrue(_manager.Unregister(_first));
-        Assert.Throws<InvalidOperationException>(() => _manager.Save());
+        Assert.Throws<InvalidOperationException>(() => _manager.Save(_metadata));
     }
 
     [Test]
     public void MissingOrInvalidSecondSectionLeavesFirstUntouched()
     {
-        Guid slot = _manager.Save();
+        Guid slot = _manager.Save(_metadata);
         var second = new Counter("b", 42);
         _manager.Register(second);
         Assert.Throws<InvalidDataException>(() => _manager.Load(slot));
-        slot = _manager.Save();
+        slot = _manager.Save(_metadata);
         _first.Value = 99;
         second.Maximum = 10;
         Assert.Throws<InvalidDataException>(() => _manager.Load(slot));
@@ -102,13 +103,13 @@ public sealed class SaveManagerTests
     [Test]
     public void OverwritesRotateOneBackupAndFailedCaptureKeepsBoth()
     {
-        Guid slot = _manager.Save();
+        Guid slot = _manager.Save(_metadata);
         _first.Value = 20;
-        _manager.Save(slot);
+        _manager.Save(slot, _metadata);
         _first.Value = 30;
-        _manager.Save(slot);
+        _manager.Save(slot, _metadata);
         _first.Value = 101;
-        Assert.Throws<InvalidDataException>(() => _manager.Save(slot));
+        Assert.Throws<InvalidDataException>(() => _manager.Save(slot, _metadata));
         _manager.Load(slot, backup: true);
         Assert.AreEqual(20, _first.Value);
         _manager.Load(slot);
@@ -119,12 +120,12 @@ public sealed class SaveManagerTests
     [Test]
     public void CorruptPrimaryCannotReplaceBackup()
     {
-        Guid slot = _manager.Save();
+        Guid slot = _manager.Save(_metadata);
         _first.Value = 13;
-        _manager.Save(slot);
+        _manager.Save(slot, _metadata);
         File.WriteAllText(Path.Combine(_directory, slot.ToString("N") + ".json"), "{");
         Assert.Throws<InvalidDataException>(() => _manager.Load(slot));
-        Assert.Throws<InvalidDataException>(() => _manager.Save(slot));
+        Assert.Throws<InvalidDataException>(() => _manager.Save(slot, _metadata));
         _manager.Load(slot, backup: true);
         Assert.AreEqual(12, _first.Value);
     }
@@ -134,7 +135,85 @@ public sealed class SaveManagerTests
     {
         Guid slot = Guid.NewGuid();
         Directory.CreateDirectory(Path.Combine(_directory, slot.ToString("N") + ".json"));
-        Assert.Catch<IOException>(() => _manager.Save(slot));
+        Assert.Catch<IOException>(() => _manager.Save(slot, _metadata));
         Assert.IsEmpty(Directory.GetFiles(_directory));
+    }
+
+    [Test]
+    public void SessionResumesElapsedTimeAcrossRestarts()
+    {
+        double now = 100;
+        var storage = new SaveFileStorage(_directory);
+        var session = new GameSession(storage, "Game", () => now);
+        now += 65;
+        Guid id = session.Save("  Pier / West  ");
+        now += 500;
+        var next = new GameSession(new SaveFileStorage(_directory), "Game", () => now);
+        next.Manager.Load(id);
+        now += 2;
+        Assert.AreEqual(67, next.PlaytimeSeconds);
+        var slot = storage.Discover().Latest;
+        Assert.AreEqual(id, slot.Id);
+        Assert.AreEqual("Pier / West", slot.Metadata.Name);
+        Assert.AreEqual("Game", slot.Metadata.Scene);
+        Assert.AreEqual(SaveKind.Manual, slot.Metadata.Kind);
+        Assert.AreEqual(65, slot.Playtime.TotalSeconds);
+        Assert.AreEqual(DateTimeKind.Utc, slot.SavedUtc.Kind);
+    }
+
+    [Test]
+    public void EmptyCatalogDoesNotCreateFilesOrDirectories()
+    {
+        var catalog = new SaveFileStorage(_directory).Discover();
+        Assert.IsNull(catalog.Latest);
+        Assert.IsEmpty(catalog.Errors);
+        Assert.IsFalse(Directory.Exists(_directory));
+    }
+
+    [Test]
+    public void CatalogSortsByStoredTimeAndSkipsBackupsAndTemporaryFiles()
+    {
+        var storage = new SaveFileStorage(_directory);
+        var session = new GameSession(storage, "Game", () => 0);
+        Guid first = session.Save("First");
+        Guid second = session.Save("Second", SaveKind.Autosave);
+        var older = storage.Read(first);
+        older.SavedUtcTicks = 1;
+        storage.Write(first, older);
+        File.WriteAllText(Path.Combine(_directory, "partial.json.tmp"), "{");
+        var catalog = storage.Discover();
+        Assert.AreEqual(2, catalog.Slots.Count);
+        Assert.AreEqual(second, catalog.Latest.Id);
+        Assert.AreEqual(SaveKind.Autosave, catalog.Latest.Metadata.Kind);
+        Assert.IsEmpty(catalog.Errors);
+    }
+
+    [Test]
+    public void CatalogIsolatesBrokenIncompatibleAndInvalidSessionFiles()
+    {
+        var storage = new SaveFileStorage(_directory);
+        var session = new GameSession(storage, "Game", () => 0);
+        Guid valid = session.Save("Valid");
+        File.WriteAllText(Path.Combine(_directory, Guid.NewGuid().ToString("N") + ".json"), "{");
+        Guid invalid = session.Save("Bad session");
+        var data = storage.Read(invalid);
+        data.Sections[0].Json = "{}";
+        storage.Write(invalid, data);
+        Guid incompatible = session.Save("Future");
+        string path = Path.Combine(_directory, incompatible.ToString("N") + ".json");
+        File.WriteAllText(path, "{\"Version\":999}");
+        var catalog = storage.Discover();
+        Assert.AreEqual(3, catalog.Errors.Count);
+        Assert.AreEqual(1, catalog.Slots.Count);
+        Assert.AreEqual(valid, catalog.Latest.Id);
+    }
+
+    [Test]
+    public void InvalidMetadataCannotOverwriteExistingSlot()
+    {
+        Guid slot = _manager.Save(_metadata);
+        Assert.Throws<InvalidDataException>(() => _manager.Save(slot, new SaveMetadata("  ", "Game")));
+        Assert.AreEqual(1, Directory.GetFiles(_directory).Length);
+        Assert.AreEqual(_metadata.Name, new SaveFileStorage(_directory).Read(slot).Metadata.Name);
     }
 }

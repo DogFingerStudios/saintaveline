@@ -1,0 +1,77 @@
+// AI: SaveCatalog exposes validated slot summaries and discovery errors without retaining gameplay payloads.
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using UnityEngine;
+
+namespace SaintAveline.Persistence
+{
+    public enum SaveKind
+    {
+        Manual = 1, Autosave, Quicksave
+    }
+
+    [Serializable]
+    public sealed class SaveMetadata
+    {
+        public string Name;
+        public string Scene;
+        public SaveKind Kind;
+
+        public SaveMetadata(string name, string scene, SaveKind kind = SaveKind.Manual)
+        {
+            Name = name?.Trim();
+            Scene = scene;
+            Kind = kind;
+        }
+
+        internal void Validate()
+        {
+            if (string.IsNullOrWhiteSpace(Name) || Name.Length > 42 || Name.Any(char.IsControl) ||
+                string.IsNullOrWhiteSpace(Scene) || !Enum.IsDefined(typeof(SaveKind), Kind))
+            {
+                throw new InvalidDataException("Invalid save name, scene or save type.");
+            }
+        }
+    }
+
+    public sealed class SaveSlot
+    {
+        public Guid Id { get; }
+        public DateTime SavedUtc { get; }
+        public SaveMetadata Metadata { get; }
+        public TimeSpan Playtime { get; }
+
+        internal SaveSlot(Guid id, SaveData data)
+        {
+            var section = Array.Find(data.Sections, item => item.Id == GameSession.SectionId)
+                ?? throw new InvalidDataException("Missing game session.");
+            var state = JsonUtility.FromJson<GameSession.State>(section.Json)
+                ?? throw new InvalidDataException("Missing session data.");
+            state.Validate();
+            Id = id;
+            SavedUtc = new DateTime(data.SavedUtcTicks, DateTimeKind.Utc);
+            Metadata = data.Metadata;
+            Playtime = TimeSpan.FromSeconds(state.PlaytimeSeconds);
+        }
+    }
+
+    public interface ISaveCatalog
+    {
+        SaveCatalog Discover();
+    }
+
+    public sealed class SaveCatalog
+    {
+        public IReadOnlyList<SaveSlot> Slots { get; }
+        public IReadOnlyList<string> Errors { get; }
+        public SaveSlot Latest => Slots.FirstOrDefault();
+
+        internal SaveCatalog(IEnumerable<SaveSlot> slots, List<string> errors)
+        {
+            Slots = slots.OrderByDescending(slot => slot.SavedUtc).ThenBy(slot => slot.Id).ToArray();
+            Errors = errors;
+        }
+    }
+}

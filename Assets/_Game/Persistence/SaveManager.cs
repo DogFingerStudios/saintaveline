@@ -40,7 +40,9 @@ namespace SaintAveline.Persistence
             public string Json;
         }
 
+        public const int CurrentVersion = 2;
         public int Version;
+        public SaveMetadata Metadata;
         public string SlotId;
         public long SavedUtcTicks;
         public Section[] Sections;
@@ -78,14 +80,14 @@ namespace SaintAveline.Persistence
                 && ReferenceEquals(current, participant) && _registry.Remove(participant.PersistenceId);
         }
 
-        public Guid Save()
+        public Guid Save(SaveMetadata metadata)
         {
             Guid slot = Guid.NewGuid();
-            Save(slot);
+            Save(slot, metadata);
             return slot;
         }
 
-        public void Save(Guid slot)
+        public void Save(Guid slot, SaveMetadata metadata)
         {
             if (_registry.Count == 0)
             {
@@ -93,7 +95,8 @@ namespace SaintAveline.Persistence
             }
             var data = new SaveData
             {
-                Version = 1,
+                Version = SaveData.CurrentVersion,
+                Metadata = metadata,
                 SlotId = slot.ToString("N"),
                 SavedUtcTicks = DateTime.UtcNow.Ticks,
                 Sections = _registry.Select(pair => new SaveData.Section

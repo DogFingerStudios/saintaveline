@@ -1,4 +1,5 @@
 // AI: Manage pause state and host the settings and save dialogs without resuming gameplay.
+using SaintAveline.Persistence;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.UIElements;
@@ -13,7 +14,8 @@ public class PauseMenuController : MonoBehaviour
     private VisualElement _screen;
     private VisualElement _root;
     private VisualElement _overlay;
-    private Button _load;
+    public GameSession Session { get; private set; }
+    private SaveFileStorage _storage;
     private SaveGameDialog _browser;
 
     // AI: Pause state and original times
@@ -24,17 +26,23 @@ public class PauseMenuController : MonoBehaviour
     private void Awake()
     {
         Instance = this;
+        _storage = new SaveFileStorage();
         _screen = GetComponent<UIDocument>().rootVisualElement;
         _root = _screen.Q("Root");
         var save = _root.Q<Button>("btnSave");
-        _load = _root.Q<Button>("btnLoad");
+        var load = _root.Q<Button>("btnLoad");
         save.clicked += () => OpenBrowser(SaveGameDialog.Mode.Save, save);
-        _load.clicked += () => OpenBrowser(SaveGameDialog.Mode.Load, _load);
+        load.clicked += () => OpenBrowser(SaveGameDialog.Mode.Load, load);
         _root.Q<Button>("btnResume").clicked += ResumeGame;
         _root.Q<Button>("btnSettings").clicked += OnSettingsClicked;
         _root.Q<Button>("btnMainMenu").clicked += OnMainMenuClicked;
         _root.Q<Button>("btnExit").clicked += OnExitClicked;
         SetMenuVisible(false);
+    }
+
+    private void Start()
+    {
+        Session = new GameSession(_storage, gameObject.scene.name, () => Time.timeAsDouble);
     }
 
     private void OnDestroy()
@@ -58,7 +66,7 @@ public class PauseMenuController : MonoBehaviour
     private void OpenBrowser(SaveGameDialog.Mode mode, Button source)
     {
         OpenOverlay();
-        _browser = new SaveGameDialog(_overlay, null, mode, () =>
+        _browser = new SaveGameDialog(_overlay, null, mode, _storage.Discover(), () =>
         {
             ClearOverlay();
             SetMenuVisible(true);
@@ -137,7 +145,6 @@ public class PauseMenuController : MonoBehaviour
 
     private void SetMenuVisible(bool visible)
     {
-        _load.SetEnabled(SampleSaveCatalog.Current.Latest != null);
         if (_root != null)
         {
             _root.style.display = visible ? DisplayStyle.Flex : DisplayStyle.None;

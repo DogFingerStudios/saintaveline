@@ -1,4 +1,5 @@
 // AI: Host main menu dialogs with the same UI Toolkit panel settings as the pause menu.
+using SaintAveline.Persistence;
 using TMPro;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -13,7 +14,7 @@ public class MainMenuController : MonoBehaviour
     [SerializeField] private PanelSettings _panelSettings;
 
     private UIDocument _document;
-    private MenuButton _continue, _load;
+    private ISaveCatalog _catalog;
     private SaveGameDialog _browser;
 
     private void Start()
@@ -25,32 +26,30 @@ public class MainMenuController : MonoBehaviour
         group.anchoredPosition = new Vector2(0, -50);
         var play = group.Find("PlayButton");
         play.GetComponentInChildren<TMP_Text>().text = "New Game";
-        _continue = AddButton("Continue", 0, SaveGameDialog.Mode.Continue);
-        _load = AddButton("Load Game", 2, SaveGameDialog.Mode.Load);
-        RefreshButtons();
+        _catalog = new SaveFileStorage();
+        AddButton("Continue", 0).interactable = false;
+        var load = AddButton("Load Game", 2);
+        load.onClick.AddListener(() => OpenLoadDialog(load));
     }
 
-    private MenuButton AddButton(string title, int index, SaveGameDialog.Mode mode)
+    private MenuButton AddButton(string title, int index)
     {
         var button = Instantiate(_settingsButton, _settingsButton.transform.parent).GetComponent<MenuButton>();
         button.name = title.Replace(" ", "") + "Button";
         button.transform.SetSiblingIndex(index);
         button.GetComponentInChildren<TMP_Text>().text = title;
         button.onClick = new MenuButton.ButtonClickedEvent();
-        button.onClick.AddListener(() =>
-        {
-            var screen = OpenDialog();
-            if (screen != null)
-            {
-                _browser = new SaveGameDialog(screen, _menuBackground, mode, () => CloseDialog(button));
-            }
-        });
         return button;
     }
 
-    private void RefreshButtons()
+    private void OpenLoadDialog(MenuButton button)
     {
-        _continue.interactable = _load.interactable = SampleSaveCatalog.Current.Latest != null;
+        var screen = OpenDialog();
+        if (screen != null)
+        {
+            _browser = new SaveGameDialog(screen, _menuBackground, SaveGameDialog.Mode.Load,
+                _catalog.Discover(), () => CloseDialog(button));
+        }
     }
 
     private void Update()
@@ -98,7 +97,6 @@ public class MainMenuController : MonoBehaviour
         _document.rootVisualElement.Clear();
         _document.gameObject.SetActive(false);
         _menuCanvas.SetActive(true);
-        RefreshButtons();
         EventSystem.current?.SetSelectedGameObject(source.interactable ? source.gameObject : _settingsButton);
     }
 }

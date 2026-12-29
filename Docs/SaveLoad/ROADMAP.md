@@ -1,8 +1,9 @@
 <!-- AI: Track Saint Aveline save and load phases, implementation boundaries and verification steps. -->
 # Save and load roadmap
 
-Phases 2.1 and 2.2 provide the persistence API and disk storage. The menus still use
-`SampleSaveCatalog`. No gameplay systems register yet. Starting a new session still resets the sample saves.
+The Main Menu and Pause Menu now browse real files. Opening either browser refreshes the catalog.
+With no files, the browser shows **No saved games found**. Saving, loading, renaming, deleting and
+Continue remain disabled until their respective phases. No file is created automatically.
 
 | Done | Phase | Description |
 | --- | --- | --- |
@@ -11,9 +12,14 @@ Phases 2.1 and 2.2 provide the persistence API and disk storage. The menus still
 | [x] | 1.3 | Connect the main and pause menus, including Continue, Rename, Delete and Overwrite. |
 | [x] | 2.1 | Add IPersistent, stable registration keys, a save manager and validation before restore. |
 | [x] | 2.2 | Write versioned JSON files atomically and keep one previous revision per slot. |
-| [ ] | 2.3 | Replace the sample catalog with disk-backed metadata, slot listing, naming, deletion and Continue. Create the session manager, register participants, wait for scene readiness and surface storage failures in the UI. |
+| [x] | 2.3.1 | **Metadata and session.** Store the display name, type and scene with the GUID and UTC timestamp. Register game.session to capture and restore elapsed playtime. |
+| [x] | 2.3.2 | **Disk catalog.** Replace the sample catalog and mock previews in both menus. Sort primary saves newest first. Skip backups and temporary files. Report damaged or incompatible slots independently. |
+| [ ] | 2.3.3 | **Save and overwrite.** Connect the pause menu to GameSession.Save. Confirm overwrites, preserve slot IDs and refresh after a successful write. |
+| [ ] | 2.3.4 | **Rename and delete.** Preserve ID, timestamp and gameplay backup on rename. Confirm deletion and remove the slot and its backup. |
+| [ ] | 2.3.5 | **Load Game.** Carry the selected GUID across scene changes, wait for participant readiness and restore the session once before resuming. |
+| [ ] | 2.3.6 | **Continue.** Use the same load flow for the newest compatible save. Disable Continue when none qualify. |
 | [ ] | 2.4 | Capture gameplay screenshots before the menu appears and display them in slot previews. |
-| [ ] | 3.1 | Restore calendar, clock and elapsed playtime. Reuse the existing routine checkpoint logic without duplicating wildlife state. |
+| [ ] | 3.1 | Restore calendar and clock alongside existing session playtime. Reuse the existing routine checkpoint logic without duplicating wildlife state. |
 | [ ] | 3.2 | Restore weather, precipitation and environmental conditions. |
 | [ ] | 4.1 | Restore player position, orientation, health and survival statistics. |
 | [ ] | 4.2 | Restore inventory, equipment, weapons and ammunition. |
@@ -34,14 +40,23 @@ Phases 2.1 and 2.2 provide the persistence API and disk storage. The menus still
 | [ ] | 10.2 | Add recovery UI, deeper corruption checks and performance tuning. |
 | [ ] | 10.3 | Automate full-game round trips and regression tests in player builds. |
 
+## Phase 2.3 verification
+
+Run the session round-trip tests with a temporary directory. For manual verification before 2.3.3,
+evaluate `PauseMenuController.Instance.Session.Save("First session")` once in the debugger during
+gameplay after Start. This writes a real slot. Reopen the browser and restart the game to verify
+the scene, type, name, local save time and elapsed playtime. Phase 2.4 owns screenshot capture.
+
+For each menu operation, test cancellation and failure as well as success. Keep errors visible, preserve the current selection where possible and never report success after a failed operation. Verify that renaming an older save does not change which slot Continue selects.
+
 ## Integration contract
 
-- Create one `SaveManager(new SaveFileStorage())` per game session. Tests and simulations can inject their own storage or directory. Run capture and restore synchronously on the main thread with gameplay paused.
+- `PauseMenuController.Start` creates a scene-scoped `GameSession` with one manager and the same storage used for browsing. The session uses scaled Unity time so pausing stops the counter. Tests and simulations can inject their own storage or directory. Run capture and restore synchronously on the main thread with gameplay paused.
 - Implement `SaintAveline.Shared.IPersistent` or derive a plain C# adapter from `JsonPersistent<T>` with a serializable state class. Use a permanent ID such as `world.clock`. Use authored or persisted GUIDs for individual objects. Never derive IDs from display names, scene order or runtime instance IDs.
 - Register each participant once and unregister it on teardown. IDs must stay fixed while registered. Group dynamic populations under stable system IDs so a different animal count does not change the set of sections.
-- `Save()` returns a new slot GUID. `Save(slot)` overwrites it. The manager rejects empty registries. Capture must be side-effect free. Store data and stable references instead of Unity objects.
+- `GameSession.Save(name, kind)` returns a new slot GUID. `Manager.Save(slot, metadata)` overwrites it. The manager rejects empty registries. Capture must be side-effect free. Store data and stable references instead of Unity objects.
 - `Load(slot)` requires matching IDs. Each participant must parse and validate without mutation in `PrepareRestore`. The manager then runs the returned actions in ordinal ID order. An exception during application does not roll back earlier actions. Resolve cross-system references after all data is available in a future integration phase.
-- Version 1 stores the slot GUID, UTC ticks and an array of ID/JSON pairs at `Application.persistentDataPath/Saves/<guid>.json`. The GUID uses 32 hexadecimal digits. Display names will remain separate from filenames.
+- Version 2 stores the slot GUID, UTC ticks, metadata and an array of ID/JSON pairs at `Application.persistentDataPath/Saves/<guid>.json`. The GUID uses 32 hexadecimal digits. Display names remain separate from filenames. Version 1 development files lack metadata and are reported as incompatible. The catalog validates the envelope and session. Each additional participant validates its own data on load.
 - Writes flush a temporary file in the same directory and move or replace it. Overwrites check the previous envelope before rotating it to `.json.bak`. This check cannot validate gameplay semantics. `Load(slot, backup: true)` reads the previous revision without changing disk files. Save recovered state to a new slot if the original is corrupt.
 - File and validation errors propagate to the caller. Phase 2.3 must report them without dismissing the dialog or indicating success. Settings remain in `settings.json` and reuse only the atomic file writer.
 
@@ -50,6 +65,6 @@ Phases 2.1 and 2.2 provide the persistence API and disk storage. The menus still
 Run `SaveManagerTests` in the Unity Edit Mode Test Runner. These tests use temporary directories.
 Also change a volume setting, restart and confirm the saved preference survives.
 
-The Player and Editor assemblies compiled during implementation. Six test bodies passed outside Unity
+The Player and Editor assemblies compiled during implementation. Eleven test bodies passed outside Unity
 with a temporary JSON adapter. Native Edit Mode execution remains pending because the sandbox blocked
 the Unity Package Manager socket. Verify Unity JSON handling and backup rotation on each target platform.
