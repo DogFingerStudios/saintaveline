@@ -47,8 +47,7 @@ public class MainMenuController : MonoBehaviour
         var screen = OpenDialog();
         if (screen != null)
         {
-            _browser = new SaveGameDialog(screen, _menuBackground, SaveGameDialog.Mode.Load,
-                _catalog.Discover(), () => CloseDialog(button));
+            _browser = new SaveGameDialog(screen, _menuBackground, _catalog, () => CloseDialog(button));
         }
     }
 

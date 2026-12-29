@@ -216,4 +216,66 @@ public sealed class SaveManagerTests
         Assert.AreEqual(1, Directory.GetFiles(_directory).Length);
         Assert.AreEqual(_metadata.Name, new SaveFileStorage(_directory).Read(slot).Metadata.Name);
     }
+
+    [Test]
+    public void ManualOverwriteKeepsIdentityAndBacksUpPreviousSession()
+    {
+        double now = 0;
+        var storage = new SaveFileStorage(_directory);
+        var session = new GameSession(storage, "Game", () => now);
+        now = 30;
+        Guid id = session.Save("  West pier  ");
+        var target = storage.Discover().Latest;
+        now = 95;
+        Assert.AreEqual(id, session.Overwrite(target));
+
+        var catalog = new SaveFileStorage(_directory).Discover();
+        Assert.AreEqual(1, catalog.Slots.Count);
+        Assert.AreEqual(id, catalog.Latest.Id);
+        Assert.AreEqual("West pier", catalog.Latest.Metadata.Name);
+        Assert.AreEqual(SaveKind.Manual, catalog.Latest.Metadata.Kind);
+        Assert.AreEqual(95, catalog.Latest.Playtime.TotalSeconds);
+        session.Manager.Load(id, backup: true);
+        Assert.AreEqual(30, session.PlaytimeSeconds);
+    }
+
+    [Test]
+    public void SameNameCreatesDistinctManualSlotsAndOnlySelectedSlotChanges()
+    {
+        double now = 0;
+        var storage = new SaveFileStorage(_directory);
+        var session = new GameSession(storage, "Game", () => now);
+        Guid first = session.Save("Pier");
+        var target = storage.Discover().Latest;
+        now = 15;
+        Guid second = session.Save("Pier");
+        Assert.AreNotEqual(first, second);
+        now = 40;
+        session.Overwrite(target);
+        var slots = storage.Discover().Slots;
+        Assert.AreEqual(2, slots.Count);
+        session.Manager.Load(first);
+        Assert.AreEqual(40, session.PlaytimeSeconds);
+        session.Manager.Load(second);
+        Assert.AreEqual(15, session.PlaytimeSeconds);
+    }
+
+    [Test]
+    public void FailedManualCapturePreservesPreviousSlotAndAllowsRetry()
+    {
+        double now = 0;
+        var storage = new SaveFileStorage(_directory);
+        var session = new GameSession(storage, "Game", () => now);
+        Assert.Throws<InvalidDataException>(() => session.Save("   "));
+        Assert.IsEmpty(storage.Discover().Slots);
+        now = 10;
+        session.Save("Pier");
+        var target = storage.Discover().Latest;
+        now = double.NaN;
+        Assert.Throws<InvalidDataException>(() => session.Overwrite(target));
+        Assert.AreEqual(10, storage.Discover().Latest.Playtime.TotalSeconds);
+        now = 25;
+        session.Overwrite(target);
+        Assert.AreEqual(25, storage.Discover().Latest.Playtime.TotalSeconds);
+    }
 }

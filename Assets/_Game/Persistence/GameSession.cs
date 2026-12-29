@@ -45,6 +45,16 @@ namespace SaintAveline.Persistence
             return Manager.Save(new SaveMetadata(name, Scene, kind));
         }
 
+        public Guid Overwrite(SaveSlot slot)
+        {
+            if (slot == null)
+            {
+                throw new ArgumentNullException(nameof(slot));
+            }
+            Manager.Save(slot.Id, new SaveMetadata(slot.Metadata.Name, Scene, slot.Metadata.Kind));
+            return slot.Id;
+        }
+
         protected override State Capture() => new State { Version = 1, PlaytimeSeconds = PlaytimeSeconds };
 
         protected override void Validate(State state) => state.Validate();
