@@ -27,7 +27,7 @@ Neither loading path writes to disk.
 | [x] | 2.3.5 | **Load Game.** Carry the selected GUID across scene changes, wait for participant readiness and restore the session once before resuming. |
 | [x] | 2.3.6 | **Continue.** Use the same load flow for the newest compatible save. Disable Continue when none qualify. |
 | [x] | 2.4 | Capture gameplay before the pause menu appears. Show thumbnails and a larger selected preview in both menus. Preserve older saves without previews. |
-| [ ] | 3.1 | **Loading screen layout.** Reuse the full-screen Main Menu and Splash Screen background, cover scaling and menu typography. Add a read-only horizontal slider and a whole-number percentage. |
+| [x] | 3.1 | **Loading screen layout.** Reuse the full-screen Main Menu and Splash Screen background, cover scaling and menu typography. Add a read-only horizontal slider and a whole-number percentage. |
 | [ ] | 3.2 | **Progress tracking.** Drive the slider and percentage from one value. Render 0% before loading starts, advance with actual asynchronous progress and reserve 100% for gameplay readiness. Use unscaled time while paused. |
 | [ ] | 3.3 | **New Game.** Route the existing New Game button through the shared asynchronous scene loader. Keep the screen visible across scene activation and start a fresh session. |
 | [ ] | 3.4 | **Load Game and Continue.** Use the same screen for Main Menu Load Game, Main Menu Continue and Pause Menu Load Game. Retain the save name and wait for the selected session to finish restoring. |
@@ -79,6 +79,21 @@ For each menu operation, test cancellation and failure as well as success. Keep 
 3. Resume, move and overwrite a slot. Verify the new view replaces the old one and the backup retains the previous image.
 4. Rename, cancel deletion, then delete a slot. Verify the image remains after rename and cancellation. Other slots keep their own images.
 5. Open a pre-2.4 save and a test save with invalid preview text. Verify the fallback appears and both slots remain loadable. Repeat at wide and narrow resolutions in Play Mode and a standalone build.
+
+## Phase 3.1 layout preview
+
+Open **Tools → Saint Aveline → Preview Loading Screen** in the Unity Editor. Resize the window
+and use the controls below the artwork to preview the screen without entering Play Mode.
+Leave **Save name** empty for New Game or enter a slot name to preview a saved game.
+Set **Preview progress (%)** to 0, 50 and 100. The bar inside the screen is read-only.
+
+The preview uses the runtime `SaintAveline.UI.LoadingScreen` element. Its `SetProgress(int)`
+method takes a whole percentage and clamps it to 0–100. The layout reuses the menu artwork,
+Arvo font and save dialog styles. Run `LoadingScreenTests` in Edit Mode to check the initial
+state, percentage limits and literal save names.
+
+The current game still uses its existing loading messages. Phase 3.2 supplies live progress.
+Phases 3.3 and 3.4 connect the layout to New Game, Load Game and Continue.
 
 ## Phase 3 acceptance checks
 
