@@ -38,10 +38,11 @@ Loading a game leaves the save files unchanged.
 | [x] | 3.6.1 | Measure scene integration, rank startup callbacks and add an optional Editor CPU capture. |
 | [x] | 3.6.1.1 | Mark the activation interval, wait for CPU samples and reject frames that do not match the measured gap. |
 | [x] | 3.6.1.2 | Compare eight isolated scene variants against two baseline loads in the Editor. |
-| [ ] | 3.6.2 | Defer expensive work in `Awake` and `OnEnable` where dependencies permit. |
-| [ ] | 3.6.3 | Spread independent startup work across frames. |
-| [ ] | 3.6.4 | Report initialization milestones to the adaptive progress tracker. |
-| [ ] | 3.6.5 | Evaluate additive scene loading if significant integration stalls remain. |
+| [x] | 3.6.2 | Defer baked NavMesh registration and zone crossings until after scene activation. |
+| [x] | 3.6.3 | Register tiles in bounded batches. Release ladders, herds and agents after the last tile. |
+| [x] | 3.6.4 | Show completed tiles and measure navigation separately in history and benchmarks. |
+| [ ] | 3.6.5 | Prebake zone crossings in the Island Navigation tool and measure the reduction in startup work. |
+| [ ] | 3.6.6 | Consider on-demand NavMesh streaming only if benchmarks still show significant navigation stalls after 3.6.5. |
 | [ ] | 4.1 | Restore calendar and clock alongside existing session playtime. Reuse the existing routine checkpoint logic without duplicating wildlife state. |
 | [ ] | 4.2 | Restore weather, precipitation and environmental conditions. |
 | [ ] | 5.1 | Restore player position, orientation, health and survival statistics. |
@@ -100,7 +101,7 @@ settings. It stays above both scenes until gameplay is ready.
 2. The loader pauses game time and audio, renders 0%, then calls `LoadSceneAsync`. It checks progress
    each frame independently of the time scale. The bar and number share one value capped at 99%.
 3. The destination pause controller creates or restores the session in `Start`. After scene activation
-   and successful session setup, the loader shows 100% for a frame and resumes gameplay.
+   and successful session and navigation setup, the loader shows 100% for a frame and resumes gameplay.
 
 Run `LoadingScreenTests` in Edit Mode to check progress, the initial layout and literal save names.
 
@@ -115,6 +116,7 @@ gap between loader updates. The clock runs while gameplay is paused. The initial
 | --- | --- |
 | `SceneLoading` | From the asynchronous load request until the loader observes 90% and releases scene activation. |
 | `SceneActivation` | From activation release until Unity finishes and the session is ready, minus synchronous session setup. Includes other scene startup work. |
+| `Navigation` | Tile registration, zone crossings and client startup through the next loader frame. |
 | `SessionCreation` | Time to create a fresh session for New Game. |
 | `SessionRestore` | Time to apply a prepared session for Continue or Load Game. |
 
@@ -122,10 +124,10 @@ A long activation interval with a short maximum frame gap means the loader conti
 A large gap identifies a period to investigate in the Profiler. It cannot identify an individual
 system. World, NPC and wildlife startup remain grouped until they expose separate timing boundaries.
 
-The version 1 file at `Application.persistentDataPath/loading-history.json` sits beside `settings.json`.
+The version 2 file at `Application.persistentDataPath/loading-history.json` sits beside `settings.json`.
 It stores the last 10 positive, finite durations per stage in seconds, oldest first. The loader
 updates it atomically after gameplay resumes. It never writes this data to a save slot.
-Missing or incompatible data starts a new history. Invalid samples are discarded. Read or write
+Version 1 included navigation in activation, so it starts a new history. Save slots are unchanged. Invalid samples are discarded. Read or write
 errors can produce a warning without blocking gameplay. Delete this file to reset the medians.
 Bump the history version if stage definitions change.
 
@@ -133,23 +135,25 @@ Run `LoadingHistoryTests` in Edit Mode for timing, retention, median and file re
 
 ## Phase 3.5.3 — Adaptive progress
 
-`LoadingProgress` calculates one fixed scene milestone for each load. Unity's 90% signal confirms
-that milestone and releases activation. The displayed percentage is an estimate of elapsed work.
+`LoadingProgress` sets the scene and navigation milestones once per load. Unity's 90% signal confirms
+the first milestone and releases activation. The displayed percentage is an estimate of elapsed work.
 
 | Visible stage | Historical estimate | Default without samples |
 | --- | --- | --- |
 | Scene loading | Median of `SceneLoading` | 10 seconds |
-| Activation and startup | Median of `SceneActivation` plus the median of `SessionCreation` for New Game or `SessionRestore` for a save | 29 seconds plus 1 second |
+| Activation and startup | Median of `SceneActivation` plus the median of `SessionCreation` for New Game or `SessionRestore` for a save | 5 seconds plus 1 second |
+| Navigation | Median of `Navigation` | 24 seconds |
 
 Session setup runs synchronously within startup, so the two durations share one visible stage.
-Each missing median uses its own default. The milestone is the scene loading share of the estimated
-total, rounded to a whole percentage and bounded between 1% and 99%. With no history it is 25%.
+Each missing median uses its own default. Each milestone uses the cumulative share of estimated time.
+The first is bounded between 1% and 97%. The second is at least one point higher and at most 98%.
+The defaults place activation at 25% and navigation at 40%.
 The estimates never add a wait to gameplay.
 
-- Use unscaled time. Advance one point per step, at most once per frame. Increase the interval toward the end of each stage and vary it by up to 15% using a local random generator.
+- During scene loading and activation use unscaled time. Advance one point per step, at most once per frame. Increase the interval toward the end of each stage and vary it by up to 15% using a local random generator.
 - Stop one point below the next milestone. With the default estimates the first stage holds at 24% until Unity releases the scene for activation.
 - If the scene finishes early, catch up to the milestone at 35 ms per point while activation proceeds.
-- Hold at or below 99% until the scene and session are ready. Show 100% immediately for one frame, even if the estimate is still catching up.
+- Map completed tiles to the interval from the navigation milestone to 99%. Show 100% immediately for one frame, even if the estimate is still catching up.
 
 Run `LoadingProgressTests` for median weighting, milestone limits, early completion and pacing.
 Run `LoadingScreenTests` to verify that the number and bar stay synchronized.
@@ -165,7 +169,7 @@ Release the fire button before starting an attack.
 | --- | --- |
 | A selected save changed or disappeared | Keep the confirmation open and report the validation failure. Cancel to return to the browser. |
 | The loading screen or scene request could not start | Show the error in the current menu. Preserve the original pause state and physics step. |
-| Unity accepted the scene switch but the session or input setup failed | Clear the request, return to Main Menu and show the error once in the load browser. The previous gameplay scene cannot safely resume. |
+| Unity accepted the scene switch but the session, navigation or input setup failed | Clear the request, return to Main Menu and show the error once in the load browser. The previous gameplay scene cannot safely resume. |
 
 Failed transitions never add a timing sample or modify player saves. Check the Console or player log
 for exception details. A slow frame alone does not trigger a failure.
@@ -177,9 +181,9 @@ Unity integration time of 23.09 seconds (range 21.56–25.93 seconds). This is t
 `Integration` measurement. Compare it with the same metric on the same machine.
 
 **Every gameplay transition.** Filter the Console or player log for `[Loading]`. The startup report
-covers activation release through session readiness. It splits elapsed time at the loader's
+covers activation release through navigation and client readiness. It splits elapsed time at the loader's
 `SceneManager.sceneLoaded` callback. The two intervals include work by Unity, packages and game code.
-They overlap the existing activation and session diagnostics and must not be added to them.
+They overlap the activation, session and navigation diagnostics and must not be added to them.
 
 The report ranks measured callbacks by total self time, with call counts and the slowest individual
 self time. A nested measurement is subtracted from its parent. For example, `ZoneCrossings.ConnectEdge`
@@ -202,7 +206,7 @@ About 22.223 s of activation and startup fell outside the measured scopes.
 3. Keep Play Mode running for a few frames after gameplay appears. Filter the Console for `[Loading]`.
 4. Compare the reported peak frame with the activation gap. Inspect the reported frame in the CPU Timeline.
 
-Each capture marks activation release and readiness with a unique pair of Profiler markers.
+Each capture marks activation release and session readiness before navigation with a unique pair of Profiler markers.
 The tool waits for frame delivery, searches between both markers and compares the slowest frame
 with the activation gap. The tolerance is 20% or 10 ms, whichever is larger. An incomplete capture
 produces a warning instead of a misleading ranking. Check CPU Usage and increase frame history
@@ -229,7 +233,8 @@ capture to avoid recording overhead.
 | Repeat baseline | No changes. Compare with the first baseline for drift |
 
 Filter for `[Loading] Benchmark results`. Each row gives scene loading time, activation including
-session setup, the longest activation gap and the difference from the first baseline in seconds.
+session setup, navigation, combined startup, and peak gaps for activation and navigation in seconds.
+Delta compares combined startup against the first baseline and excludes scene loading.
 Positive differences mean faster loads. Compare the two baselines before interpreting small differences.
 Repeat the suite to confirm large changes. Effects can overlap. For example, disabling terrain can
 also reduce navigation sampling. Do not add the differences together.
@@ -238,12 +243,39 @@ Each case starts from the same text snapshot. Only the temporary scene under `As
 is imported. The tool removes it after the suite or upon returning to Edit Mode. Benchmark loads
 bypass normal timing history and use fresh sessions. Never save gameplay from a benchmark scene.
 Run `StartupProfileTests` and `LoadingBenchmarkTests` for attribution and isolation checks.
-Use live results to choose the work for Phase 3.6.2.
 
-## Phases 3.6.2–3.6.5 — Planned initialization work
+## Phases 3.6.2–3.6.4 — Navigation startup
 
-**Address frame stalls separately.** The bar cannot animate while the main thread is blocked.
-Compare total load time and the longest frame gap before and after each optimization in a standalone build.
+The repeat baseline took 22.604 seconds for activation with a 21.116 second frame gap.
+Disabling AI Navigation reduced activation to about 5.65 seconds. These are pre-change Editor measurements.
+
+During New Game, Continue and both Load Game paths, `NavigationStartup` on **AI Navigation** defers
+the enabled surfaces before Unity registers them. The loader displays **Navigation 0 / 144** and
+counts each completed tile after connecting its loaded neighbors. The count follows the active tiles.
+Game time, audio and gameplay input stay paused through client startup. A missing bake reference
+or mismatched profile fails the transition through the existing Main Menu recovery path.
+
+Compare the new peak gaps with the original gap and compare combined startup with the original activation.
+A single tile or native scene integration can still block a frame. Batching targets shorter freezes
+and can increase total load time. Run the suite again and check a standalone build before tuning
+the [registration limits](../AI_NAVMESH.md). Direct Play Mode entry bypasses the loader.
+
+## Phase 3.6.5 — Prebake zone crossings
+
+Reuse the existing crossing calculations in **Island Navigation**. For each shared edge and agent
+profile, store valid crossing endpoints and widths alongside the baked navigation data. Rebuild
+affected crossings when either neighboring tile changes, including during a partial rebake.
+
+At runtime, register each stored link once when both tiles are ready. Keep Unity's tile and link
+registration in the existing batches. Verify cross-zone routes for all four profiles and check
+that a scene reload creates no duplicate links. Compare navigation time, peak frame gap and total
+load time before and after this change using the same benchmark and standalone build settings.
+
+## Phase 3.6.6 — Optional NavMesh streaming
+
+If navigation still causes significant stalls, evaluate loading zones on demand, including additive
+scene loading. Keep zones needed by active routes available. Verify that distant NPCs and herds
+can reach destinations across multiple zones before enabling tile unloading.
 
 ## Phase 3 acceptance checks
 

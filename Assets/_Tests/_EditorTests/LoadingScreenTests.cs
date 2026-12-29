@@ -41,6 +41,17 @@ public sealed class LoadingScreenTests
     }
 
     [Test]
+    public void TileCountChangesEvenWhenPercentageDoesNot()
+    {
+        var screen = new LoadingScreen("Pier");
+        screen.SetNavigationProgress(0, 144, 40);
+        screen.SetNavigationProgress(1, 144, 40);
+        Assert.AreEqual("Navigation 1 / 144", screen.Q<Label>(className: "loading-caption").text);
+        Assert.AreEqual("Pier", screen.SaveName);
+        AssertProgress(screen, 40);
+    }
+
+    [Test]
     public void SaveNameIsLiteralText()
     {
         const string name = "<b>West Pier</b>";

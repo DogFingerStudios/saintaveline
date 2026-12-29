@@ -23,7 +23,9 @@ The camera checks the 3D bounds of each 1 km cell. Partly visible cells and cell
 
 ## Scene and assets
 
-The empty **AI Navigation** GameObject owns 36 zone markers. Each marker has four children, one each for Humanoid, Small Quadruped, Medium Quadruped and Large Quadruped. Each child has a NavMeshSurface, a GroundNavigationSurface and its own saved NavMeshData. Active zones load together. Splitting the files reduces the scope of a rebake. It does not stream zones or reduce total geometry.
+The **AI Navigation** GameObject owns 36 zone markers. Each marker has four children, one each for Humanoid, Small Quadruped, Medium Quadruped and Large Quadruped. Each child has a NavMeshSurface, a GroundNavigationSurface and its own saved NavMeshData. All enabled tiles are registered before gameplay starts. Splitting the files reduces the scope of a rebake. It does not stream zones or reduce total geometry.
+
+**Runtime loading.** The root has a `NavigationStartup` component. Menu and saved-game transitions register the existing bakes in batches. **Tiles Per Frame** defaults to 4. **Frame Budget Ms** defaults to 8. A batch ends after either limit. One tile and its crossings must finish before the loader can yield, so a frame can exceed the budget. Ladders, herds and agents resume after the final tile. Direct Play Mode entry and Edit Mode use normal Unity registration. Changing these limits requires no rebake.
 
 | Downtown marker | Grid cell | Position |
 | --- | --- | --- |

@@ -18,6 +18,36 @@ namespace SaintAveline.Wildlife
         public NavMeshSurface Surface => _surface ? _surface : _surface = GetComponent<NavMeshSurface>();
         public Bounds WorldBounds => new Bounds(transform.TransformPoint(Surface.center), Surface.size);
 
+        // AI: Leave the authored bake intact. Unity owns data registration and removal through Surface.enabled.
+        public bool DeferRegistration()
+        {
+            if (!Surface.enabled)
+            {
+                return false;
+            }
+            Surface.enabled = false;
+            return true;
+        }
+
+        public void RegisterTile()
+        {
+            if (!gameObject.activeInHierarchy || !Surface.navMeshData || !_profile ||
+                Surface.agentTypeID != _profile.AgentTypeID)
+            {
+                throw new System.InvalidOperationException($"Invalid navigation tile {name}. Check its bake and ground profile.");
+            }
+            using var startup = SaintAveline.Shared.StartupProfile.Measure("Navigation.RegisterTile");
+            Surface.enabled = true;
+            if (!NavMeshSurface.activeSurfaces.Contains(Surface))
+            {
+                throw new System.InvalidOperationException($"Could not register navigation tile {name}.");
+            }
+            if (isActiveAndEnabled)
+            {
+                RefreshLinks();
+            }
+        }
+
         private void OnEnable()
         {
             using var startup = SaintAveline.Shared.StartupProfile.Measure("GroundNavigationSurface.OnEnable");

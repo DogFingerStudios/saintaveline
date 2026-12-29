@@ -81,7 +81,7 @@ namespace SaintAveline.Shared
         public string Report()
         {
             double end = _clock();
-            var text = new StringBuilder("[Loading] Scene activation through session readiness");
+            var text = new StringBuilder("[Loading] Scene activation through gameplay readiness");
             if (_loaded.HasValue)
             {
                 text.AppendLine().Append($"Release to sceneLoaded {(_loaded.Value - _start) * 1000:F1} ms, " +

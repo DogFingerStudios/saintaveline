@@ -120,9 +120,11 @@ namespace SaintAveline.UI
         internal override void Record(LoadingHistory history, LoadingTimings timings)
         {
             double activation = timings.ActivationSeconds + timings.SessionSeconds;
-            _baseline ??= activation;
+            _baseline ??= timings.StartupSeconds;
             string row = $"{_label}: scene {timings.LoadSeconds:F3}, activation {activation:F3}, " +
-                $"gap {timings.ActivationFrameGap:F3}, delta {_baseline.Value - activation:+0.000;-0.000;0.000}";
+                $"navigation {timings.NavigationSeconds:F3}, startup {timings.StartupSeconds:F3}, " +
+                $"activation gap {timings.ActivationFrameGap:F3}, navigation gap {timings.NavigationFrameGap:F3}, " +
+                $"delta {_baseline.Value - timings.StartupSeconds:+0.000;-0.000;0.000}";
             _results.AppendLine().Append(row);
             Debug.Log("[Loading] Benchmark " + row);
             _returning = true;

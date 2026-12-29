@@ -9,10 +9,11 @@ namespace SaintAveline.Persistence
     [Serializable]
     public sealed class LoadingHistory
     {
-        private const int _version = 1;
+        private const int _version = 2;
         private const int _capacity = 10;
         public int Version;
         public List<double> SceneLoading = new();
+        public List<double> Navigation = new();
         public List<double> SceneActivation = new();
         public List<double> SessionCreation = new();
         public List<double> SessionRestore = new();
@@ -29,6 +30,7 @@ namespace SaintAveline.Persistence
                     if (history?.Version == _version)
                     {
                         history.SceneLoading = Clean(history.SceneLoading);
+                        history.Navigation = Clean(history.Navigation);
                         history.SceneActivation = Clean(history.SceneActivation);
                         history.SessionCreation = Clean(history.SessionCreation);
                         history.SessionRestore = Clean(history.SessionRestore);
@@ -70,7 +72,7 @@ namespace SaintAveline.Persistence
         {
             var session = restoring ? SessionRestore : SessionCreation;
             return $"Medians (seconds): loading {FormatMedian(SceneLoading)}, " +
-                $"activation and startup {FormatMedian(SceneActivation)}, session {FormatMedian(session)}.";
+                $"activation and startup {FormatMedian(SceneActivation)}, navigation {FormatMedian(Navigation)}, session {FormatMedian(session)}.";
         }
 
         private static string FormatMedian(List<double> samples)
@@ -81,6 +83,7 @@ namespace SaintAveline.Persistence
         public void Record(string path, LoadingTimings timings)
         {
             Add(SceneLoading, timings.LoadSeconds);
+            Add(Navigation, timings.NavigationSeconds);
             Add(SceneActivation, timings.ActivationSeconds);
             Add(timings.Restoring ? SessionRestore : SessionCreation, timings.SessionSeconds);
             try

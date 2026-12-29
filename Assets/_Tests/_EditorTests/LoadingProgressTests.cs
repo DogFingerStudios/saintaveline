@@ -11,7 +11,8 @@ public sealed class LoadingProgressTests
         var history = new LoadingHistory
         {
             SceneLoading = { 8, 400, 10 },
-            SceneActivation = { 9 },
+            SceneActivation = { 5 },
+            Navigation = { 4 },
             SessionCreation = { 1 },
             SessionRestore = { 21 }
         };
@@ -37,8 +38,19 @@ public sealed class LoadingProgressTests
         progress.BeginActivation(115);
         for (int i = 0; i <= 100; i++)
         {
-            Assert.AreEqual(System.Math.Min(25 + i, 99), progress.Advance(115 + i));
+            Assert.AreEqual(System.Math.Min(25 + i, 39), progress.Advance(115 + i));
         }
+    }
+
+    [Test]
+    public void NavigationTracksFinishedTilesAndReservesCompletion()
+    {
+        var progress = new LoadingProgress(new LoadingHistory(), false, 0);
+        progress.BeginActivation(1);
+        Assert.AreEqual(40, progress.ReportTiles(0, 144));
+        Assert.AreEqual(69, progress.ReportTiles(72, 144));
+        Assert.AreEqual(69, progress.ReportTiles(71, 144));
+        Assert.AreEqual(99, progress.ReportTiles(144, 144));
     }
 
     [Test]
@@ -59,7 +71,7 @@ public sealed class LoadingProgressTests
     [Test]
     public void EstimatesSlowDownAndUseTheRecordedDuration()
     {
-        var history = new LoadingHistory { SceneLoading = { 20 }, SceneActivation = { 59 } };
+        var history = new LoadingHistory { SceneLoading = { 20 }, SceneActivation = { 35 } };
         var slower = new LoadingProgress(history, false, 0);
         var normal = new LoadingProgress(new LoadingHistory(), false, 0);
         Assert.AreEqual(0, slower.Advance(0.3));

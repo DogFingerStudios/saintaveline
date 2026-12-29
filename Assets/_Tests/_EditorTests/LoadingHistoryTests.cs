@@ -46,6 +46,26 @@ public sealed class LoadingHistoryTests
     }
 
     [Test]
+    public void NavigationIsTimedSeparatelyFromActivation()
+    {
+        var timings = new LoadingTimings(0, false);
+        timings.Frame(1);
+        timings.BeginActivation(1);
+        timings.SessionReady(1);
+        timings.Frame(4);
+        timings.BeginNavigation(4);
+        timings.Frame(9);
+        timings.Complete(9);
+        Assert.AreEqual(2, timings.ActivationSeconds);
+        Assert.AreEqual(3, timings.ActivationFrameGap);
+        Assert.AreEqual(5, timings.NavigationFrameGap);
+        Assert.AreEqual(8, timings.StartupSeconds);
+        StringAssert.Contains("during navigation", timings.ToString());
+        LoadingHistory.Read(_path).Record(_path, timings);
+        CollectionAssert.AreEqual(new double[] { 5 }, LoadingHistory.Read(_path).Navigation);
+    }
+
+    [Test]
     public void HistoryKeepsTenNewestSamplesAndSeparatesCreationFromRestore()
     {
         for (int i = 1; i <= 12; i++)
@@ -64,7 +84,7 @@ public sealed class LoadingHistoryTests
     [Test]
     public void InvalidSamplesAreDiscardedAndMedianPreservesOrder()
     {
-        File.WriteAllText(_path, "{\"Version\":1,\"SceneLoading\":[100,0,-5,1,3]}");
+        File.WriteAllText(_path, "{\"Version\":2,\"SceneLoading\":[100,0,-5,1,3]}");
         var history = LoadingHistory.Read(_path);
         Assert.AreEqual(3, LoadingHistory.Median(history.SceneLoading, 10));
         CollectionAssert.AreEqual(new double[] { 100, 1, 3 }, history.SceneLoading);
@@ -76,7 +96,7 @@ public sealed class LoadingHistoryTests
     {
         Assert.AreEqual(9, LoadingHistory.Median(LoadingHistory.Read(_path).SceneLoading, 9));
         Assert.IsFalse(File.Exists(_path));
-        foreach (string contents in new[] { "{", "{\"Version\":99,\"SceneLoading\":[3]}" })
+        foreach (string contents in new[] { "{", "{\"Version\":1,\"SceneLoading\":[5]}", "{\"Version\":99,\"SceneLoading\":[3]}" })
         {
             File.WriteAllText(_path, contents);
             var history = LoadingHistory.Read(_path);

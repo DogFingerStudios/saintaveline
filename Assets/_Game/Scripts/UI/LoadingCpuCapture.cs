@@ -25,7 +25,6 @@ namespace SaintAveline.UI
         private double _deadline;
         private int _finishFrame;
         private double _gapMs;
-        private bool _complete;
         private bool _stopped;
 
         [MenuItem(_menu)]
@@ -78,25 +77,27 @@ namespace SaintAveline.UI
 
         internal void Ready(double gapSeconds)
         {
+            if (_stopped)
+            {
+                return;
+            }
             _gapMs = gapSeconds * 1000;
             _readyMarker.Begin();
             _readyMarker.End();
-            _complete = true;
-        }
-
-        public void Dispose()
-        {
-            if (!_complete || _stopped)
-            {
-                Stop();
-                return;
-            }
-
             // AI: Profiler frames arrive after the measured game frame. Keep recording during delivery.
             _pending = this;
             _finishFrame = Time.frameCount + 4;
             _deadline = EditorApplication.timeSinceStartup + 3;
             EditorApplication.update += Collect;
+        }
+
+        public void Dispose()
+        {
+            // AI: A completed capture stays alive until Collect receives the activation frames.
+            if (_pending != this)
+            {
+                Stop();
+            }
         }
 
         private void OnPlayStateChanged(PlayModeStateChange state)

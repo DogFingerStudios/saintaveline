@@ -7,6 +7,7 @@ namespace SaintAveline.UI
     public sealed class LoadingScreen : VisualElement
     {
         private readonly VisualElement _fill = new();
+        private readonly Label _caption = new("Loading");
         private readonly Label _percentage = new();
         private readonly Label _slot = new() { enableRichText = false };
 
@@ -36,9 +37,8 @@ namespace SaintAveline.UI
             var line = new VisualElement();
             line.AddToClassList("save-line");
             card.Add(line);
-            var caption = new Label("Loading");
-            caption.AddToClassList("loading-caption");
-            line.Add(caption);
+            _caption.AddToClassList("loading-caption");
+            line.Add(_caption);
             SaveName = saveName;
             _slot.AddToClassList("loading-slot");
             line.Add(_slot);
@@ -51,6 +51,12 @@ namespace SaintAveline.UI
             track.Add(_fill);
             card.Add(track);
             SetProgress(0);
+        }
+
+        public void SetNavigationProgress(int completed, int total, int percent)
+        {
+            _caption.text = $"Navigation {completed} / {total}";
+            SetProgress(percent);
         }
 
         public void SetProgress(int percent)

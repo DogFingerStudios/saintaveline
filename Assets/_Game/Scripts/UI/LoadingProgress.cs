@@ -15,6 +15,7 @@ namespace SaintAveline.UI
         private double _nextStep;
 
         public int Percent { get; private set; }
+        public int NavigationMilestone { get; }
         public int SceneMilestone { get; }
 
         public LoadingProgress(LoadingHistory history, bool restoring, double now)
@@ -22,14 +23,27 @@ namespace SaintAveline.UI
             double loading = LoadingHistory.Median(history.SceneLoading, 10);
             // AI: Synchronous session setup shares the activation window but has its own timing samples.
             var session = restoring ? history.SessionRestore : history.SessionCreation;
-            _startupSeconds = LoadingHistory.Median(history.SceneActivation, 29) + LoadingHistory.Median(session, 1);
-            SceneMilestone = Math.Clamp((int)Math.Round(100 * (loading / (loading + _startupSeconds))), 1, 99);
+            _startupSeconds = LoadingHistory.Median(history.SceneActivation, 5) + LoadingHistory.Median(session, 1);
+            double total = loading + _startupSeconds + LoadingHistory.Median(history.Navigation, 24);
+            SceneMilestone = Math.Clamp((int)Math.Round(100 * loading / total), 1, 97);
+            NavigationMilestone = Math.Clamp((int)Math.Round(100 * (loading + _startupSeconds) / total), SceneMilestone + 1, 98);
             StartStage(0, SceneMilestone, loading, now);
         }
 
         public void BeginActivation(double now)
         {
-            StartStage(SceneMilestone, 100, _startupSeconds, now);
+            StartStage(SceneMilestone, NavigationMilestone, _startupSeconds, now);
+        }
+
+        // AI: Count only finished tiles. Reserve the final percent for releasing navigation clients and input.
+        public int ReportTiles(int completed, int total)
+        {
+            if (total > 0)
+            {
+                int value = NavigationMilestone + (99 - NavigationMilestone) * Math.Clamp(completed, 0, total) / total;
+                Percent = Math.Max(Percent, value);
+            }
+            return Percent;
         }
 
         private void StartStage(int confirmed, int end, double duration, double now)

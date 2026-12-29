@@ -34,6 +34,7 @@ public class SceneLoader : MonoBehaviour
         }
     }
 
+    private NavigationStartup _navigation;
     private GameLoad _load;
     private const string _gameplayScene = "Game";
     private const string _menuScene = "MainMenu";
@@ -263,16 +264,60 @@ public class SceneLoader : MonoBehaviour
             throw new InvalidOperationException("The gameplay scene did not initialize its session.");
         }
 
+#if UNITY_EDITOR
+        // AI: Collect activation samples before the navigation frames displace them.
+        capture?.Ready(_timings.ActivationFrameGap);
+#endif
+        if (_navigation != null && _navigation.Total > 0)
+        {
+            _timings.BeginNavigation(Time.realtimeSinceStartupAsDouble);
+            while (true)
+            {
+                int completed = _navigation.Completed;
+                int total = _navigation.Total;
+                screen.SetNavigationProgress(completed, total, progress.ReportTiles(completed, total));
+                yield return null;
+                _timings.Frame(Time.realtimeSinceStartupAsDouble);
+                if (completed == total)
+                {
+                    break;
+                }
+                _navigation.RegisterBatch();
+            }
+            _navigation.ReleaseClients();
+            // AI: Give newly enabled agents a frame to run Start while gameplay is still paused.
+            yield return null;
+            _timings.Frame(Time.realtimeSinceStartupAsDouble);
+        }
         _timings.Complete(Time.realtimeSinceStartupAsDouble);
         string report = _profile.Report();
         _profile.Dispose();
         _prepareInput();
-#if UNITY_EDITOR
-        capture?.Ready(_timings.ActivationFrameGap);
-#endif
-        screen.SetProgress(100);
+screen.SetProgress(100);
         yield return null;
         Debug.Log(report);
+    }
+
+    internal static void DeferNavigation(NavigationStartup navigation)
+    {
+        var loader = _active;
+        if (loader == null || navigation.gameObject.scene.name != _gameplayScene)
+        {
+            return;
+        }
+        try
+        {
+            if (loader._navigation != null)
+            {
+                throw new InvalidOperationException("Multiple navigation startup roots in the gameplay scene.");
+            }
+            loader._navigation = navigation;
+            navigation.Prepare();
+        }
+        catch (Exception error)
+        {
+            loader._failure = error;
+        }
     }
 
     internal static GameSession OpenSession(ISaveStorage storage, string scene, Action prepareInput)
