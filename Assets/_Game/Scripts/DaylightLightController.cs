@@ -1,3 +1,4 @@
+// AI: Register and update scene lights for the day and night cycle.
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -59,6 +60,7 @@ namespace SaintAveline
 
         private void OnEnable()
         {
+            using var startup = SaintAveline.Shared.StartupProfile.Measure("DaylightLightController.OnEnable");
             _lit = false;
             _casting = false;
             _lamps.Add(this);

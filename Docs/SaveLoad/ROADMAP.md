@@ -35,7 +35,7 @@ Loading a game leaves the save files unchanged.
 | [x] | 3.5.2 | **Local timing history.** Store recent successful timings in `loading-history.json` and calculate median durations. |
 | [x] | 3.5.3 | **Adaptive progress.** Weight stages by duration. Ease toward each milestone and catch up quickly when work finishes early. |
 | [x] | 3.5.4 | **Completion and recovery.** Verify input and duplicate request guards. Show 100% only on success. Clear failed requests, explain the error and return to a usable menu. |
-| [ ] | 3.6.1 | Profile scene integration and identify expensive initialization systems. |
+| [x] | 3.6.1 | Measure scene integration, rank startup callbacks and add an optional Editor CPU capture. |
 | [ ] | 3.6.2 | Defer expensive work in `Awake` and `OnEnable` where dependencies permit. |
 | [ ] | 3.6.3 | Spread independent startup work across frames. |
 | [ ] | 3.6.4 | Report initialization milestones to the adaptive progress tracker. |
@@ -168,7 +168,39 @@ Release the fire button before starting an attack.
 Failed transitions never add a timing sample or modify player saves. Check the Console or player log
 for exception details. A slow frame alone does not trigger a failure.
 
-## Phase 3.6 — Planned initialization work
+## Phase 3.6.1 — Scene integration profiling
+
+**Baseline.** Before instrumentation, 14 loads of `Game.unity` in the local Editor log had a median
+Unity integration time of 23.09 seconds (range 21.56–25.93 seconds). This is the Editor's
+`Integration` measurement. Compare it with the same metric on the same machine.
+
+**Every gameplay transition.** Filter the Console or player log for `[Loading]`. The startup report
+covers activation release through session readiness. It splits elapsed time at the loader's
+`SceneManager.sceneLoaded` callback. The two intervals include work by Unity, packages and game code.
+They overlap the existing activation and session diagnostics and must not be added to them.
+
+The report ranks measured callbacks by total self time, with call counts and the slowest individual
+self time. A nested measurement is subtracted from its parent. For example, `ZoneCrossings.ConnectEdge`
+is separate from the rest of `GroundNavigationSurface.OnEnable`. The scene contains 144 navigation
+surfaces. Their count alone does not establish that navigation caused the stall.
+
+Measurements also cover navigation teardown, herd and ground animal registration, characters,
+lighting, environment, inventory, codex, settlement preparation and session setup. Only work that
+runs in the measurement window appears. Time outside these scopes includes waits, unmeasured scripts
+and engine work. A missing entry does not mean a system is free.
+
+**Optional CPU capture in the Editor**
+
+1. Select **Tools → Saint Aveline → Profile Next Game Load**. Use the local Editor as the Profiler target with CPU Usage enabled.
+2. Start New Game, Continue or Load Game in Play Mode. Direct Play Mode entry into `Game` bypasses the loader.
+3. Filter for `[Loading]`. Find the slowest captured activation frame and its top ten main-thread markers by self time. Inspect that frame in the Profiler Timeline for parent calls and waits.
+4. Arm the command again for another transition. It starts recording only when needed and leaves an existing recording running. If frames expired, increase the Profiler frame history and repeat.
+
+Run `StartupProfileTests` for attribution and cleanup. Before Phase 3.6.2, compare repeated New Game
+and in-game reload captures. Confirm the dominant callback or native marker before deferring work.
+The baseline predates these probes. A live capture is still required to attribute the stall.
+
+## Phases 3.6.2–3.6.5 — Planned initialization work
 
 **Address frame stalls separately.** The bar cannot animate while the main thread is blocked.
 Compare total load time and the longest frame gap before and after each optimization in a standalone build.

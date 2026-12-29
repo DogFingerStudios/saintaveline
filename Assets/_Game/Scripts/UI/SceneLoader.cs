@@ -3,6 +3,7 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using SaintAveline.Persistence;
+using SaintAveline.Shared;
 using SaintAveline.UI;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -24,6 +25,7 @@ public class SceneLoader : MonoBehaviour
     private PanelSettings _panel;
     private SessionLoad _request;
     private Action _prepareInput;
+    private StartupProfile _profile;
     private LoadingTimings _timings;
     private LoadingHistory _history;
 
@@ -116,6 +118,8 @@ public class SceneLoader : MonoBehaviour
         finally
         {
             steps.Dispose();
+            SceneManager.sceneLoaded -= SceneLoaded;
+            _profile?.Dispose();
             _request = null;
             _prepareInput = null;
             _active = null;
@@ -167,8 +171,19 @@ public class SceneLoader : MonoBehaviour
         SceneManager.LoadScene(_menuScene);
     }
 
+    private void SceneLoaded(Scene scene, LoadSceneMode mode)
+    {
+        if (scene.name == _gameplayScene)
+        {
+            _profile.SceneLoaded();
+        }
+    }
+
     private IEnumerator<object> LoadGameplay(LoadingScreen screen)
     {
+#if UNITY_EDITOR
+        using var capture = LoadingCpuCapture.Start();
+#endif
         _history = LoadingHistory.Read(LoadingHistory.FilePath);
         // AI: UI events can arrive after the panel update. Allow a full frame to render zero.
         yield return null;
@@ -195,6 +210,11 @@ public class SceneLoader : MonoBehaviour
             double activation = Time.realtimeSinceStartupAsDouble;
             _timings.BeginActivation(activation);
             progress.BeginActivation(activation);
+#if UNITY_EDITOR
+            capture?.BeginActivation();
+#endif
+            _profile = new StartupProfile();
+            SceneManager.sceneLoaded += SceneLoaded;
         }
         finally
         {
@@ -223,9 +243,12 @@ public class SceneLoader : MonoBehaviour
         }
 
         _timings.Complete(Time.realtimeSinceStartupAsDouble);
+        string report = _profile.Report();
+        _profile.Dispose();
         _prepareInput();
         screen.SetProgress(100);
         yield return null;
+        Debug.Log(report);
     }
 
     internal static GameSession OpenSession(ISaveStorage storage, string scene, Action prepareInput)
@@ -240,6 +263,7 @@ public class SceneLoader : MonoBehaviour
         try
         {
             double started = Time.realtimeSinceStartupAsDouble;
+            using var startup = StartupProfile.Measure("GameSession.Open");
             var session = loader._request?.Complete(scene) ?? new GameSession(storage, scene, () => Time.timeAsDouble);
             loader._timings.SessionReady(Time.realtimeSinceStartupAsDouble - started);
             loader._prepareInput = prepareInput;

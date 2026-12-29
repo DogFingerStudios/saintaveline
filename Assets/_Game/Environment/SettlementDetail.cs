@@ -1,3 +1,4 @@
+// AI: Prepare settlement buildings and select visible detail levels.
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -533,6 +534,7 @@ public sealed class SettlementDetail : MonoBehaviour
         }
         if (!_prepared)
         {
+            using var startup = SaintAveline.Shared.StartupProfile.Measure("SettlementDetail.Prepare");
             _prepared = true;
             foreach (var building in _buildings)
             {

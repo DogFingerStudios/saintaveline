@@ -49,6 +49,7 @@ public class InventoryUI : MonoBehaviour
 
     private void Awake()
     {
+        using var startup = SaintAveline.Shared.StartupProfile.Measure("InventoryUI.Awake");
         if (Instance != null && Instance != this)
         {
             Destroy(this.gameObject);

@@ -101,6 +101,7 @@ namespace SaintAveline
 
         private void OnEnable()
         {
+            using var startup = SaintAveline.Shared.StartupProfile.Measure("EnvironmentController.OnEnable");
             _clock = GetComponent<GameTimeController>();
             if (!_sun || !_skyShader)
             {

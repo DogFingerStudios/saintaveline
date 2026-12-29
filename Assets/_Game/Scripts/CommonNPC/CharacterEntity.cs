@@ -69,6 +69,7 @@ public class CharacterEntity : GameEntity, IAimProvider
 
     protected override void Awake()
     {
+        using var startup = SaintAveline.Shared.StartupProfile.Measure("CharacterEntity.Awake");
         base.Awake();
 
         if (SpawnLocation != null)

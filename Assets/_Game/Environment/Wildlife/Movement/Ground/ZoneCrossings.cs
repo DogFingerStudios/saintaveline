@@ -7,6 +7,7 @@ namespace SaintAveline.Wildlife
 {
     internal static class ZoneCrossings
     {
+        private static readonly Unity.Profiling.ProfilerMarker _edgeMarker = new("Navigation.ConnectZoneEdge");
         private const float _tolerance = 0.02f;
         private const float _spacing = 1f;
         // AI: 60 internal boundaries across four profiles can use at most 15,360 links.
@@ -26,6 +27,8 @@ namespace SaintAveline.Wildlife
                 return null;
             }
 
+            using var marker = _edgeMarker.Auto();
+            using var startup = SaintAveline.Shared.StartupProfile.Measure("ZoneCrossings.ConnectEdge");
             var settings = first.Profile.Settings;
             var filter = new NavMeshQueryFilter
             {

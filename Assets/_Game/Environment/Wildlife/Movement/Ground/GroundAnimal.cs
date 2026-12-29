@@ -80,6 +80,7 @@ namespace SaintAveline.Wildlife
 
         private void OnEnable()
         {
+            using var startup = SaintAveline.Shared.StartupProfile.Measure("GroundAnimal.OnEnable");
             if (_retired)
             {
                 _retired = false;

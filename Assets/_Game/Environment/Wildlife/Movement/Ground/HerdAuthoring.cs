@@ -70,6 +70,7 @@ namespace SaintAveline.Wildlife
 
         private void OnEnable()
         {
+            using var startup = SaintAveline.Shared.StartupProfile.Measure("HerdAuthoring.OnEnable");
             _world = World.DefaultGameObjectInjectionWorld;
             if (!_species || _world == null || !_world.IsCreated)
             {

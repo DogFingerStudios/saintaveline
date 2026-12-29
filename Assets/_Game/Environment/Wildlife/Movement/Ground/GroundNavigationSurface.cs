@@ -20,11 +20,13 @@ namespace SaintAveline.Wildlife
 
         private void OnEnable()
         {
+            using var startup = SaintAveline.Shared.StartupProfile.Measure("GroundNavigationSurface.OnEnable");
             RefreshLinks();
         }
 
         private void OnDisable()
         {
+            using var startup = SaintAveline.Shared.StartupProfile.Measure("GroundNavigationSurface.OnDisable");
             Disconnect();
         }
 
