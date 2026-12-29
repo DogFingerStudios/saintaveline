@@ -52,6 +52,10 @@ namespace SaintAveline.Persistence
         public string SlotId;
         public long SavedUtcTicks;
         public Section[] Sections;
+
+        internal string SectionJson(string id) =>
+            Array.Find(Sections, section => section.Id == id)?.Json
+                ?? throw new InvalidDataException($"Missing save section {id}.");
     }
 
     public interface ISaveStorage

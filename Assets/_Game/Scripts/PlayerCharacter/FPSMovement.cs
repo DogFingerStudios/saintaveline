@@ -77,6 +77,7 @@ public class FPSMovement : MonoBehaviour, ITraversalLeader, IDetectable
     private Vector3 _jumpAway;
     private float _jumpTime;
     private float _xRotation = 0f;
+    private bool _restoredPose;
     private float _standingHeight;
     private Vector3 _standingCenter;
     private Vector3 _standingView;
@@ -116,7 +117,36 @@ public class FPSMovement : MonoBehaviour, ITraversalLeader, IDetectable
         // Lock the cursor to the game window
         Cursor.lockState = CursorLockMode.Locked;
         Cursor.visible = false;
-        _controller.Move(Vector3.down * 0.1f);
+        if (!_restoredPose)
+        {
+            _controller.Move(Vector3.down * 0.1f);
+        }
+        else
+        {
+            _viewPivot.localRotation = Quaternion.Euler(_xRotation, 0f, 0f);
+        }
+    }
+
+    internal void RestorePose(Vector3 position, Quaternion rotation, float pitch)
+    {
+        // AI: Startup can restore the player before or after this component's Start.
+        var controller = GetComponent<CharacterController>();
+        bool enabledBefore = controller.enabled;
+        controller.enabled = false;
+        try
+        {
+            transform.SetPositionAndRotation(position, rotation);
+        }
+        finally
+        {
+            controller.enabled = enabledBefore;
+        }
+        _restoredPose = true;
+        _xRotation = pitch;
+        if (_viewPivot)
+        {
+            _viewPivot.localRotation = Quaternion.Euler(pitch, 0f, 0f);
+        }
     }
 
     public bool CanEquip(ItemEntity item)

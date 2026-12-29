@@ -8,6 +8,7 @@ namespace SaintAveline.Persistence
     {
         private readonly GameSession _session;
         private Action _apply;
+        private readonly bool _hasPlayer;
 
         public Guid SlotId { get; }
         public string Scene => _session.Scene;
@@ -46,23 +47,33 @@ namespace SaintAveline.Persistence
 
             Name = data.Metadata.Name;
             _session = new GameSession(storage, gameplayScene, clock);
-            if (selected.HasWorld)
+            _hasPlayer = selected.HasPlayer;
+            if (_hasPlayer)
+            {
+                _session.RegisterPlayer();
+            }
+            else if (selected.HasWorld)
             {
                 _session.WithWorld();
             }
             _apply = _session.Manager.PrepareRestore(SlotId, data);
         }
 
-        public GameSession Complete(string scene)
+        public GameSession Complete(string scene, PlayerEntity player = null)
         {
             if (scene != Scene || _apply == null)
             {
                 throw new InvalidOperationException("No pending restore for this scene.");
             }
+            if (_hasPlayer)
+            {
+                _session.WithPlayer(player);
+            }
             var apply = _apply;
             _apply = null;
             apply();
-            return _session;
+            // AI: Add missing participants after legacy state is applied. Only a later save writes them.
+            return !_hasPlayer && player ? _session.WithPlayer(player) : _session;
         }
     }
 }

@@ -1,4 +1,4 @@
-// AI: Track the player for wildlife proximity and handle player death and provide camera-based weapon aim.
+// AI: Track player health, wildlife proximity and camera-based weapon aim.
 using SaintAveline.Combat;
 using System.Collections.Generic;
 using UnityEngine;
@@ -20,6 +20,13 @@ public class PlayerEntity : CharacterEntity
         {
             SaintAveline.Wildlife.WildlifeSignals.Player = null;
         }
+    }
+
+    internal void RestoreHealth(float health, float maxHealth)
+    {
+        MaxHealth = maxHealth;
+        Health = health;
+        RaiseOnHealthChanged(Health);
     }
 
     protected override void Update()

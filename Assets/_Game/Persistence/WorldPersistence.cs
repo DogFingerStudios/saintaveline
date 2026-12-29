@@ -1,6 +1,5 @@
 // AI: WorldPersistence validates world sections without a scene and resolves the destination controllers only on capture or restore.
 using System;
-using System.IO;
 using KeepDriving;
 
 namespace SaintAveline.Persistence
@@ -43,16 +42,10 @@ namespace SaintAveline.Persistence
 
         public static string Describe(SaveData data)
         {
-            var time = _clock.ReadState(Section(data, _clock.PersistenceId));
-            var weather = _weather.ReadState(Section(data, _weather.PersistenceId));
+            var time = _clock.ReadState(data.SectionJson(_clock.PersistenceId));
+            var weather = _weather.ReadState(data.SectionJson(_weather.PersistenceId));
             int minute = (int)time.Minute;
             return $"Day {time.ElapsedDays + 1}   {minute / 60:00}:{minute % 60:00}   ·   {weather.Preset}";
-        }
-
-        private static string Section(SaveData data, string id)
-        {
-            return Array.Find(data.Sections, section => section.Id == id)?.Json
-                ?? throw new InvalidDataException($"Missing save section {id}.");
         }
     }
 }

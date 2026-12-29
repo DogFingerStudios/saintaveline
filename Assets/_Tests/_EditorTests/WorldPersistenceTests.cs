@@ -1,4 +1,4 @@
-// AI: Exercise clock and weather persistence across new controller instances with isolated save files.
+// AI: Exercise clock, weather and player persistence across new controller instances with isolated save files.
 using System;
 using System.IO;
 using KeepDriving;
@@ -164,5 +164,108 @@ public sealed class WorldPersistenceTests
         restored.Overwrite(slot);
         Assert.AreEqual(3, _storage.Read(id).Sections.Length);
         Assert.AreEqual(1, _storage.Read(id, true).Sections.Length);
+    }
+
+    private PlayerEntity CreatePlayer()
+    {
+        var body = new GameObject("Test player") { hideFlags = HideFlags.HideAndDontSave };
+        body.transform.SetParent(_host.transform);
+        body.AddComponent<FPSMovement>();
+        return body.AddComponent<PlayerEntity>();
+    }
+
+    [Test]
+    public void ContinueRestoresPoseAndHealthToTheNewPlayer()
+    {
+        var source = CreatePlayer();
+        var position = new Vector3(-52.75f, 4.25f, 871f);
+        var rotation = Quaternion.Euler(0, 137, 0);
+        source.transform.SetPositionAndRotation(position, rotation);
+        source.MaxHealth = 125;
+        source.Health = 38;
+        var session = new GameSession(_storage, "Game", () => 0).WithPlayer(source);
+        // AI: Simulate mouse look without locking the cursor or reading input in Edit Mode.
+        typeof(FPSMovement).GetField("_xRotation", System.Reflection.BindingFlags.NonPublic |
+            System.Reflection.BindingFlags.Instance).SetValue(source.GetComponent<FPSMovement>(), -24f);
+        session.Save("Pier");
+        RemoveWorld();
+        var pending = SessionLoad.PrepareLatest(_storage, "Game", () => 0);
+        CreateWorld();
+        var player = CreatePlayer();
+        float notified = 0;
+        player.OnHealthChanged += health => notified = health;
+        var loaded = pending.Complete("Game", player);
+        Assert.AreEqual(position, player.transform.position);
+        Assert.Less(Quaternion.Angle(rotation, player.transform.rotation), .05f);
+        Assert.AreEqual(-24f, player.GetComponent<FPSMovement>().LookPitch);
+        Assert.IsTrue(player.GetComponent<CharacterController>().enabled);
+        Assert.AreEqual(125, player.MaxHealth);
+        Assert.AreEqual(38, player.Health);
+        Assert.AreEqual(38, notified);
+        player.Heal(10);
+        loaded.Overwrite(_storage.Discover().Latest);
+        player.Health = 100;
+        new SessionLoad(_storage, _storage.Discover().Latest, "Game", () => 0).Complete("Game", player);
+        Assert.AreEqual(48, player.Health);
+    }
+
+    [TestCase(true)]
+    [TestCase(false)]
+    public void OlderSavesKeepSpawnAndHealthUntilOverwritten(bool hasWorld)
+    {
+        var session = new GameSession(_storage, "Game", () => 0);
+        if (hasWorld)
+        {
+            session.WithWorld();
+        }
+        var id = session.Save("Legacy");
+        var slot = _storage.Discover().Latest;
+        var player = CreatePlayer();
+        player.transform.position = Vector3.right * 10;
+        player.Health = 85;
+        var loaded = new SessionLoad(_storage, slot, "Game", () => 0).Complete("Game", player);
+        Assert.AreEqual(Vector3.right * 10, player.transform.position);
+        Assert.AreEqual(85, player.Health);
+        Assert.IsFalse(_storage.Discover().Latest.HasPlayer);
+        loaded.Overwrite(slot);
+        Assert.IsTrue(_storage.Discover().Latest.HasPlayer);
+        Assert.AreEqual(hasWorld ? 3 : 1, _storage.Read(id, true).Sections.Length);
+    }
+
+    [TestCase(true)]
+    [TestCase(false)]
+    public void BrokenPlayerSectionFailsPreflightAndContinueUsesOlderSlot(bool missing)
+    {
+        var player = CreatePlayer();
+        var session = new GameSession(_storage, "Game", () => 0).WithPlayer(player);
+        var valid = session.Save("Good");
+        var id = session.Save("Broken");
+        var slot = System.Linq.Enumerable.First(_storage.Discover().Slots, item => item.Id == id);
+        var data = _storage.Read(id);
+        if (missing)
+        {
+            data.Sections = Array.FindAll(data.Sections, item => item.Id != "player.body");
+        }
+        else
+        {
+            Array.Find(data.Sections, item => item.Id == "player.body").Json = "{}";
+        }
+        _storage.Write(id, data);
+        player.Health = 62;
+        Assert.Throws<InvalidDataException>(() => new SessionLoad(_storage, slot, "Game", () => 0));
+        Assert.AreEqual(62, player.Health);
+        Assert.AreEqual(valid, SessionLoad.PrepareLatest(_storage, "Game", () => 0).SlotId);
+        Assert.AreEqual(1, _storage.Discover().Slots.Count);
+    }
+
+    [Test]
+    public void InvalidHealthCannotReplaceGoodSave()
+    {
+        var player = CreatePlayer();
+        var session = new GameSession(_storage, "Game", () => 0).WithPlayer(player);
+        var id = session.Save("Valid");
+        player.Health = player.MaxHealth + 1;
+        Assert.Throws<InvalidDataException>(() => session.Overwrite(_storage.Discover().Latest));
+        Assert.AreEqual(id, _storage.Discover().Latest.Id);
     }
 }

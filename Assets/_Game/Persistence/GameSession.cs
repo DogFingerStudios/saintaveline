@@ -1,4 +1,4 @@
-// AI: GameSession registers elapsed playtime and optional world state with its own save manager.
+// AI: GameSession registers elapsed playtime and optional world and player state with its own save manager.
 using System;
 using System.IO;
 
@@ -12,11 +12,12 @@ namespace SaintAveline.Persistence
             public int Version;
             public double PlaytimeSeconds;
 
-            internal bool HasWorld => Version == 2;
+            internal bool HasWorld => Version >= 2;
+            internal bool HasPlayer => Version >= 3;
 
             internal void Validate()
             {
-                if ((Version != 1 && !HasWorld) || !(PlaytimeSeconds >= 0 && PlaytimeSeconds < TimeSpan.MaxValue.TotalSeconds))
+                if (Version < 1 || Version > 3 || !(PlaytimeSeconds >= 0 && PlaytimeSeconds < TimeSpan.MaxValue.TotalSeconds))
                 {
                     throw new InvalidDataException("Invalid session version or playtime.");
                 }
@@ -30,7 +31,8 @@ namespace SaintAveline.Persistence
         private readonly Func<double> _clock;
         private double _started;
         private double _previous;
-        private bool _hasWorld;
+        private int _version = 1;
+        private PlayerPersistence _player;
 
         public GameSession(ISaveStorage storage, string scene, Func<double> clock)
         {
@@ -43,11 +45,29 @@ namespace SaintAveline.Persistence
 
         public GameSession WithWorld()
         {
-            if (!_hasWorld)
+            if (_version < 2)
             {
                 WorldPersistence.Register(Manager);
-                _hasWorld = true;
+                _version = 2;
             }
+            return this;
+        }
+
+        internal void RegisterPlayer()
+        {
+            WithWorld();
+            if (_player == null)
+            {
+                _player = new PlayerPersistence();
+                Manager.Register(_player);
+                _version = 3;
+            }
+        }
+
+        public GameSession WithPlayer(PlayerEntity player)
+        {
+            RegisterPlayer();
+            _player.Bind(player);
             return this;
         }
 
@@ -68,14 +88,14 @@ namespace SaintAveline.Persistence
             return slot.Id;
         }
 
-        protected override State Capture() => new State { Version = _hasWorld ? 2 : 1, PlaytimeSeconds = PlaytimeSeconds };
+        protected override State Capture() => new State { Version = _version, PlaytimeSeconds = PlaytimeSeconds };
 
         protected override void Validate(State state)
         {
             state.Validate();
-            if (state.HasWorld != _hasWorld)
+            if (state.Version != _version)
             {
-                throw new InvalidDataException("The session and world sections do not match.");
+                throw new InvalidDataException("The session and registered sections do not match.");
             }
         }
 

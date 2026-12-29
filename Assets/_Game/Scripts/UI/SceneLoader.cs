@@ -322,12 +322,12 @@ screen.SetProgress(100);
 
     internal static GameSession OpenSession(ISaveStorage storage, string scene, Action prepareInput)
     {
-        var loader = scene == _gameplayScene ? _active : null;
-        if (loader == null)
+        if (scene != _gameplayScene)
         {
-            var direct = new GameSession(storage, scene, () => Time.timeAsDouble);
-            return scene == _gameplayScene ? direct.WithWorld() : direct;
+            return new GameSession(storage, scene, () => Time.timeAsDouble);
         }
+
+        var loader = _active;
 
         // AI: Start runs outside the coroutine. Forward its failure to the transition owner.
         try
@@ -335,14 +335,22 @@ screen.SetProgress(100);
             double started = Time.realtimeSinceStartupAsDouble;
             using var startup = StartupProfile.Measure("GameSession.Open");
             WorldPersistence.RequireControllers();
-            var session = loader._request?.Complete(scene) ?? new GameSession(storage, scene, () => Time.timeAsDouble);
-            // AI: Upgrade playtime-only sessions on their next save without rewriting the original slot.
-            session.WithWorld();
+            var player = GameObject.FindWithTag("Player")?.GetComponent<PlayerEntity>();
+            if (!player)
+            {
+                throw new InvalidOperationException("The gameplay scene needs an active PlayerEntity tagged Player.");
+            }
+            var session = loader?._request?.Complete(scene, player)
+                ?? new GameSession(storage, scene, () => Time.timeAsDouble).WithPlayer(player);
+            if (loader == null)
+            {
+                return session;
+            }
             loader._timings.SessionReady(Time.realtimeSinceStartupAsDouble - started);
             loader._prepareInput = prepareInput;
             return session;
         }
-        catch (Exception error)
+        catch (Exception error) when (loader != null)
         {
             loader._sessionFailed = true;
             loader._failure = error;

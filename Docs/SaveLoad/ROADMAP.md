@@ -8,8 +8,8 @@ Use **Load Game → select a slot → Load** from either menu and confirm the sc
 Each new manual save includes a preview of the gameplay frame captured before the pause menu opened.
 The save browser shows a thumbnail and a larger image for the selected slot. Older saves without
 images remain usable and show **No preview available**.
-**Saved gameplay state includes playtime, calendar, time of day and weather.** The player still
-starts at the default spawn. Position, health and inventory are planned for Phase 5.
+**Saved gameplay state includes playtime, calendar, weather, player position, orientation and health.**
+Earlier saves without player data use the default spawn and starting health. Inventory is planned for Phase 5.2.
 Older slots marked **Playtime only** start with the scene clock and weather defaults.
 Choose **Main Menu → Continue** to load the newest compatible save directly, without a slot picker or confirmation.
 The loading screen shows the selected name. Continue is disabled when no compatible primary save is available.
@@ -51,12 +51,14 @@ Loading a game leaves the save files unchanged.
 | [ ] | 3.6.6.5 | Unload unused tiles safely. Protect active routes and verify loading time, memory use and gameplay performance. |
 | [x] | 4.1 | Restore calendar and clock alongside existing session playtime. Reuse the existing routine checkpoint logic without duplicating wildlife state. |
 | [x] | 4.2 | Restore weather, precipitation and environmental conditions. |
-| [ ] | 5.1 | Restore player position, orientation, health and survival statistics. |
+| [x] | 5.1 | Restore player position, body rotation, look pitch and current and maximum health. |
 | [ ] | 5.2 | Restore inventory, equipment, weapons and ammunition. |
 | [ ] | 5.3 | Restore traversal, occupied vehicle and camera perspective. |
 | [ ] | 6.1 | Restore NPC identity, position, health and death. |
 | [ ] | 6.2 | Restore NPC inventories and equipment. |
-| [ ] | 6.3 | Restore NPC behavior, routines, relationships and objectives. |
+| [ ] | 6.3 | Restore each NPC’s mental state and personality changes made during gameplay. |
+| [ ] | 6.4 | Restore relationships between NPCs and each NPC’s relationship with the player. |
+| [ ] | 6.5 | Resume NPC behavior states, routines and objectives. |
 | [ ] | 7.1 | Restore doors, lights, switches, containers and destructible objects. |
 | [ ] | 7.2 | Restore vehicles, fuel, damage, occupants and cargo. |
 | [ ] | 7.3 | Reconcile spawned, collected and destroyed objects. |
@@ -80,7 +82,7 @@ Loading a game leaves the save files unchanged.
 6. Rename an older save in the Main Menu. Check the new name in the Pause Menu after a restart. Verify its save time, order, slot ID, playtime and backup did not change.
 7. Delete one of two identically named slots after checking the confirmation timestamp. Verify only that slot and its backup disappear. Delete the last save and verify Rename and Delete are disabled.
 8. In the Main Menu, load the older of two slots with different playtimes. Open Pause → Save Game → New Save and check the live playtime without creating a file. It should include elapsed gameplay since restoration and exclude loading time.
-9. Load from the Pause Menu. Verify the default spawn, movement, physics, sound, cursor lock and no weapon discharge from the confirmation click. Cancel a second load and verify the original session remains paused.
+9. Load from the Pause Menu. Verify the saved position (default spawn for legacy slots), movement, physics, sound, cursor lock and no weapon discharge from the confirmation click. Cancel a second load and verify the original session remains paused.
 10. With a temporary save list open, remove the selected test file before confirming. Verify the error leaves the menu usable. Reopen the list to refresh it. Start New Game and check that no previous load request is replayed.
 
 11. Create two saves with different playtimes. Restart and choose Continue. Verify the newest save name appears while loading and elapsed playtime resumes. Rename the older save and repeat.
@@ -343,11 +345,45 @@ a transition the displayed preset is the target. The saved state also retains th
 - **Verification.** Run `WorldPersistenceTests` with `SaveManagerTests`. Also compare saves
   near midnight, during rainfall and with accumulated snow using Continue and both Load Game paths.
 
+## Phase 5.1 — Player position, orientation and health
+
+- **Player state.** Save world position, body rotation, vertical look angle, health and maximum
+  health in `player.body`. Health is the only player survival statistic currently implemented.
+  Add hunger, thirst or stamina when the player has those systems.
+- **Load order.** Validate the player section before switching scenes. Bind the new player after
+  spawn initialization. Temporarily disable the character controller while applying the pose,
+  skip the initial downward move and notify the health bar without applying damage or healing.
+- **Compatibility.** The file format stays at version 2. Version 3 of `game.session` requires
+  the player and both world sections. Session versions 1 and 2 retain the scene's player defaults.
+  Saving again writes the new sections. Loading alone leaves the original file unchanged.
+- **Limits.** Test on foot in an open area. Inventory and equipment follow in Phase 5.2.
+  Until Phase 5.3, loading restores coordinates without reattaching to ladders, seating the
+  player in a vehicle or restoring crouch and camera perspective. A saved seat or ladder
+  position may be unsafe on foot.
+
+## Phase 6 — NPC persistence
+
+Restore NPC identities and physical state first, then inventories and equipment. Complete
+the following steps before NPCs make their first decision after loading.
+
+- **6.3 Mental state and personality.** Save each NPC’s `MentalState` values for `Comfort`,
+  `Calmness` and `Composure`. Save personality changes and overrides to `BaseComfortRate`,
+  `BaseCalmRate` and `ReturnToBaseComposureRate` only when gameplay changes them.
+  Reconnect recovery delegates during initialization and restart the recovery timer.
+  Exclude the delegates and `_timer` from the save file.
+- **6.4 Relationships.** Save each NPC’s relationship traits using stable IDs for other NPCs
+  and the player. Rebuild the relationship dictionary once all participants are available.
+- **6.5 Behavior.** Resume behavior states, routines and objectives after mental states and
+  relationships are restored. Use the restored values for the first decision.
+
+**Verification.** Save while the son is panicking. Reload and confirm his mental state and
+relationships match the save before he acts. Verify that recovery resumes when conditions allow.
+
 ## Integration contract
 
 - Continue rechecks availability at menu startup, on focus, after closing a dialog and on click. `SessionLoad.PrepareLatest` checks primary slots by descending saved UTC time, then ascending GUID for ties. The save type, display name and file modification time do not affect ordering. Skip any slot that fails normal load validation. The click passes the prepared request to the shared scene loader.
 - Both menus call `SceneLoader.LoadSave`. `SessionLoad` reads the selected GUID once at confirmation, checks the saved scene, timestamp and name, and prepares restoration through the session manager. The only supported gameplay scene is `Game`. Validation must succeed before the asynchronous scene switch starts.
-- `PauseMenuController.Start` consumes the prepared session once before resuming gameplay, or creates a fresh session for a normal start. Gameplay registers `game.session`, `world.clock` and `world.weather`. When adding participants that depend on scene objects, separate preflight checks from binding those objects in the destination scene. The session uses scaled Unity time so pausing stops the counter. Tests and simulations can inject their own storage or directory. Run capture and restore synchronously on the main thread with gameplay paused.
+- `PauseMenuController.Start` consumes the prepared session once before resuming gameplay, or creates a fresh session for a normal start. Gameplay registers `game.session`, `player.body`, `world.clock` and `world.weather`. When adding participants that depend on scene objects, separate preflight checks from binding those objects in the destination scene. The session uses scaled Unity time so pausing stops the counter. Tests and simulations can inject their own storage or directory. Run capture and restore synchronously on the main thread with gameplay paused.
 - Implement `SaintAveline.Shared.IPersistent` or derive a plain C# adapter from `JsonPersistent<T>` with a serializable state class. Use a permanent ID such as `world.clock`. Use authored or persisted GUIDs for individual objects. Never derive IDs from display names, scene order or runtime instance IDs.
 - Register each participant once and unregister it on teardown. IDs must stay fixed while registered. Group dynamic populations under stable system IDs so a different animal count does not change the set of sections.
 - `GameSession.Save(name, kind)` returns a new slot GUID. `GameSession.Overwrite(slot)` keeps its GUID, name and type while recording the current scene and playtime. The manager rejects empty registries. Capture must be side-effect free. Store data and stable references instead of Unity objects.
@@ -363,6 +399,6 @@ a transition the displayed preset is the target. The saved state also retains th
 Run `SaveManagerTests` and `WorldPersistenceTests` in the Unity Edit Mode Test Runner.
 The storage tests use temporary directories. Also change a volume setting, restart and confirm the saved preference survives.
 
-The Player and Editor assemblies compiled. All 35 test cases passed when invoked in Unity Edit Mode
-with Unity's JSON serializer. Verify lighting, weather effects, backup rotation, save previews and both
+The Player and Editor assemblies compiled. All 41 persistence test cases passed when invoked in Unity Edit Mode
+with Unity's JSON serializer. Verify player placement, movement, the health bar, lighting, weather, save previews and both
 menu paths in Play Mode and in a standalone build.

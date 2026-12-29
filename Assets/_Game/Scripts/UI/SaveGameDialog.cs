@@ -221,7 +221,8 @@ internal sealed class SaveGameDialog
     {
         var target = _selected;
         string saved = target.SavedUtc.ToLocalTime().ToString("dd MMM yyyy   HH:mm:ss");
-        Prompt("Load game?", $"Load “{target.Metadata.Name}” saved {saved}? The scene will restart at the default spawn. Unsaved progress will be lost.",
+        string spawn = target.HasPlayer ? "Resume at the saved position." : "Start at the default spawn.";
+        Prompt("Load game?", $"Load “{target.Metadata.Name}” saved {saved}? {spawn} Unsaved progress will be lost.",
             null, "Load", _ => _load(target));
     }
 
@@ -252,10 +253,10 @@ internal sealed class SaveGameDialog
         var target = _selected;
         if (target == null)
         {
-            EditSlot("New Save", "Enter a save name. Saves playtime, date, time and weather. Player progress is not saved.", "", "Save", name => _session.Save(name, previewJpeg: _previewJpeg), "Game saved.");
+            EditSlot("New Save", "Enter a save name. Saves time, weather, player position and health. Excludes inventory.", "", "Save", name => _session.Save(name, previewJpeg: _previewJpeg), "Game saved.");
             return;
         }
-        EditSlot("Overwrite save?", $"Replace “{target.Metadata.Name}”? Saves playtime, date, time and weather. Player progress is not saved.",
+        EditSlot("Overwrite save?", $"Replace “{target.Metadata.Name}”? Saves time, weather, player position and health. Excludes inventory.",
             null, "Overwrite", _ => _session.Overwrite(target, _previewJpeg), "Game saved.");
     }
 

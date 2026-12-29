@@ -47,17 +47,22 @@ namespace SaintAveline.Persistence
         public TimeSpan Playtime { get; }
         public string WorldSummary { get; }
         internal bool HasWorld => WorldSummary != null;
+        public bool HasPlayer { get; }
 
         internal SaveSlot(Guid id, SaveData data)
         {
-            var section = Array.Find(data.Sections, item => item.Id == GameSession.SectionId)
-                ?? throw new InvalidDataException("Missing game session.");
-            var state = JsonUtility.FromJson<GameSession.State>(section.Json)
+            var state = JsonUtility.FromJson<GameSession.State>(data.SectionJson(GameSession.SectionId))
                 ?? throw new InvalidDataException("Missing session data.");
             state.Validate();
             if (state.HasWorld)
             {
                 WorldSummary = WorldPersistence.Describe(data);
+            }
+            HasPlayer = state.HasPlayer;
+            if (HasPlayer)
+            {
+                var player = new PlayerPersistence();
+                player.ReadState(data.SectionJson(player.PersistenceId));
             }
             Id = id;
             SavedUtc = new DateTime(data.SavedUtcTicks, DateTimeKind.Utc);
