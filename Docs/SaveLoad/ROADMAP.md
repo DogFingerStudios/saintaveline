@@ -11,7 +11,7 @@ images remain usable and show **No preview available**.
 **Only elapsed playtime resumes.** The player starts at the default spawn with the initial world state.
 Choose **Main Menu → Continue** to load the newest compatible save directly, without a slot picker or confirmation.
 The loading screen shows the selected name. Continue is disabled when no compatible primary save is available.
-Neither loading path writes to disk.
+Loading a game leaves the save files unchanged.
 
 | Done | Phase | Description |
 | --- | --- | --- |
@@ -31,7 +31,11 @@ Neither loading path writes to disk.
 | [x] | 3.2 | **Progress tracking.** Drive the slider and percentage from one value. Render 0% before loading starts, advance with actual asynchronous progress and reserve 100% for gameplay readiness. Use unscaled time while paused. |
 | [x] | 3.3 | **New Game.** Route the existing New Game button through the shared asynchronous scene loader. Keep the screen visible across scene activation and start a fresh session. |
 | [x] | 3.4 | **Load Game and Continue.** Use the same screen for Main Menu Load Game, Main Menu Continue and Pause Menu Load Game. Retain the save name and wait for the selected session to finish restoring. |
-| [ ] | 3.5 | **Completion and recovery.** Block duplicate requests and gameplay input. Render the full bar at 100% before revealing gameplay. On failure, clear the pending request, explain the error and return to a usable menu. |
+| [x] | 3.5.1 | **Measure loading stages.** Record real elapsed time and frame gaps to identify where the bar stalls at 90%. |
+| [x] | 3.5.2 | **Local timing history.** Store recent successful timings in `loading-history.json` and calculate median durations. |
+| [ ] | 3.5.3 | **Adaptive progress.** Weight stages by duration. Ease toward each milestone and catch up quickly when work finishes early. |
+| [ ] | 3.5.4 | **Completion and recovery.** Verify input and duplicate request guards. Show 100% only on success. Clear failed requests, explain the error and return to a usable menu. |
+| [ ] | 3.6 | **Optimize initialization.** Profile the longest frame stalls, spread costly work across frames where safe and compare results with the baseline. |
 | [ ] | 4.1 | Restore calendar and clock alongside existing session playtime. Reuse the existing routine checkpoint logic without duplicating wildlife state. |
 | [ ] | 4.2 | Restore weather, precipitation and environmental conditions. |
 | [ ] | 5.1 | Restore player position, orientation, health and survival statistics. |
@@ -92,8 +96,49 @@ settings. It stays above both scenes until gameplay is ready.
 3. The destination pause controller creates or restores the session in `Start`. After scene activation
    and successful session setup, the loader shows 100% for a frame and resumes gameplay.
 
-Phase 3.5 still covers failure reporting, recovery to a usable menu and testing input during transitions.
 Run `LoadingScreenTests` in Edit Mode to check progress, the initial layout and literal save names.
+
+## Phases 3.5.1 and 3.5.2 — Loading diagnostics
+
+Filter the Unity Console or player log for `[Loading]` after New Game, Continue or a confirmed
+Load Game. Each successful transition reports elapsed seconds, recent medians and the longest
+gap between loader updates. The clock runs while gameplay is paused. The initial 0% and final
+100% display frames, save validation before the transition and history I/O are outside the measurement.
+
+| Measurement | Scope |
+| --- | --- |
+| `SceneLoading` | From the asynchronous load request until the loader observes 90% and releases scene activation. |
+| `SceneActivation` | From activation release until Unity finishes and the session is ready, minus synchronous session setup. Includes other scene startup work. |
+| `SessionCreation` | Time to create a fresh session for New Game. |
+| `SessionRestore` | Time to apply a prepared session for Continue or Load Game. |
+
+A long activation interval with a short maximum frame gap means the loader continued to update.
+A large gap identifies a period to investigate in the Profiler. It cannot identify an individual
+system. World, NPC and wildlife startup remain grouped until they expose separate timing boundaries.
+
+The version 1 file at `Application.persistentDataPath/loading-history.json` sits beside `settings.json`.
+It stores the last 10 positive, finite durations per stage in seconds, oldest first. The loader
+updates it atomically after gameplay resumes. It never writes this data to a save slot.
+Missing or incompatible data starts a new history. Invalid samples are discarded. Read or write
+errors can produce a warning without blocking gameplay. Delete this file to reset the medians.
+Bump the history version if stage definitions change.
+
+Run `LoadingHistoryTests` in Edit Mode for timing, retention, median and file recovery checks.
+The displayed percentage still follows Unity progress until Phase 3.5.3.
+
+## Phases 3.5.3–3.6 planned improvements
+
+**Separate confirmed and displayed progress.** At the start of a load, divide the bar among the
+applicable stages in proportion to their median durations or default estimates. Keep those boundaries
+fixed for that load. Skip save restoration for New Game.
+
+- Advance the bar and label together in 1% steps. Vary the interval slightly and slow down near the next milestone.
+- Stop one percentage point short of an unconfirmed milestone. For example, hold at 24% until the first 25% of work is confirmed.
+- If confirmation arrives at 17%, catch up quickly to 25% and continue. Never reverse the bar or delay gameplay to finish an estimate.
+- Reserve 100% for a ready session. Render the full bar for one frame before revealing gameplay.
+
+**Address frame stalls separately.** The bar cannot animate while the main thread is blocked.
+Compare total load time and the longest frame gap before and after each optimization in a standalone build.
 
 ## Phase 3 acceptance checks
 
@@ -101,6 +146,8 @@ Run `LoadingScreenTests` in Edit Mode to check progress, the initial layout and 
 - Check fast and slow loads. The bar starts empty at 0%, stays synchronized with the number, never moves backward and visibly reaches 100% before gameplay appears. Avoid artificial delays.
 - Load from paused gameplay. Verify progress continues while paused, the old scene never flashes through and gameplay input, audio and time resume only when ready.
 - Cancel before confirming a load, then test a missing save and a failed scene transition. Verify no false 100%, stuck overlay or stale restore on the next New Game.
+- Simulate early and late stage completion. Verify catch-up, the milestone cap and a synchronized label while paused.
+- Test missing, corrupt and incompatible history, an unwritable folder and more than 10 successful loads. Verify fallback estimates, sample retention and exclusion of failed loads.
 
 ## Integration contract
 

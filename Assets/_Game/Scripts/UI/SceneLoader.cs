@@ -1,4 +1,4 @@
-// AI: SceneLoader keeps one progress screen alive until the destination session is ready.
+// AI: SceneLoader manages the shared progress screen and times successful gameplay transitions.
 using System;
 using System.Collections;
 using SaintAveline.Persistence;
@@ -18,6 +18,7 @@ public class SceneLoader : MonoBehaviour
     private PanelSettings _panel;
     private SessionLoad _request;
     private Action _resume;
+    private LoadingTimings _timings;
 
     internal static bool IsLoading => _active != null;
 
@@ -87,26 +88,49 @@ public class SceneLoader : MonoBehaviour
             // AI: UI events can arrive after the panel update. Allow a full frame to render zero.
             yield return null;
             yield return null;
+            _timings = new LoadingTimings(Time.realtimeSinceStartupAsDouble, _request != null);
             var operation = SceneManager.LoadSceneAsync(_gameplayScene, LoadSceneMode.Single);
             if (operation == null)
             {
                 throw new InvalidOperationException("Unity could not start loading the gameplay scene.");
             }
 
-            // AI: Frame yields continue even when loading from a paused game.
-            while (!operation.isDone)
+            // AI: Hold activation until we observe the 90% boundary, even on a fast load.
+            operation.allowSceneActivation = false;
+            try
             {
+                while (operation.progress < 0.9f)
+                {
+                    screen.ReportSceneProgress(operation.progress);
+                    yield return null;
+                    _timings.Frame(Time.realtimeSinceStartupAsDouble);
+                }
                 screen.ReportSceneProgress(operation.progress);
-                yield return null;
+                _timings.BeginActivation(Time.realtimeSinceStartupAsDouble);
+            }
+            finally
+            {
+                operation.allowSceneActivation = true;
             }
 
+            while (!operation.isDone)
+            {
+                yield return null;
+                _timings.Frame(Time.realtimeSinceStartupAsDouble);
+            }
             screen.ReportSceneProgress(1f);
-            yield return null;
+            if (_resume == null)
+            {
+                // AI: Allow Start to run if the operation completed before session registration.
+                yield return null;
+                _timings.Frame(Time.realtimeSinceStartupAsDouble);
+            }
             if (_resume == null)
             {
                 throw new InvalidOperationException("The gameplay scene did not initialize its session.");
             }
 
+            _timings.Complete(Time.realtimeSinceStartupAsDouble);
             screen.SetProgress(100);
             yield return null;
         }
@@ -118,14 +142,20 @@ public class SceneLoader : MonoBehaviour
             Destroy(gameObject);
         }
         _resume();
+        string path = LoadingHistory.FilePath;
+        var history = LoadingHistory.Read(path);
+        history.Record(path, _timings);
+        Debug.Log($"{_timings} {history.DescribeMedians(_timings.Restoring)}");
     }
 
     internal static GameSession OpenSession(ISaveStorage storage, string scene, Action resume)
     {
         var loader = scene == _gameplayScene ? _active : null;
+        double started = Time.realtimeSinceStartupAsDouble;
         var session = loader?._request?.Complete(scene) ?? new GameSession(storage, scene, () => Time.timeAsDouble);
         if (loader != null)
         {
+            loader._timings.SessionReady(Time.realtimeSinceStartupAsDouble - started);
             loader._resume = resume;
         }
         return session;
