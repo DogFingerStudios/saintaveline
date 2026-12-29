@@ -45,16 +45,7 @@ public class PauseMenuController : MonoBehaviour
 
     private void Start()
     {
-        string scene = gameObject.scene.name;
-        Session = SceneLoader.TakeSession(scene);
-        if (Session == null)
-        {
-            Session = new GameSession(_storage, scene, () => Time.timeAsDouble);
-            return;
-        }
-
-        // AI: The input manager has started and the session has applied all registered state.
-        EnterGameplay(1f, Time.fixedDeltaTime);
+        Session = SceneLoader.OpenSession(_storage, gameObject.scene.name, () => EnterGameplay(1f, Time.fixedDeltaTime));
     }
 
     private void OnDestroy()
@@ -88,7 +79,7 @@ public class PauseMenuController : MonoBehaviour
 
     private void LoadSave(SaveSlot slot)
     {
-        SceneLoader.LoadSave(_storage, slot);
+        SceneLoader.LoadSave(GetComponent<UIDocument>().panelSettings, _storage, slot);
         Time.fixedDeltaTime = _cachedFixedDelta;
     }
 

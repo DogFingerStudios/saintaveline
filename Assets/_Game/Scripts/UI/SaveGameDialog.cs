@@ -24,7 +24,6 @@ internal sealed class SaveGameDialog
     private readonly Label _details = new();
     private readonly Action _close;
     private readonly Action<SaveSlot> _load;
-    private bool _loading;
     private readonly VisualElement _screen;
     private VisualElement _modal;
     private Button _row;
@@ -79,14 +78,6 @@ internal sealed class SaveGameDialog
             screen.style.backgroundImage = new StyleBackground(background);
             screen.style.backgroundSize = new BackgroundSize(BackgroundSizeType.Cover);
         }
-    }
-
-    internal static void ShowLoading(VisualElement screen, Sprite background, string name)
-    {
-        StyleScreen(screen, background);
-        var card = Add(screen, new VisualElement(), "save-card");
-        Add(card, new Label("Loading…"), "save-place");
-        Add(card, new Label(name) { enableRichText = false }, "save-details");
     }
 
     internal void ShowError(string message)
@@ -230,14 +221,7 @@ internal sealed class SaveGameDialog
         var target = _selected;
         string saved = target.SavedUtc.ToLocalTime().ToString("dd MMM yyyy   HH:mm:ss");
         Prompt("Load game?", $"Load “{target.Metadata.Name}” saved {saved}? This restarts the scene and restores playtime only. Unsaved progress will be lost.",
-            null, "Load", _ =>
-            {
-                _load(target);
-                _loading = true;
-                _modal.Q<Label>(className: "save-place").text = "Loading…";
-                _modal.Q<Label>(className: "save-details").text = target.Metadata.Name;
-                _modal.Q(className: "save-line").SetEnabled(false);
-            });
+            null, "Load", _ => _load(target));
     }
 
     private void BeginRename()
@@ -328,7 +312,7 @@ internal sealed class SaveGameDialog
 
     public void Back()
     {
-        if (_loading)
+        if (SceneLoader.IsLoading)
         {
             return;
         }

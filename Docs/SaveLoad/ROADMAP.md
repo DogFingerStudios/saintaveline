@@ -28,9 +28,9 @@ Neither loading path writes to disk.
 | [x] | 2.3.6 | **Continue.** Use the same load flow for the newest compatible save. Disable Continue when none qualify. |
 | [x] | 2.4 | Capture gameplay before the pause menu appears. Show thumbnails and a larger selected preview in both menus. Preserve older saves without previews. |
 | [x] | 3.1 | **Loading screen layout.** Reuse the full-screen Main Menu and Splash Screen background, cover scaling and menu typography. Add a read-only horizontal slider and a whole-number percentage. |
-| [ ] | 3.2 | **Progress tracking.** Drive the slider and percentage from one value. Render 0% before loading starts, advance with actual asynchronous progress and reserve 100% for gameplay readiness. Use unscaled time while paused. |
-| [ ] | 3.3 | **New Game.** Route the existing New Game button through the shared asynchronous scene loader. Keep the screen visible across scene activation and start a fresh session. |
-| [ ] | 3.4 | **Load Game and Continue.** Use the same screen for Main Menu Load Game, Main Menu Continue and Pause Menu Load Game. Retain the save name and wait for the selected session to finish restoring. |
+| [x] | 3.2 | **Progress tracking.** Drive the slider and percentage from one value. Render 0% before loading starts, advance with actual asynchronous progress and reserve 100% for gameplay readiness. Use unscaled time while paused. |
+| [x] | 3.3 | **New Game.** Route the existing New Game button through the shared asynchronous scene loader. Keep the screen visible across scene activation and start a fresh session. |
+| [x] | 3.4 | **Load Game and Continue.** Use the same screen for Main Menu Load Game, Main Menu Continue and Pause Menu Load Game. Retain the save name and wait for the selected session to finish restoring. |
 | [ ] | 3.5 | **Completion and recovery.** Block duplicate requests and gameplay input. Render the full bar at 100% before revealing gameplay. On failure, clear the pending request, explain the error and return to a usable menu. |
 | [ ] | 4.1 | Restore calendar and clock alongside existing session playtime. Reuse the existing routine checkpoint logic without duplicating wildlife state. |
 | [ ] | 4.2 | Restore weather, precipitation and environmental conditions. |
@@ -80,20 +80,20 @@ For each menu operation, test cancellation and failure as well as success. Keep 
 4. Rename, cancel deletion, then delete a slot. Verify the image remains after rename and cancellation. Other slots keep their own images.
 5. Open a pre-2.4 save and a test save with invalid preview text. Verify the fallback appears and both slots remain loadable. Repeat at wide and narrow resolutions in Play Mode and a standalone build.
 
-## Phase 3.1 layout preview
+## Phase 3.1–3.4 loading screen
 
-Open **Tools → Saint Aveline → Preview Loading Screen** in the Unity Editor. Resize the window
-and use the controls below the artwork to preview the screen without entering Play Mode.
-Leave **Save name** empty for New Game or enter a slot name to preview a saved game.
-Set **Preview progress (%)** to 0, 50 and 100. The bar inside the screen is read-only.
+Use **New Game**, **Continue** or **Load Game** to see the screen. The separate Editor preview
+has been removed. The screen uses the menu artwork, Arvo font and a copy of the caller's panel
+settings. It stays above both scenes until gameplay is ready.
 
-The preview uses the runtime `SaintAveline.UI.LoadingScreen` element. Its `SetProgress(int)`
-method takes a whole percentage and clamps it to 0–100. The layout reuses the menu artwork,
-Arvo font and save dialog styles. Run `LoadingScreenTests` in Edit Mode to check the initial
-state, percentage limits and literal save names.
+1. New Game starts fresh. Continue and both Load Game dialogs pass a validated save to the same loader.
+2. The loader pauses game time and audio, renders 0%, then calls `LoadSceneAsync`. It checks progress
+   each frame independently of the time scale. The bar and number share one value capped at 99%.
+3. The destination pause controller creates or restores the session in `Start`. After scene activation
+   and successful session setup, the loader shows 100% for a frame and resumes gameplay.
 
-The current game still uses its existing loading messages. Phase 3.2 supplies live progress.
-Phases 3.3 and 3.4 connect the layout to New Game, Load Game and Continue.
+Phase 3.5 still covers failure reporting, recovery to a usable menu and testing input during transitions.
+Run `LoadingScreenTests` in Edit Mode to check progress, the initial layout and literal save names.
 
 ## Phase 3 acceptance checks
 

@@ -64,7 +64,7 @@ public class InputManager : MonoBehaviour
     private bool _waitForMouseRelease;
 
     // AI: Only a fresh press in gameplay can start an attack.
-    public bool CanAttack => (!_gameplayOnly || Cursor.lockState == CursorLockMode.Locked) &&
+    public bool CanAttack => !SceneLoader.IsLoading && (!_gameplayOnly || Cursor.lockState == CursorLockMode.Locked) &&
         CurrentState == InputState.Gameplay && Time.frameCount != _gameplayResumedFrame && !_waitForMouseRelease;
 
     public void ReturnToGameplay()
@@ -76,6 +76,11 @@ public class InputManager : MonoBehaviour
 
     private void Update()
     {
+        if (SceneLoader.IsLoading)
+        {
+            return;
+        }
+
         if (!Input.GetMouseButton(0))
         {
             _waitForMouseRelease = false;

@@ -25,6 +25,22 @@ public sealed class LoadingScreenTests
     }
 
     [Test]
+    public void SceneProgressNeverRegressesOrFinishesBeforeSessionReadiness()
+    {
+        var screen = new LoadingScreen("Downtown");
+        screen.ReportSceneProgress(0.625f);
+        AssertProgress(screen, 62);
+        screen.ReportSceneProgress(0.4f);
+        AssertProgress(screen, 62);
+        screen.ReportSceneProgress(1f);
+        AssertProgress(screen, 99);
+        screen.SetProgress(100);
+        screen.ReportSceneProgress(0.9f);
+        AssertProgress(screen, 100);
+        Assert.AreEqual("Downtown", screen.SaveName);
+    }
+
+    [Test]
     public void SaveNameIsLiteralText()
     {
         const string name = "<b>West Pier</b>";

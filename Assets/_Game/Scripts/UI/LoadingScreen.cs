@@ -10,6 +10,8 @@ namespace SaintAveline.UI
         private readonly Label _percentage = new();
         private readonly Label _slot = new() { enableRichText = false };
 
+        private int _progress;
+
         public string SaveName
         {
             get => _slot.text;
@@ -51,11 +53,21 @@ namespace SaintAveline.UI
             SetProgress(0);
         }
 
+        public void ReportSceneProgress(float progress)
+        {
+            // AI: Scene activation can finish before the saved session is restored.
+            int percent = Mathf.Min(99, Mathf.FloorToInt(progress * 100f));
+            if (percent > _progress)
+            {
+                SetProgress(percent);
+            }
+        }
+
         public void SetProgress(int percent)
         {
-            int value = Mathf.Clamp(percent, 0, 100);
-            _fill.style.width = Length.Percent(value);
-            _percentage.text = $"{value}%";
+            _progress = Mathf.Clamp(percent, 0, 100);
+            _fill.style.width = Length.Percent(_progress);
+            _percentage.text = $"{_progress}%";
         }
     }
 }

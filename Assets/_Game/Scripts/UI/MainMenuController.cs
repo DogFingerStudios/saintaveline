@@ -50,6 +50,11 @@ public class MainMenuController : MonoBehaviour
         return request;
     }
 
+    public void NewGame()
+    {
+        SceneLoader.Begin(_panelSettings);
+    }
+
     private void ContinueGame()
     {
         // AI: Recheck the files on click in case the catalog changed while the menu was open.
@@ -62,15 +67,13 @@ public class MainMenuController : MonoBehaviour
 
         try
         {
-            SceneLoader.LoadSave(request);
+            SceneLoader.Begin(_panelSettings, request);
         }
         catch (System.Exception error)
         {
             Debug.LogException(error);
             OpenLoadDialog(_continue, "Could not start the gameplay scene. Check the player log.");
-            return;
         }
-        SaveGameDialog.ShowLoading(OpenDialog(), _menuBackground, request.Name);
     }
 
     private MenuButton AddButton(string title, int index)
@@ -89,7 +92,7 @@ public class MainMenuController : MonoBehaviour
         if (screen != null)
         {
             _browser = new SaveGameDialog(screen, _menuBackground, _storage, () => CloseDialog(button),
-                slot => SceneLoader.LoadSave(_storage, slot));
+                slot => SceneLoader.LoadSave(_panelSettings, _storage, slot));
             if (error != null)
             {
                 _browser.ShowError(error);
