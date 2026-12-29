@@ -1,8 +1,9 @@
+// AI: Share NPC action deadlines across a group without replaying actions on load.
 #nullable enable
 using UnityEngine;
 using System.Collections.Generic;
 using System;
-using System.Collections.Concurrent;
+
 
 public class GroupAction
 {
@@ -18,23 +19,30 @@ public class Group
     [SerializeField]
     public List<BaseNPC> Members = new();
 
-    private ConcurrentDictionary<string, byte> _executedActions = new();
+    private readonly Dictionary<string, double> _deadlines = new();
 
-    private async void ScheduleRemove(string id, float coolDown)
-    {         
-        await System.Threading.Tasks.Task.Delay((int)(coolDown * 1000));
-        _executedActions.TryRemove(id, out _);
+    internal float Remaining(string id)
+    {
+        return _deadlines.TryGetValue(id, out var deadline)
+            ? Mathf.Max(0f, (float)(deadline - Time.realtimeSinceStartupAsDouble)) : 0f;
+    }
+
+    internal void RestoreCooldown(string id, float seconds)
+    {
+        if (seconds > Remaining(id))
+        {
+            _deadlines[id] = Time.realtimeSinceStartupAsDouble + seconds;
+        }
     }
 
     public BaseNPC? TakeAction(GroupAction action)
     {
-        if (_executedActions.ContainsKey(action.ID)) return null;
-
+        if (Remaining(action.ID) > 0f)
+        {
+            return null;
+        }
         action.Action();
-        _executedActions.TryAdd(action.ID, 0);
-
-        if (action.Cooldown > 0.0f) ScheduleRemove(action.ID, action.Cooldown);
-
+        RestoreCooldown(action.ID, action.Cooldown > 0f ? action.Cooldown : float.PositiveInfinity);
         return action.Initiator;
     }
 }

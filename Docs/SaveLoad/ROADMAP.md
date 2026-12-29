@@ -59,7 +59,7 @@ Loading a game leaves the save files unchanged.
 | [x] | 6.3 | Restore NPC mental state, personality changes and recovery rates. Inspect live values in the Editor. |
 | [x] | 6.4 | Restore relationships between NPCs and each NPC’s relationship with the player. |
 | [x] | 6.4.1 | Inspect live relationships with the keyboard in the Editor mental state overlay. |
-| [ ] | 6.5 | Resume NPC behavior states, routines and objectives. |
+| [x] | 6.5 | Restore the NPC behavior stack, targets, patrol and investigation progress, commands and cooldowns. |
 | [ ] | 7.1 | Restore doors, lights, switches, containers and destructible objects. |
 | [ ] | 7.2 | Restore vehicles, fuel, damage, occupants and cargo. |
 | [ ] | 7.3 | Reconcile spawned, collected and destroyed objects. |
@@ -489,13 +489,34 @@ selected person. Compare all four values before saving and after loading by reop
 the overlay. Track the other NPC to check the reverse direction separately.
 The overlay and its keyboard controls are excluded from Player builds.
 
-### Remaining NPC work
+### Phase 6.5 — NPC behavior, objectives and cooldowns
 
-- **6.5 Behavior.** Resume behavior states, routines and objectives after mental states and
-  relationships are restored. Use the restored values for the first decision.
+Version 5 of `npc.bodies` stores each living NPC's behavior stack from the oldest
+suspended objective to the active state. Session version 6 stays unchanged. Earlier
+saves use scene defaults for behavior and upgrade on the next save.
 
-**Verification.** Save while the son is panicking. Reload and confirm his mental state and
-relationships match the save before he acts. Verify that recovery resumes when conditions allow.
+- **Combat.** A guard can resume attacking the same player or NPC. Moving out of attack
+  range resumes pursuit. Losing the target resumes the previous patrol or guard post.
+  Loading and resuming an existing pursuit do not replay its initial warning.
+- **Routines.** Restore the patrol waypoint index, guard post and facing, scan progress,
+  idle turn phase, queued sound investigation, investigation point and return leg.
+  Keep the authored order of patrol points stable across scene revisions.
+- **Friendly commands.** Resume Stay, Follow or Go To without repeating the original
+  obedience decision. Follow uses permanent character IDs. Go To uses the saved world position.
+- **Timing.** Store the remaining firing, follow and path refresh delays in seconds.
+  The shared guard warning retains its real-time cooldown. NPC decisions wait while
+  game time is paused. Navigation rebuilds paths from objectives after tiles are ready.
+- **Restore order.** Apply bodies, inventories, minds and relationships first. Bind targets
+  from the same character registry as relationships. Resume only the active state after
+  movement initializes. Inactive actors wait for activation. Dead actors stay dead.
+- **Compatibility.** Validate state keys, target IDs, coordinates and timers before changing
+  scenes. If a saved target has died or disappeared, or a waypoint no longer exists,
+  resume the last usable objective or use the scene default. The separate movement
+  machine rebuilds traversal from the objective. Exact ladder poses and animation frames
+  are outside this save format.
+
+To add a behavior, implement its capture and resume hooks and register its stable key
+and constructor in `NPCBehavior`. Keep initial actions such as voice lines in `Enter`.
 
 ## Integration contract
 
@@ -517,6 +538,6 @@ relationships match the save before he acts. Verify that recovery resumes when c
 Run `SaveManagerTests` and `WorldPersistenceTests` in the Unity Edit Mode Test Runner.
 The storage tests use temporary directories. Also change a volume setting, restart and confirm the saved preference survives.
 
-The Player and Editor assemblies compiled. All 89 persistence, menu and overlay test cases passed when invoked in Unity Edit Mode
+The Player and Editor assemblies compiled. All 97 persistence, menu and overlay test cases passed when invoked in Unity Edit Mode
 with Unity's JSON serializer. Verify the live overlay in Editor Play Mode. Check NPC relationships, mental state, inventory transfers, equipment, navigation, death, ladders, vehicle controls, camera perspective, inventory, reloading, player placement, movement, the health bar, lighting, weather, save previews and both
 menu paths in Play Mode and in a standalone build.

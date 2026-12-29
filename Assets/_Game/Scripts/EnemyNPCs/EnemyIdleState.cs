@@ -1,12 +1,44 @@
-// AI: EnemyIdleState handles nearby gunshots and wildlife alarms during enemy behavior.
+// AI: Save the guard post, facing direction, scan progress and pending sound response.
 #nullable enable
+using SaintAveline.Persistence;
 
 using UnityEngine;
 using System.Linq;
 
-[NPCStateTag("EnemyIdle")]
+[NPCStateTag(EnemyIdleState.Key)]
 public class EnemyIdleState : NPCState
 {
+    internal const string Key = "EnemyIdle";
+
+    internal override NPCState? Pending => _nextState;
+
+    internal override NPCBehavior Capture(NPCRelationships actors) => new()
+    {
+        Kind = Key,
+        Origin = _defaultPosition ?? _enemyNPC.transform.position,
+        Point = _originalDirection,
+        ScanElapsed = _timer,
+        IdleElapsed = _idleOscillationTime
+    };
+
+    internal EnemyIdleState(EnemyNPC npc, NPCBehavior frame) : this(npc)
+    {
+        _defaultPosition = frame.Origin;
+        _originalDirection = frame.Point;
+        _timer = frame.ScanElapsed;
+        _idleOscillationTime = frame.IdleElapsed;
+        _firstTime = false;
+    }
+
+    internal override void Resume()
+    {
+        // AI: Keep the saved facing and oscillation phase until the next simulation tick.
+        if (_firstTime)
+        {
+            Enter();
+        }
+    }
+
     private Vector3 _originalDirection;
     private readonly EnemyNPC _enemyNPC;
 

@@ -1,4 +1,4 @@
-// AI: Restore NPC bodies, inventories, mental states and relationships by permanent ID and retain deaths after the corpse fades.
+// AI: Restore NPC bodies, inventories, minds, relationships and behavior in dependency order.
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -27,6 +27,8 @@ namespace SaintAveline.Persistence
             public float MaxHealth;
             public bool Active;
             public NPCMind Mind;
+            public NPCBehavior[] Behavior;
+            public float WarningIn;
             public bool UseInitialMind;
             [NonSerialized] public NPCMind.Baseline Baseline;
             public bool UseInitialInventory;
@@ -38,6 +40,8 @@ namespace SaintAveline.Persistence
                 npc.transform.GetPositionAndRotation(out Position, out Rotation);
                 Health = npc.Health;
                 MaxHealth = npc.MaxHealth;
+                Behavior = Array.Empty<NPCBehavior>();
+                WarningIn = 0f;
                 Mind = npc.IsAlive ? Baseline.Capture(npc.Profile) : null;
                 Active = npc.IsAlive && npc.gameObject.activeSelf;
                 UseInitialInventory = npc.IsAlive && !npc.InventoryInitialized;
@@ -83,7 +87,7 @@ namespace SaintAveline.Persistence
 
         private readonly CharacterInventory _inventory = new();
         private readonly NPCRelationships _relationships = new();
-        private const int _currentVersion = 4;
+        private const int _currentVersion = 5;
 
         public override string PersistenceId => "npc.bodies";
         private readonly Dictionary<string, BaseNPC> _actors = new(StringComparer.OrdinalIgnoreCase);
@@ -133,7 +137,14 @@ namespace SaintAveline.Persistence
             {
                 if (pair.Value)
                 {
-                    _records[pair.Key].Capture(pair.Value, _inventory);
+                    var body = _records[pair.Key];
+                    var npc = pair.Value;
+                    body.Capture(npc, _inventory);
+                    if (npc.IsAlive)
+                    {
+                        body.Behavior = NPCBehavior.Capture(npc.StateMachine, _relationships);
+                        body.WarningIn = npc.Group?.Remaining(EnemyFollowState.Warning) ?? 0f;
+                    }
                 }
             }
             var members = new Body[_records.Count];
@@ -176,6 +187,17 @@ namespace SaintAveline.Persistence
             {
                 NPCRelationships.Validate(state.Relationships, ids);
             }
+            if (state.Version >= 5)
+            {
+                foreach (var body in state.Members)
+                {
+                    NPCBehavior.Validate(body.Behavior, body.Id, ids);
+                    if (!float.IsFinite(body.WarningIn) || body.WarningIn < 0 || (body.Health == 0 && body.Behavior.Length > 0))
+                    {
+                        throw new InvalidDataException("Invalid NPC cooldown or death state.");
+                    }
+                }
+            }
         }
 
         protected override void Restore(State state)
@@ -190,6 +212,11 @@ namespace SaintAveline.Persistence
                         body.UseInitialInventory = true;
                     }
                     // AI: An absent legacy NPC has no authored profile until it returns to the scene.
+                    if (state.Version < 5)
+                    {
+                        body.Behavior = Array.Empty<NPCBehavior>();
+                        body.WarningIn = 0f;
+                    }
                     body.UseInitialMind |= state.Version < 3;
                     if (_actors.TryGetValue(body.Id, out var npc))
                     {
@@ -203,6 +230,17 @@ namespace SaintAveline.Persistence
                 if (state.Version >= 4)
                 {
                     _relationships.Restore(state, _actors);
+                }
+                if (state.Version >= 5)
+                {
+                    foreach (var body in state.Members)
+                    {
+                        if (body.Health > 0 && _actors.TryGetValue(body.Id, out var npc) && npc)
+                        {
+                            npc.Group?.RestoreCooldown(EnemyFollowState.Warning, body.WarningIn);
+                            NPCBehavior.Restore(npc, body.Behavior, _relationships);
+                        }
+                    }
                 }
             });
         }

@@ -1,4 +1,4 @@
-// AI: Translate directed relationships between scene characters and permanent save IDs.
+// AI: Resolve behavior targets and directed relationships using the same permanent character IDs.
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -35,6 +35,24 @@ namespace SaintAveline.Persistence
             _ids.Add(target.gameObject, id);
             _targets.Add(id, target);
         }
+
+        public string Identify(Transform target)
+        {
+            if (!target)
+            {
+                return null;
+            }
+            var actor = target.GetComponentInParent<GameEntity>();
+            return actor && _ids.TryGetValue(actor.gameObject, out var id) ? id : null;
+        }
+
+        public GameEntity Resolve(string id)
+        {
+            return !string.IsNullOrEmpty(id) && _targets.TryGetValue(id, out var actor) && actor && actor.IsAlive
+                ? actor : null;
+        }
+
+        public static bool Known(string id, HashSet<string> ids) => id == _playerId || ids.Contains(id);
 
         public Link[] Capture(IEnumerable<BaseNPC> actors)
         {
@@ -81,7 +99,7 @@ namespace SaintAveline.Persistence
             foreach (var link in links)
             {
                 if (link == null || !ids.Contains(link.From) ||
-                    (link.To != _playerId && !ids.Contains(link.To)) || ids.Comparer.Equals(link.From, link.To) ||
+                    !Known(link.To, ids) || ids.Comparer.Equals(link.From, link.To) ||
                     !seen.Add(link.From + "/" + link.To))
                 {
                     throw new InvalidDataException("Invalid or duplicate NPC relationship.");

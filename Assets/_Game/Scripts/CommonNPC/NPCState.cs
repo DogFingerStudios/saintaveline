@@ -1,4 +1,6 @@
+// AI: Define NPC state transitions and hooks for saving and resuming an objective.
 #nullable enable
+using SaintAveline.Persistence;
 
 public class NPCStateReturnValue
 {
@@ -33,6 +35,15 @@ public abstract class NPCState
     }
 
     public virtual UnityEngine.Transform? FollowTarget => null;
+
+    internal virtual NPCState? Pending => null;
+
+    internal virtual NPCBehavior Capture(NPCRelationships actors)
+    {
+        throw new System.IO.InvalidDataException($"No saved behavior for {GetType().Name}.");
+    }
+
+    internal virtual void Resume() => Enter();
 
     public abstract void Enter();
     public abstract void Exit();

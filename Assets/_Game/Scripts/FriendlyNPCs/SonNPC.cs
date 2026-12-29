@@ -1,4 +1,4 @@
-// AI: Supply the son's initial player relationship and idle behavior.
+// AI: Supply the son's initial player relationship and default to idle only without saved behavior.
 using UnityEngine;
 
 public class SonNPC : FriendlyNPC
@@ -13,7 +13,10 @@ public class SonNPC : FriendlyNPC
     protected override void Start()
     {
         base.Start();
-        stateMachine.SetState(new NPCIdleState(this));
+        if (stateMachine.CurrentState == null)
+        {
+            stateMachine.SetState(new NPCIdleState(this));
+        }
     }
 
     private void onGunFired()

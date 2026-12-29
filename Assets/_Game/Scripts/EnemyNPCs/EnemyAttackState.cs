@@ -1,12 +1,28 @@
+// AI: Fire at a specific character and preserve the remaining delay between shots.
 #nullable enable
+using SaintAveline.Persistence;
 
 using UnityEngine;
 using System.Collections;
 using System.Collections.Generic;
 
-[NPCStateTag("EnemyAttack")]
+[NPCStateTag(EnemyAttackState.Key)]
 public class EnemyAttackState : NPCState
-{  
+{
+    internal const string Key = "EnemyAttack";
+
+    internal override NPCBehavior Capture(NPCRelationships actors) => new()
+    {
+        Kind = Key,
+        Target = actors.Identify(_targetEntity ? _targetEntity.transform : null),
+        FireIn = NPCBehavior.Remaining(_nextFireTime)
+    };
+
+    internal EnemyAttackState(BaseNPC npc, GameEntity target, NPCBehavior frame) : this(npc, target)
+    {
+        _nextFireTime = Time.time + frame.FireIn;
+    }
+
     public float fireRate = 1f;
     public float range = 50f;
     public float damage = 10f;
@@ -14,19 +30,21 @@ public class EnemyAttackState : NPCState
 
     [Header("Audio")]
     [Tooltip("Audio clip to play when the gun is fired.")]
-    private AudioSource _audioSource;
+    private AudioSource _audioSource = null!;
 
     private float _nextFireTime = 0f;
-    private LineRenderer _lineRenderer;
+    private LineRenderer _lineRenderer = null!;
     private readonly GameEntity _targetEntity;
 
     public EnemyAttackState(BaseNPC npc, GameEntity target)
         : base(npc)
     {
-        if (this.NPC!.Target == null)
-        {
-            throw new System.Exception("BaseNPC is not an EnemyNPC. Cannot enter attack state.");
-        }
+        _targetEntity = target;
+    }
+
+    public override void Enter()
+    {
+        NPC!.Target = _targetEntity.transform;
 
         _lineRenderer = this.NPC!.GetComponent<LineRenderer>();
         _lineRenderer.enabled = false;
@@ -48,22 +66,15 @@ public class EnemyAttackState : NPCState
         _audioSource.SetCustomCurve(AudioSourceCurveType.CustomRolloff, rolloff);
         _audioSource.maxDistance = 50f; // Can tweak based on how far you want it heard
 
-        _targetEntity = target;
-    }
-
-    public override void Enter()
-    {
-        // nothing to do
     }
 
     public override void Exit()
     {
-        // nothing to do
     }
 
     public override NPCStateReturnValue? Update()
     {
-        if (_targetEntity!.IsAlive == false)
+        if (!_targetEntity || !_targetEntity.IsAlive)
         {
             // Target is dead, go back to idle state
             return new NPCStateReturnValue(NPCStateReturnValue.ActionType.PopState);

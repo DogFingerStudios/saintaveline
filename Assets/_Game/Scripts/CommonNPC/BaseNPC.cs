@@ -1,4 +1,4 @@
-// AI: Manage common NPC movement, hearing, composure and muzzle-relative aim. Wildlife calls give location cues only.
+// AI: Manage NPC movement, hearing, composure and aim. Resume saved behavior after movement initializes.
 #nullable enable
 using SaintAveline.Combat;
 
@@ -188,6 +188,7 @@ public class BaseNPC : CharacterEntity, IHearingSensor
             _walking = new NPCWalkingState(this, agent);
             _movement.SetState(_walking);
         }
+        stateMachine.Resume();
     }
 
     public void Panic()
@@ -214,6 +215,11 @@ public class BaseNPC : CharacterEntity, IHearingSensor
 
     protected override void Update()
     {
+        // AI: Unity still calls Update while the loading screen or pause menu holds time.
+        if (Time.timeScale == 0f)
+        {
+            return;
+        }
         _entityProfile.MentalState.Tick();
         _movement.Update();
         stateMachine.Update();
@@ -229,6 +235,10 @@ public class BaseNPC : CharacterEntity, IHearingSensor
         if (_walking != null && IsAlive)
         {
             _movement.SetState(_walking);
+        }
+        if (didStart)
+        {
+            stateMachine.Resume();
         }
         StimulusBus.Register(this);
         StimulusBus.OnSoundEmitted += HandleSound;

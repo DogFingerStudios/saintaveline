@@ -1,4 +1,4 @@
-// AI: Exercise clock, weather, player, inventory, traversal and NPC persistence with isolated saves, plus Editor overlay controls.
+// AI: Exercise clock, weather, player, inventory, traversal and NPC behavior and persistence with isolated saves, plus Editor overlay controls.
 using System;
 using System.IO;
 using System.Reflection;
@@ -1154,7 +1154,7 @@ public sealed class WorldPersistenceTests
         var data = _storage.Read(slot);
         var section = Array.Find(data.Sections, item => item.Id == "npc.bodies");
         int start = section.Json.IndexOf(",\"Relationships\":", StringComparison.Ordinal);
-        section.Json = section.Json.Substring(0, start).Replace("\"Version\":4", "\"Version\":3") + "}";
+        section.Json = section.Json.Substring(0, start).Replace("\"Version\":5", "\"Version\":3") + "}";
         _storage.Write(slot, data);
         var initial = son.RelationshipWith(player);
         var session = SessionLoad.PrepareLatest(_storage, "Game", () => 0).Complete("Game", player);
@@ -1202,20 +1202,20 @@ public sealed class WorldPersistenceTests
         npc.Profile.Relationships.Add(player.gameObject, new RelationshipTraits());
         var overlay = OpenOverlay(npc);
         MoveOverlay(overlay, 1, 1);
-        Assert.AreSame(player.gameObject, OverlayField<GameObject>(overlay, "_expanded"));
+        Assert.AreSame(player.gameObject, PrivateField<GameObject>(overlay, "_expanded"));
         MoveOverlay(overlay, 1, 1);
-        Assert.AreSame(friend.gameObject, OverlayField<GameObject>(overlay, "_expanded"));
+        Assert.AreSame(friend.gameObject, PrivateField<GameObject>(overlay, "_expanded"));
         MoveOverlay(overlay, 0, -1);
-        Assert.IsNull(OverlayField<GameObject>(overlay, "_expanded"));
+        Assert.IsNull(PrivateField<GameObject>(overlay, "_expanded"));
         MoveOverlay(overlay, 0, 1);
         npc.Profile.Relationships.Remove(player.gameObject);
         MoveOverlay(overlay, 0, 1);
-        Assert.AreEqual(3, OverlayField<int>(overlay, "_selected"));
-        Assert.AreSame(friend.gameObject, OverlayField<GameObject>(overlay, "_expanded"));
+        Assert.AreEqual(3, PrivateField<int>(overlay, "_selected"));
+        Assert.AreSame(friend.gameObject, PrivateField<GameObject>(overlay, "_expanded"));
         UnityEngine.Object.DestroyImmediate(friend.gameObject);
         MoveOverlay(overlay, 1, 0);
-        Assert.AreEqual(2, OverlayField<int>(overlay, "_selected"));
-        Assert.IsNull(OverlayField<GameObject>(overlay, "_expanded"));
+        Assert.AreEqual(2, PrivateField<int>(overlay, "_selected"));
+        Assert.IsNull(PrivateField<GameObject>(overlay, "_expanded"));
     }
 
     [Test]
@@ -1230,19 +1230,177 @@ public sealed class WorldPersistenceTests
         var overlay = OpenOverlay(npc);
         MoveOverlay(overlay, 0, -1);
         MoveOverlay(overlay, 1, 0);
-        Assert.AreEqual(2, OverlayField<int>(overlay, "_selected"));
+        Assert.AreEqual(2, PrivateField<int>(overlay, "_selected"));
         MoveOverlay(overlay, -1, -1);
         MoveOverlay(overlay, -1, -1);
         MoveOverlay(overlay, 1, 1);
-        CollectionAssert.AreEqual(new[] { false, true, false }, OverlayField<bool[]>(overlay, "_open"));
+        CollectionAssert.AreEqual(new[] { false, true, false }, PrivateField<bool[]>(overlay, "_open"));
         MoveOverlay(overlay, 1, 1);
         MoveOverlay(overlay, 25, 1);
         var layout = overlay.GetType().GetMethod("Layout", BindingFlags.NonPublic | BindingFlags.Instance);
         Assert.AreEqual(180f, layout.Invoke(overlay, new object[] { 180f }));
-        Assert.Greater(OverlayField<float>(overlay, "_scroll"), 0);
+        Assert.Greater(PrivateField<float>(overlay, "_scroll"), 0);
         MoveOverlay(overlay, -30, 1);
         layout.Invoke(overlay, new object[] { 180f });
-        Assert.AreEqual(0f, OverlayField<float>(overlay, "_scroll"));
+        Assert.AreEqual(0f, PrivateField<float>(overlay, "_scroll"));
+    }
+
+    private EnemyNPC CreateGuard(string id)
+    {
+        var guard = CreateNPC<EnemyNPC>(id);
+        guard.gameObject.AddComponent<LineRenderer>();
+        guard.gameObject.AddComponent<AudioSource>();
+        guard.Group = new Group();
+        guard.PatrolPoints = new[] { _host.transform, guard.transform };
+        return guard;
+    }
+
+    private static void SetStateField(NPCState state, string name, object value)
+    {
+        state.GetType().GetField(name, BindingFlags.NonPublic | BindingFlags.Instance).SetValue(state, value);
+    }
+
+    [Test]
+    public void GuardResumesAttackWithPatrolAndPursuitInOrder()
+    {
+        string id = Guid.NewGuid().ToString("N");
+        var player = CreatePlayer();
+        var guard = CreateGuard(id);
+        var patrol = new EnemyPatrolState(guard);
+        SetStateField(patrol, "_currentIndex", 1);
+        SetStateField(patrol, "_timer", .32f);
+        guard.PushState(patrol);
+        var pursuit = new EnemyPursueState(guard, player);
+        SetStateField(pursuit, "_nextFireTime", Time.time + .75f);
+        guard.PushState(pursuit);
+        var attack = new EnemyAttackState(guard, player);
+        guard.setState(attack);
+        SetStateField(attack, "_nextFireTime", Time.time + 1.25f);
+        new GameSession(_storage, "Game", () => 0).WithPlayer(player).Save("Combat");
+        RemoveWorld();
+        CreateWorld();
+        guard = CreateGuard(id);
+        player = CreatePlayer();
+        SessionLoad.PrepareLatest(_storage, "Game", () => 0).Complete("Game", player);
+        var active = guard.StateMachine.CurrentState;
+        Assert.IsInstanceOf<EnemyAttackState>(active);
+        Assert.AreSame(player.transform, guard.Target);
+        Assert.AreSame(player, PrivateField<GameEntity>(active, "_targetEntity"));
+        float deadline = PrivateField<float>(active, "_nextFireTime");
+        Assert.AreEqual(1.25f, deadline - Time.time, .02f);
+        guard.StateMachine.Update();
+        Assert.AreEqual(deadline, PrivateField<float>(active, "_nextFireTime"));
+        player.transform.position = guard.transform.position + Vector3.right * (guard.stopDistance + 1f);
+        guard.StateMachine.Update();
+        var chase = guard.StateMachine.CurrentState;
+        Assert.IsInstanceOf<EnemyPursueState>(chase);
+        Assert.AreSame(player, PrivateField<GameEntity>(chase, "_targetEntity"));
+        Assert.AreEqual(.75f, PrivateField<float>(chase, "_nextFireTime") - Time.time, .02f);
+        var route = guard.PopState();
+        Assert.IsInstanceOf<EnemyPatrolState>(route);
+        Assert.AreEqual(1, PrivateField<int>(route, "_currentIndex"));
+        Assert.AreEqual(.32f, PrivateField<float>(route, "_timer"));
+        Assert.IsNull(guard.PopState());
+    }
+
+    [Test]
+    public void FollowResolvesRenamedNPCWithoutReplayingGroupWarning()
+    {
+        var player = CreatePlayer();
+        string id = Guid.NewGuid().ToString("N");
+        string other = Guid.NewGuid().ToString("N");
+        var guard = CreateGuard(id);
+        var target = CreateNPC(other);
+        guard.Target = target.transform;
+        var follow = new EnemyFollowState(guard, target);
+        SetStateField(follow, "_followStopTime", Time.time + 17f);
+        // AI: Install a running follow without requiring a live audio source or movement agent in Edit Mode.
+        typeof(NPCStateMachine).GetField("_currentState", BindingFlags.NonPublic | BindingFlags.Instance)
+            .SetValue(guard.StateMachine, follow);
+        var warning = new GroupAction { ID = "getbackinside", Action = () => { }, Cooldown = 5, Initiator = guard };
+        guard.Group.TakeAction(warning);
+        new GameSession(_storage, "Game", () => 0).WithPlayer(player).Save("Warning");
+        RemoveWorld();
+        CreateWorld();
+        target = CreateNPC(other);
+        target.name = "New name";
+        guard = CreateGuard(id);
+        SessionLoad.PrepareLatest(_storage, "Game", () => 0).Complete("Game", CreatePlayer());
+        Assert.AreSame(target.transform, guard.Target);
+        Assert.AreEqual(17f, PrivateField<float>(guard.StateMachine.CurrentState, "_followStopTime") - Time.time, .02f);
+        warning.Action = () => Assert.Fail("Warning repeated.");
+        Assert.IsNull(guard.Group.TakeAction(warning));
+    }
+
+    [Test]
+    public void MissingTargetResumesGuardPostWithoutReplayingCombat()
+    {
+        string id = Guid.NewGuid().ToString("N");
+        var guard = CreateGuard(id);
+        guard.transform.position = Vector3.right * 5;
+        guard.setState(new EnemyIdleState(guard));
+        guard.PushState(guard.StateMachine.CurrentState);
+        guard.transform.position = Vector3.right * 15;
+        guard.setState(new EnemyAttackState(guard, CreateNPC(Guid.NewGuid().ToString("N"))));
+        new GameSession(_storage, "Game", () => 0).WithPlayer(CreatePlayer()).Save("Missing");
+        RemoveWorld();
+        CreateWorld();
+        guard = CreateGuard(id);
+        SessionLoad.PrepareLatest(_storage, "Game", () => 0).Complete("Game", CreatePlayer());
+        Assert.IsInstanceOf<EnemyIdleState>(guard.StateMachine.CurrentState);
+        Assert.AreEqual(Vector3.right * 5, PrivateField<Vector3?>(guard.StateMachine.CurrentState, "_defaultPosition"));
+        Assert.IsEmpty(guard.StateMachine.StateStack);
+    }
+
+    [Test]
+    public void FriendlyFollowRestoresPlayerWithoutRunningAnotherDecision()
+    {
+        string id = Guid.NewGuid().ToString("N");
+        var son = CreateNPC<SonNPC>(id);
+        var player = CreatePlayer();
+        son.Target = player.transform;
+        son.setState(new NPCFollowState(son));
+        new GameSession(_storage, "Game", () => 0).WithPlayer(player).Save("Follow");
+        RemoveWorld();
+        CreateWorld();
+        player = CreatePlayer();
+        son = CreateNPC<SonNPC>(id);
+        SessionLoad.PrepareLatest(_storage, "Game", () => 0).Complete("Game", player);
+        Assert.IsInstanceOf<NPCFollowState>(son.StateMachine.CurrentState);
+        Assert.AreSame(player.transform, son.StateMachine.CurrentState.FollowTarget);
+    }
+
+    [TestCase("kind")]
+    [TestCase("target")]
+    [TestCase("timer")]
+    [TestCase("legacy")]
+    public void BehaviorValidationAndLegacyDefaults(string issue)
+    {
+        var player = CreatePlayer();
+        var guard = CreateGuard(Guid.NewGuid().ToString("N"));
+        guard.setState(new EnemyAttackState(guard, player));
+        var slot = new GameSession(_storage, "Game", () => 0).WithPlayer(player).Save("Check");
+        var data = _storage.Read(slot);
+        var section = Array.Find(data.Sections, entry => entry.Id == "npc.bodies");
+        string original = section.Json;
+        section.Json = issue switch
+        {
+            "kind" => original.Replace("EnemyAttack", "UnknownBehavior"),
+            "target" => original.Replace("\"Target\":\"player\"", "\"Target\":\"missing\""),
+            "timer" => original.Replace("\"FireIn\":0", "\"FireIn\":-9"),
+            _ => original.Replace("\"Version\":5", "\"Version\":4")
+        };
+        Assert.AreNotEqual(original, section.Json);
+        _storage.Write(slot, data);
+        var load = SessionLoad.PrepareLatest(_storage, "Game", () => 0);
+        if (issue == "legacy")
+        {
+            guard.setState(new EnemyIdleState(guard));
+            load.Complete("Game", player);
+            Assert.IsInstanceOf<EnemyIdleState>(guard.StateMachine.CurrentState);
+            return;
+        }
+        Assert.IsNull(load);
     }
 
     private static object OpenOverlay(BaseNPC npc)
@@ -1259,6 +1417,6 @@ public sealed class WorldPersistenceTests
             .Invoke(overlay, new object[] { step, expand });
     }
 
-    private static T OverlayField<T>(object overlay, string name) =>
-        (T)overlay.GetType().GetField(name, BindingFlags.NonPublic | BindingFlags.Instance).GetValue(overlay);
+    private static T PrivateField<T>(object instance, string name) =>
+        (T)instance.GetType().GetField(name, BindingFlags.NonPublic | BindingFlags.Instance).GetValue(instance);
 }
