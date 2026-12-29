@@ -25,6 +25,7 @@ public abstract class FriendlyNPC : BaseNPC, IInteractable
             throw new Exception("PlayerEntity component not found on Player");
         }
 
+        RelationshipWith(_playerStats);
         Interactions.Add(new InteractionData { key = "stay", description = "Stay" });
         Interactions.Add(new InteractionData { key = "follow", description = "Follow" });
         Interactions.Add(new InteractionData { key = "goto", description = "Go To", IsAvailable = () => _playerStats.LabeledPoints.Count > 0 });
@@ -43,6 +44,19 @@ public abstract class FriendlyNPC : BaseNPC, IInteractable
 
 #endregion
 
+    protected virtual RelationshipTraits CreatePlayerRelationship() => new();
+
+    public RelationshipTraits RelationshipWith(PlayerEntity player)
+    {
+        var relationships = Profile.Relationships;
+        if (!relationships.TryGetValue(player.gameObject, out var traits))
+        {
+            traits = CreatePlayerRelationship();
+            relationships.Add(player.gameObject, traits);
+        }
+        return traits;
+    }
+
     [ItemAction("stay")]
     protected virtual void onStay()
     {
@@ -55,7 +69,7 @@ public abstract class FriendlyNPC : BaseNPC, IInteractable
         this.Panic();
 
         var entityTraits = this.Profile.Personality;
-        var relationshipTraits = this.Profile.Relationships[GameObject.FindGameObjectWithTag("Player")];
+        var relationshipTraits = RelationshipWith(_playerStats);
         if (DecisionProfile.Evaluate(1, 1, entityTraits, relationshipTraits) == DecisionResult.Obey)
         {
             this.setState(new NPCFollowState(this));

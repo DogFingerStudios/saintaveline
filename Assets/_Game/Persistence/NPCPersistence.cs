@@ -1,10 +1,9 @@
-// AI: Restore NPC bodies, inventories and mental states by permanent ID and retain deaths after the corpse fades.
+// AI: Restore NPC bodies, inventories, mental states and relationships by permanent ID and retain deaths after the corpse fades.
 using System;
 using System.Collections.Generic;
 using System.IO;
 using UnityEngine;
 using UnityEngine.AI;
-using UnityEngine.SceneManagement;
 
 namespace SaintAveline.Persistence
 {
@@ -15,6 +14,7 @@ namespace SaintAveline.Persistence
         {
             public int Version;
             public Body[] Members;
+            public NPCRelationships.Link[] Relationships;
         }
 
         [Serializable]
@@ -82,16 +82,17 @@ namespace SaintAveline.Persistence
         }
 
         private readonly CharacterInventory _inventory = new();
-        private const int _currentVersion = 3;
+        private readonly NPCRelationships _relationships = new();
+        private const int _currentVersion = 4;
 
         public override string PersistenceId => "npc.bodies";
         private readonly Dictionary<string, BaseNPC> _actors = new(StringComparer.OrdinalIgnoreCase);
         private readonly SortedDictionary<string, Body> _records = new(StringComparer.OrdinalIgnoreCase);
 
-        public void Bind(Scene scene)
+        public void Bind(PlayerEntity player)
         {
             var members = new List<BaseNPC>();
-            foreach (var root in scene.GetRootGameObjects())
+            foreach (var root in player.gameObject.scene.GetRootGameObjects())
             {
                 root.GetComponentsInChildren(true, members);
                 foreach (var npc in members)
@@ -99,6 +100,7 @@ namespace SaintAveline.Persistence
                     Bind(npc);
                 }
             }
+            _relationships.Bind(player, _actors.Values);
         }
 
         private void Bind(BaseNPC npc)
@@ -136,7 +138,12 @@ namespace SaintAveline.Persistence
             }
             var members = new Body[_records.Count];
             _records.Values.CopyTo(members, 0);
-            return new State { Version = _currentVersion, Members = members };
+            return new State
+            {
+                Version = _currentVersion,
+                Members = members,
+                Relationships = _relationships.Capture(_actors.Values)
+            };
         }
 
         protected override void Validate(State state)
@@ -145,11 +152,11 @@ namespace SaintAveline.Persistence
             {
                 throw new InvalidDataException("Invalid NPC roster.");
             }
-            var ids = new HashSet<Guid>();
+            var ids = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             foreach (var body in state.Members)
             {
                 if (body == null || !Guid.TryParseExact(body.Id, "N", out var id) ||
-                    id == Guid.Empty || !ids.Add(id) || !float.IsFinite(body.Position.sqrMagnitude) ||
+                    id == Guid.Empty || !ids.Add(body.Id) || !float.IsFinite(body.Position.sqrMagnitude) ||
                     !(Mathf.Abs(Quaternion.Dot(body.Rotation, body.Rotation) - 1f) < .001f) ||
                     !(body.MaxHealth > 0 && float.IsFinite(body.MaxHealth)) ||
                     !(body.Health >= 0 && body.Health <= body.MaxHealth) || (body.Active && body.Health == 0))
@@ -164,6 +171,10 @@ namespace SaintAveline.Persistence
                 {
                     _inventory.Validate(body.Inventory);
                 }
+            }
+            if (state.Version >= 4)
+            {
+                NPCRelationships.Validate(state.Relationships, ids);
             }
         }
 
@@ -187,6 +198,11 @@ namespace SaintAveline.Persistence
                     }
                     // AI: Preserve records for NPCs temporarily absent from this scene revision.
                     _records[body.Id] = body;
+                }
+                // AI: Resolve links only after every actor has its saved life and activation state.
+                if (state.Version >= 4)
+                {
+                    _relationships.Restore(state, _actors);
                 }
             });
         }

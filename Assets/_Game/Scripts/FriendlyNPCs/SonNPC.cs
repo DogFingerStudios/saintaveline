@@ -1,21 +1,18 @@
+// AI: Supply the son's initial player relationship and idle behavior.
 using UnityEngine;
 
-// This script is attached to the `SonNPC` object in the Hierarchy (there is no
-// prefab for this NPC).
 public class SonNPC : FriendlyNPC
 {
+    protected override RelationshipTraits CreatePlayerRelationship() => new()
+    {
+        TrustToward = 0.99f,
+        Affection = 0.87f,
+        FearOf = 0.25f
+    };
+
     protected override void Start()
     {
         base.Start();
-
-        var playerObject = GameObject.FindGameObjectWithTag("Player");
-        Profile.Relationships.Add(playerObject, new RelationshipTraits
-        {
-            TrustToward = 0.99f,    // nearly full trust
-            Affection = 0.87f,      // nearly full love
-            FearOf = 0.25f          // some fear
-        });
-
         stateMachine.SetState(new NPCIdleState(this));
     }
 

@@ -90,7 +90,7 @@ namespace SaintAveline.Persistence
             _player.Bind(player);
             _inventory.Bind(player);
             _traversal.Bind(player);
-            _npcs.Bind(player.gameObject.scene);
+            _npcs.Bind(player);
             return this;
         }
 

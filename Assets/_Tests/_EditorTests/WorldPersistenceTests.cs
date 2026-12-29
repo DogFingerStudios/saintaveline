@@ -1,4 +1,4 @@
-// AI: Exercise clock, weather, player, inventory, traversal and NPC persistence across new controller instances with isolated save files.
+// AI: Exercise clock, weather, player, inventory, traversal and NPC persistence with isolated saves, plus Editor overlay controls.
 using System;
 using System.IO;
 using System.Reflection;
@@ -644,11 +644,13 @@ public sealed class WorldPersistenceTests
         Assert.AreEqual(7, _storage.Read(id).Sections.Length);
     }
 
-    private BaseNPC CreateNPC(string id)
+    private BaseNPC CreateNPC(string id) => CreateNPC<BaseNPC>(id);
+
+    private T CreateNPC<T>(string id) where T : BaseNPC
     {
         var obj = new GameObject("Guard");
         obj.transform.SetParent(_host.transform);
-        var npc = obj.AddComponent<BaseNPC>();
+        var npc = obj.AddComponent<T>();
         npc.EquippedItemPos = obj.transform;
         var setup = new UnityEditor.SerializedObject(npc);
         setup.FindProperty("_persistentId").stringValue = id;
@@ -1041,4 +1043,222 @@ public sealed class WorldPersistenceTests
         Assert.AreEqual("View Mental State", Label(second));
         Assert.AreEqual(1, first.Interactions.Count);
     }
+
+    [Test]
+    public void SonUsesRestoredRelationshipForFirstDecision()
+    {
+        string id = Guid.NewGuid().ToString("N");
+        var player = CreatePlayer();
+        var son = CreateNPC<SonNPC>(id);
+        var traits = son.RelationshipWith(player);
+        Assert.AreEqual(.99f, traits.TrustToward);
+        traits.TrustToward = -.85f;
+        traits.Affection = -.33f;
+        traits.FearOf = .92f;
+        traits.SuspicionOf = .66f;
+        new GameSession(_storage, "Game", () => 0).WithPlayer(player).Save("Trust");
+        RemoveWorld();
+        var load = SessionLoad.PrepareLatest(_storage, "Game", () => 0);
+        CreateWorld();
+        player = CreatePlayer();
+        son = CreateNPC<SonNPC>(id);
+        var initial = son.RelationshipWith(player);
+        Assert.AreEqual(DecisionResult.Obey, DecisionProfile.Evaluate(1, 1, son.Profile.Personality, initial));
+        load.Complete("Game", player);
+        var restored = son.RelationshipWith(player);
+        Assert.AreSame(restored, son.RelationshipWith(player));
+        Assert.AreEqual(1, son.Profile.Relationships.Count);
+        Assert.AreEqual(-.85f, restored.TrustToward);
+        Assert.AreEqual(-.33f, restored.Affection);
+        Assert.AreEqual(.92f, restored.FearOf);
+        Assert.AreEqual(.66f, restored.SuspicionOf);
+        Assert.AreEqual(DecisionResult.Hesitate, DecisionProfile.Evaluate(1, 1, son.Profile.Personality, restored));
+    }
+
+    [Test]
+    public void DirectedRelationshipsResolveRenamedAndInactiveNPCs()
+    {
+        string first = Guid.NewGuid().ToString("N");
+        string second = Guid.NewGuid().ToString("N");
+        var a = CreateNPC(first);
+        var b = CreateNPC(second);
+        a.Profile.Relationships.Add(b.gameObject, new RelationshipTraits { TrustToward = .75f });
+        b.Profile.Relationships.Add(a.gameObject, new RelationshipTraits { TrustToward = -.5f });
+        b.gameObject.SetActive(false);
+        new GameSession(_storage, "Game", () => 0).WithPlayer(CreatePlayer()).Save("Rivals");
+        RemoveWorld();
+        CreateWorld();
+        b = CreateNPC(second);
+        a = CreateNPC(first);
+        a.name = "Renamed";
+        var player = CreatePlayer();
+        a.Profile.Relationships.Add(player.gameObject, new RelationshipTraits());
+        SessionLoad.PrepareLatest(_storage, "Game", () => 0).Complete("Game", player);
+        Assert.IsFalse(b.gameObject.activeSelf);
+        Assert.AreEqual(1, a.Profile.Relationships.Count);
+        Assert.AreEqual(.75f, a.Profile.Relationships[b.gameObject].TrustToward);
+        Assert.AreEqual(-.5f, b.Profile.Relationships[a.gameObject].TrustToward);
+    }
+
+    [Test]
+    public void MissingParticipantsKeepBothDirectionsAcrossAnOverwrite()
+    {
+        string first = Guid.NewGuid().ToString("N");
+        string second = Guid.NewGuid().ToString("N");
+        var a = CreateNPC(first);
+        var b = CreateNPC(second);
+        a.Profile.Relationships.Add(b.gameObject, new RelationshipTraits { Affection = .1f });
+        b.Profile.Relationships.Add(a.gameObject, new RelationshipTraits { Affection = .2f });
+        new GameSession(_storage, "Game", () => 0).WithPlayer(CreatePlayer()).Save("Friends");
+        RemoveWorld();
+        CreateWorld();
+        a = CreateNPC(first);
+        var session = SessionLoad.PrepareLatest(_storage, "Game", () => 0).Complete("Game", CreatePlayer());
+        Assert.IsEmpty(a.Profile.Relationships);
+        session.Overwrite(_storage.Discover().Latest);
+        RemoveWorld();
+        CreateWorld();
+        a = CreateNPC(first);
+        b = CreateNPC(second);
+        SessionLoad.PrepareLatest(_storage, "Game", () => 0).Complete("Game", CreatePlayer());
+        Assert.AreEqual(.1f, a.Profile.Relationships[b.gameObject].Affection);
+        Assert.AreEqual(.2f, b.Profile.Relationships[a.gameObject].Affection);
+    }
+
+    [Test]
+    public void DeadTargetsAreNotReconnected()
+    {
+        string first = Guid.NewGuid().ToString("N");
+        string second = Guid.NewGuid().ToString("N");
+        var a = CreateNPC(first);
+        var b = CreateNPC(second);
+        a.Profile.Relationships.Add(b.gameObject, new RelationshipTraits());
+        var session = new GameSession(_storage, "Game", () => 0).WithPlayer(CreatePlayer());
+        b.TakeDamage(100);
+        session.Save("Death");
+        RemoveWorld();
+        CreateWorld();
+        a = CreateNPC(first);
+        b = CreateNPC(second);
+        SessionLoad.PrepareLatest(_storage, "Game", () => 0).Complete("Game", CreatePlayer());
+        Assert.IsFalse(b.IsAlive);
+        Assert.IsEmpty(a.Profile.Relationships);
+    }
+
+    [Test]
+    public void Phase63RetainsDefaultRelationshipsUntilNextSave()
+    {
+        var player = CreatePlayer();
+        var son = CreateNPC<SonNPC>(Guid.NewGuid().ToString("N"));
+        var slot = new GameSession(_storage, "Game", () => 0).WithPlayer(player).Save("Legacy");
+        var data = _storage.Read(slot);
+        var section = Array.Find(data.Sections, item => item.Id == "npc.bodies");
+        int start = section.Json.IndexOf(",\"Relationships\":", StringComparison.Ordinal);
+        section.Json = section.Json.Substring(0, start).Replace("\"Version\":4", "\"Version\":3") + "}";
+        _storage.Write(slot, data);
+        var initial = son.RelationshipWith(player);
+        var session = SessionLoad.PrepareLatest(_storage, "Game", () => 0).Complete("Game", player);
+        Assert.AreSame(initial, son.RelationshipWith(player));
+        session.Overwrite(_storage.Discover().Latest);
+        var upgraded = Array.Find(_storage.Read(slot).Sections, item => item.Id == "npc.bodies");
+        StringAssert.Contains("\"To\":\"player\"", upgraded.Json);
+    }
+
+    [TestCase("unknown")]
+    [TestCase("duplicate")]
+    [TestCase("invalid")]
+    [TestCase("self")]
+    public void InvalidRelationshipsFailBeforeSceneChange(string issue)
+    {
+        var player = CreatePlayer();
+        string id = Guid.NewGuid().ToString("N");
+        var a = CreateNPC(id);
+        var b = CreateNPC(Guid.NewGuid().ToString("N"));
+        a.Profile.Relationships.Add(player.gameObject, new RelationshipTraits { FearOf = .75f });
+        a.Profile.Relationships.Add(b.gameObject, new RelationshipTraits());
+        var slot = new GameSession(_storage, "Game", () => 0).WithPlayer(player).Save("Validate");
+        var data = _storage.Read(slot);
+        var section = Array.Find(data.Sections, entry => entry.Id == "npc.bodies");
+        string original = section.Json;
+        section.Json = issue switch
+        {
+            "unknown" => original.Replace("\"player\"", "\"" + Guid.NewGuid().ToString("N") + "\""),
+            "duplicate" => original.Replace("\"player\"", "\"" + b.PersistentId.ToUpperInvariant() + "\""),
+            "invalid" => original.Replace("\"FearOf\":0.75", "\"FearOf\":1.75"),
+            _ => original.Replace("\"player\"", "\"" + id + "\"")
+        };
+        Assert.AreNotEqual(original, section.Json);
+        _storage.Write(slot, data);
+        Assert.IsNull(SessionLoad.PrepareLatest(_storage, "Game", () => 0));
+    }
+
+    [Test]
+    public void OverlayKeepsPlayerFirstAndOnlyOneRelationshipExpanded()
+    {
+        var npc = CreateNPC(Guid.NewGuid().ToString("N"));
+        var friend = CreateNPC(Guid.NewGuid().ToString("N"));
+        var player = CreatePlayer();
+        npc.Profile.Relationships.Add(friend.gameObject, new RelationshipTraits());
+        npc.Profile.Relationships.Add(player.gameObject, new RelationshipTraits());
+        var overlay = OpenOverlay(npc);
+        MoveOverlay(overlay, 1, 1);
+        Assert.AreSame(player.gameObject, OverlayField<GameObject>(overlay, "_expanded"));
+        MoveOverlay(overlay, 1, 1);
+        Assert.AreSame(friend.gameObject, OverlayField<GameObject>(overlay, "_expanded"));
+        MoveOverlay(overlay, 0, -1);
+        Assert.IsNull(OverlayField<GameObject>(overlay, "_expanded"));
+        MoveOverlay(overlay, 0, 1);
+        npc.Profile.Relationships.Remove(player.gameObject);
+        MoveOverlay(overlay, 0, 1);
+        Assert.AreEqual(3, OverlayField<int>(overlay, "_selected"));
+        Assert.AreSame(friend.gameObject, OverlayField<GameObject>(overlay, "_expanded"));
+        UnityEngine.Object.DestroyImmediate(friend.gameObject);
+        MoveOverlay(overlay, 1, 0);
+        Assert.AreEqual(2, OverlayField<int>(overlay, "_selected"));
+        Assert.IsNull(OverlayField<GameObject>(overlay, "_expanded"));
+    }
+
+    [Test]
+    public void OverlaySectionsCollapseIndependentlyAndScrollWithSelection()
+    {
+        var npc = CreateNPC(Guid.NewGuid().ToString("N"));
+        for (int i = 0; i < 25; i++)
+        {
+            var friend = CreateNPC(Guid.NewGuid().ToString("N"));
+            npc.Profile.Relationships.Add(friend.gameObject, new RelationshipTraits());
+        }
+        var overlay = OpenOverlay(npc);
+        MoveOverlay(overlay, 0, -1);
+        MoveOverlay(overlay, 1, 0);
+        Assert.AreEqual(2, OverlayField<int>(overlay, "_selected"));
+        MoveOverlay(overlay, -1, -1);
+        MoveOverlay(overlay, -1, -1);
+        MoveOverlay(overlay, 1, 1);
+        CollectionAssert.AreEqual(new[] { false, true, false }, OverlayField<bool[]>(overlay, "_open"));
+        MoveOverlay(overlay, 1, 1);
+        MoveOverlay(overlay, 25, 1);
+        var layout = overlay.GetType().GetMethod("Layout", BindingFlags.NonPublic | BindingFlags.Instance);
+        Assert.AreEqual(180f, layout.Invoke(overlay, new object[] { 180f }));
+        Assert.Greater(OverlayField<float>(overlay, "_scroll"), 0);
+        MoveOverlay(overlay, -30, 1);
+        layout.Invoke(overlay, new object[] { 180f });
+        Assert.AreEqual(0f, OverlayField<float>(overlay, "_scroll"));
+    }
+
+    private static object OpenOverlay(BaseNPC npc)
+    {
+        var type = typeof(BaseNPC).Assembly.GetType("NPCMentalOverlay", true);
+        var overlay = Activator.CreateInstance(type);
+        type.GetMethod("Toggle").Invoke(overlay, new object[] { npc });
+        return overlay;
+    }
+
+    private static void MoveOverlay(object overlay, int step, int expand)
+    {
+        overlay.GetType().GetMethod("Navigate", BindingFlags.NonPublic | BindingFlags.Instance)
+            .Invoke(overlay, new object[] { step, expand });
+    }
+
+    private static T OverlayField<T>(object overlay, string name) =>
+        (T)overlay.GetType().GetField(name, BindingFlags.NonPublic | BindingFlags.Instance).GetValue(overlay);
 }

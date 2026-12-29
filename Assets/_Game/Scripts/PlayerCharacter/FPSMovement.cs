@@ -355,6 +355,12 @@ public class FPSMovement : MonoBehaviour, ITraversalLeader, IDetectable
         // 2. Movement
         float horizontal = Input.GetAxis("Horizontal"); // A/D
         float vertical   = Input.GetAxis("Vertical");   // W/S
+#if UNITY_EDITOR
+        if (!IsInDrivingMode && !jumpingOff && InteractionManager.Instance)
+        {
+            InteractionManager.Instance.MentalOverlay.ProcessInput(ref horizontal, ref vertical);
+        }
+#endif
         Vector3 move = transform.right * horizontal + transform.forward * vertical;
         Vector3 velocity = move * localMoveSpeed;
         if (_jumpTime > 0f)

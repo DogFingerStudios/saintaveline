@@ -8,7 +8,7 @@ Use **Load Game → select a slot → Load** from either menu and confirm the sc
 Each new manual save includes a preview of the gameplay frame captured before the pause menu opened.
 The save browser shows a thumbnail and a larger image for the selected slot. Older saves without
 images remain usable and show **No preview available**.
-**Saved gameplay state includes playtime, calendar, weather, player position, orientation, health, inventory, equipment, ammunition, traversal, occupied vehicle, camera perspective, NPC physical state, NPC inventories, equipment, mental state and changes to NPC personality and recovery rates.**
+**Saved gameplay state includes playtime, calendar, weather, player position, orientation, health, inventory, equipment, ammunition, traversal, occupied vehicle, camera perspective, NPC physical state, NPC inventories, equipment, mental state, relationships and changes to NPC personality and recovery rates.**
 Earlier saves without player data use the default spawn and starting health. Saves without inventory data keep the starting items.
 Older slots marked **Playtime only** start with the scene clock and weather defaults.
 Choose **Main Menu → Continue** to load the newest compatible save directly, without a slot picker or confirmation.
@@ -57,7 +57,8 @@ Loading a game leaves the save files unchanged.
 | [x] | 6.1 | Restore NPC identity, position, health and death. |
 | [x] | 6.2 | Restore NPC inventories and equipment. |
 | [x] | 6.3 | Restore NPC mental state, personality changes and recovery rates. Inspect live values in the Editor. |
-| [ ] | 6.4 | Restore relationships between NPCs and each NPC’s relationship with the player. |
+| [x] | 6.4 | Restore relationships between NPCs and each NPC’s relationship with the player. |
+| [x] | 6.4.1 | Inspect live relationships with the keyboard in the Editor mental state overlay. |
 | [ ] | 6.5 | Resume NPC behavior states, routines and objectives. |
 | [ ] | 7.1 | Restore doors, lights, switches, containers and destructible objects. |
 | [ ] | 7.2 | Restore vehicles, fuel, damage, occupants and cargo. |
@@ -453,10 +454,43 @@ the following steps before NPCs make their first decision after loading.
   the selection. The overlay and menu command are excluded from Player builds.
 - **Scope.** The overlay reads the current behavior. Restoring that behavior is Phase 6.5.
 
+### Phase 6.4 — Relationships
+
+- **Format.** Version 4 of `npc.bodies` adds a `Relationships` array. Session version 6
+  stays unchanged. Each entry records `From`, `To` and the existing `RelationshipTraits`
+  values for trust, affection, fear and suspicion. NPCs use permanent IDs. The player
+  uses `player`. Each direction is independent.
+- **Loading.** Register the player and NPCs, including inactive characters. Apply physical
+  state, inventory and mental state first. Then rebuild each saved NPC's
+  `Profile.Relationships` dictionary with the new scene objects. Skip dead participants.
+  Keep links to temporarily absent characters in the save so they can return in a later scene revision.
+- **Defaults.** Earlier saves keep the scene relationships until the next save. A friendly
+  NPC creates a default player relationship only when missing. The son's first Follow
+  decision uses his restored traits. Phase 6.5 covers the behavior that was running at save time.
+- **Validation.** Reject duplicate directions, self references, IDs outside the saved roster
+  and trait values outside the Inspector range of −1 to +1 before changing scenes.
+
+### Phase 6.4.1 — Editor relationship inspector
+
+In Editor Play Mode, press **Q** near an interactable NPC and choose **View Mental State**.
+All three sections start open with **Relationships** selected. Press **↓** to select
+the first person, then **→** to see details. The player appears first when present.
+An empty list shows **No relationships**.
+
+- **↑ / ↓** move between headings and people. The list scrolls to keep the selection visible.
+- **← / →** collapse or expand Mental State, Personality and Relationships independently.
+  Expanding a person closes the previous person's details. Press **←** on a collapsed
+  person to return to the Relationships heading.
+- **WASD** still moves the player on foot. Menus, ladders and vehicles retain their controls.
+  Use **Q** to switch NPCs or choose **Hide Mental State** on the tracked NPC.
+
+Trust, affection, fear and suspicion describe how the tracked NPC feels about the
+selected person. Compare all four values before saving and after loading by reopening
+the overlay. Track the other NPC to check the reverse direction separately.
+The overlay and its keyboard controls are excluded from Player builds.
+
 ### Remaining NPC work
 
-- **6.4 Relationships.** Save each NPC’s relationship traits using stable IDs for other NPCs
-  and the player. Rebuild the relationship dictionary once all participants are available.
 - **6.5 Behavior.** Resume behavior states, routines and objectives after mental states and
   relationships are restored. Use the restored values for the first decision.
 
@@ -483,6 +517,6 @@ relationships match the save before he acts. Verify that recovery resumes when c
 Run `SaveManagerTests` and `WorldPersistenceTests` in the Unity Edit Mode Test Runner.
 The storage tests use temporary directories. Also change a volume setting, restart and confirm the saved preference survives.
 
-The Player and Editor assemblies compiled. All 78 persistence and menu test cases passed when invoked in Unity Edit Mode
-with Unity's JSON serializer. Verify the live overlay in Editor Play Mode. Check NPC mental state, inventory transfers, equipment, navigation, death, ladders, vehicle controls, camera perspective, inventory, reloading, player placement, movement, the health bar, lighting, weather, save previews and both
+The Player and Editor assemblies compiled. All 89 persistence, menu and overlay test cases passed when invoked in Unity Edit Mode
+with Unity's JSON serializer. Verify the live overlay in Editor Play Mode. Check NPC relationships, mental state, inventory transfers, equipment, navigation, death, ladders, vehicle controls, camera perspective, inventory, reloading, player placement, movement, the health bar, lighting, weather, save previews and both
 menu paths in Play Mode and in a standalone build.
