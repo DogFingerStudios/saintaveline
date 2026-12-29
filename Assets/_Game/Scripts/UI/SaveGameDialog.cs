@@ -253,10 +253,10 @@ internal sealed class SaveGameDialog
         var target = _selected;
         if (target == null)
         {
-            EditSlot("New Save", "Enter a save name. Saves time, weather, player position and health. Excludes inventory.", "", "Save", name => _session.Save(name, previewJpeg: _previewJpeg), "Game saved.");
+            EditSlot("New Save", "Enter a save name. Saves world conditions, player position, health, inventory and ammunition.", "", "Save", name => _session.Save(name, previewJpeg: _previewJpeg), "Game saved.");
             return;
         }
-        EditSlot("Overwrite save?", $"Replace “{target.Metadata.Name}”? Saves time, weather, player position and health. Excludes inventory.",
+        EditSlot("Overwrite save?", $"Replace “{target.Metadata.Name}”? Saves world conditions, player position, health, inventory and ammunition.",
             null, "Overwrite", _ => _session.Overwrite(target, _previewJpeg), "Game saved.");
     }
 

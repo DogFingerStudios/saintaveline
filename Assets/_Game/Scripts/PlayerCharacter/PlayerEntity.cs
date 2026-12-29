@@ -6,6 +6,8 @@ using UnityEngine.SceneManagement;
 
 public class PlayerEntity : CharacterEntity
 {
+    internal override IAmmunition AmmunitionFor(IAmmunition magazine) => magazine;
+
     private Dictionary<string, Vector3> _labeledPoints = new Dictionary<string, Vector3>();
     public Dictionary<string, Vector3> LabeledPoints { get => _labeledPoints; set => _labeledPoints = value; }
 

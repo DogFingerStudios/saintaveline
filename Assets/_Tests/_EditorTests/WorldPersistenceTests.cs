@@ -1,6 +1,7 @@
-// AI: Exercise clock, weather and player persistence across new controller instances with isolated save files.
+// AI: Exercise clock, weather, player and inventory persistence across new controller instances with isolated save files.
 using System;
 using System.IO;
+using System.Reflection;
 using KeepDriving;
 using NUnit.Framework;
 using SaintAveline;
@@ -41,15 +42,24 @@ public sealed class WorldPersistenceTests
         _host = new GameObject("Persistence test") { hideFlags = HideFlags.HideAndDontSave };
         _time = _host.AddComponent<GameTimeController>();
         _weather = _host.AddComponent<WeatherController>();
-        // AI: Edit Mode does not dispatch the gameplay initialization callbacks.
-        _host.SendMessage("OnEnable");
+        InvokeLifecycle("OnEnable");
+    }
+
+    private void InvokeLifecycle(string callback)
+    {
+        // AI: SendMessage asserts when a gameplay component is not running in Edit Mode.
+        foreach (var controller in new MonoBehaviour[] { _time, _weather })
+        {
+            controller.GetType().GetMethod(callback, BindingFlags.NonPublic | BindingFlags.Instance)
+                .Invoke(controller, null);
+        }
     }
 
     private void RemoveWorld()
     {
         if (_host)
         {
-            _host.SendMessage("OnDisable");
+            InvokeLifecycle("OnDisable");
             UnityEngine.Object.DestroyImmediate(_host);
         }
     }
@@ -171,7 +181,9 @@ public sealed class WorldPersistenceTests
         var body = new GameObject("Test player") { hideFlags = HideFlags.HideAndDontSave };
         body.transform.SetParent(_host.transform);
         body.AddComponent<FPSMovement>();
-        return body.AddComponent<PlayerEntity>();
+        var player = body.AddComponent<PlayerEntity>();
+        player.EquippedItemPos = body.transform;
+        return player;
     }
 
     [Test]
@@ -185,8 +197,8 @@ public sealed class WorldPersistenceTests
         source.Health = 38;
         var session = new GameSession(_storage, "Game", () => 0).WithPlayer(source);
         // AI: Simulate mouse look without locking the cursor or reading input in Edit Mode.
-        typeof(FPSMovement).GetField("_xRotation", System.Reflection.BindingFlags.NonPublic |
-            System.Reflection.BindingFlags.Instance).SetValue(source.GetComponent<FPSMovement>(), -24f);
+        typeof(FPSMovement).GetField("_xRotation", BindingFlags.NonPublic |
+            BindingFlags.Instance).SetValue(source.GetComponent<FPSMovement>(), -24f);
         session.Save("Pier");
         RemoveWorld();
         var pending = SessionLoad.PrepareLatest(_storage, "Game", () => 0);
@@ -267,5 +279,216 @@ public sealed class WorldPersistenceTests
         player.Health = player.MaxHealth + 1;
         Assert.Throws<InvalidDataException>(() => session.Overwrite(_storage.Discover().Latest));
         Assert.AreEqual(id, _storage.Discover().Latest.Id);
+    }
+
+    private static ItemEntity Give(CharacterEntity owner, string path)
+    {
+        var prefab = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Game/Items/" + path + ".prefab");
+        var item = UnityEngine.Object.Instantiate(prefab, owner.EquippedItemPos).GetComponent<ItemEntity>();
+        Assert.GreaterOrEqual(owner.AddItemToInventory(item), 0);
+        return item;
+    }
+
+    [Test]
+    public void RestoreSparseInventoryWithDuplicateWeaponsAndEquippedLight()
+    {
+        var source = CreatePlayer();
+        var first = (Pistol1Entity)Give(source, "Pistol1/PF_Pistol1");
+        Assert.AreEqual(12, first.LoadedRounds);
+        Assert.AreEqual(36, first.SpareRounds);
+        Assert.IsTrue(first.Ammunition.TryConsumeRound());
+        first.BeginReload();
+        first.UpdateReload(2f);
+        Assert.IsTrue(first.Ammunition.TryConsumeRound());
+        first.BeginReload();
+        first.UpdateReload(.5f);
+        Assert.IsTrue(first.Reloading);
+        Give(source, "Pistol1/PF_Pistol1");
+        var light = (FlashlightEntity)Give(source, "Flashlight/PF_Flashlight");
+        light.FlashlightLight.enabled = true;
+        source.SetEquippedItem(light);
+        source.SwapInventorySlots(2, 29);
+        Give(source, "RustyKnife/PF_RustyKnife");
+        Give(source, "Phone1/PF_Phone1");
+        Give(source, "Book001/PF_Book");
+        source.SwapInventorySlots(0, 18);
+        var saved = new GameSession(_storage, "Game", () => 0).WithPlayer(source);
+        saved.Save("Loadout");
+        RemoveWorld();
+        var pending = SessionLoad.PrepareLatest(_storage, "Game", () => 0);
+        CreateWorld();
+        var destination = CreatePlayer();
+        Give(destination, "Pistol1/PF_Pistol1");
+        var session = pending.Complete("Game", destination);
+        var items = destination.Inventory;
+        Assert.IsNull(items[0]);
+        Assert.AreEqual(6, System.Linq.Enumerable.Count(items, item => item != null));
+        Assert.AreSame(items[29], destination.EquippedItem);
+        Assert.IsTrue(((FlashlightEntity)items[29]).FlashlightLight.enabled);
+        Assert.IsTrue(items[29].gameObject.activeSelf);
+        Assert.AreSame(destination, items[29].OwnerEntity);
+        Assert.IsInstanceOf<KnifeEntity>(items[2]);
+        var restored = (Pistol1Entity)items[18];
+        Assert.IsFalse(restored.gameObject.activeSelf);
+        Assert.AreEqual(11, restored.LoadedRounds);
+        Assert.AreEqual(35, restored.SpareRounds);
+        Assert.IsFalse(restored.Reloading);
+        Assert.AreEqual(12, ((Pistol1Entity)items[1]).LoadedRounds);
+        Assert.AreEqual(36, ((Pistol1Entity)items[1]).SpareRounds);
+        destination.StowEquippedItem();
+        session.Overwrite(_storage.Discover().Latest);
+        SessionLoad.PrepareLatest(_storage, "Game", () => 0).Complete("Game", destination);
+        Assert.IsNull(destination.EquippedItem);
+        Assert.IsFalse(destination.Inventory[29].gameObject.activeSelf);
+    }
+
+    [Test]
+    public void EmptySaveClearsStarterItems()
+    {
+        var player = CreatePlayer();
+        new GameSession(_storage, "Game", () => 0).WithPlayer(player).Save("Empty");
+        player.SetEquippedItem(Give(player, "Flashlight/PF_Flashlight"));
+        SessionLoad.PrepareLatest(_storage, "Game", () => 0).Complete("Game", player);
+        Assert.IsNull(player.EquippedItem);
+        Assert.IsTrue(System.Linq.Enumerable.All(player.Inventory, item => item == null));
+    }
+
+    [Test]
+    public void BodyOnlyPlayerSaveKeepsStarterItemsUntilOverwrite()
+    {
+        var player = CreatePlayer();
+        var id = new GameSession(_storage, "Game", () => 0).WithPlayer(player).Save("Phase 5.1");
+        var data = _storage.Read(id);
+        data.Sections = Array.FindAll(data.Sections, section => section.Id != "player.inventory");
+        Array.Find(data.Sections, section => section.Id == GameSession.SectionId).Json =
+            JsonUtility.ToJson(new GameSession.State { Version = 3, PlaytimeSeconds = 70 });
+        _storage.Write(id, data);
+        var starter = Give(player, "Flashlight/PF_Flashlight");
+        var slot = _storage.Discover().Latest;
+        var session = new SessionLoad(_storage, slot, "Game", () => 0).Complete("Game", player);
+        Assert.AreSame(starter, player.Inventory[0]);
+        Assert.AreEqual(4, _storage.Read(id).Sections.Length);
+        session.Overwrite(slot);
+        Assert.AreEqual(5, _storage.Read(id).Sections.Length);
+        Assert.AreEqual(4, _storage.Read(id, true).Sections.Length);
+    }
+
+    [Test]
+    public void OnlyThePlayerSpendsRoundsAndCancelledReloadKeepsTheMagazine()
+    {
+        var player = CreatePlayer();
+        var gun = (Pistol1Entity)Give(player, "Pistol1/PF_Pistol1");
+        for (int i = 0; i < 12; i++)
+        {
+            Assert.IsTrue(gun.Ammunition.TryConsumeRound());
+        }
+        Assert.IsFalse(gun.Ammunition.TryConsumeRound());
+        gun.BeginReload();
+        gun.UpdateReload(.5f);
+        gun.CancelReload();
+        Assert.AreEqual(0, gun.LoadedRounds);
+        Assert.AreEqual(36, gun.SpareRounds);
+        gun.BeginReload();
+        gun.UpdateReload(2f);
+        Assert.AreEqual(12, gun.LoadedRounds);
+        Assert.AreEqual(24, gun.SpareRounds);
+    }
+
+    [Test]
+    public void UnlimitedShooterBorrowsEmptyWeaponWithoutChangingSavedRounds()
+    {
+        var player = CreatePlayer();
+        var gun = (Pistol1Entity)Give(player, "Pistol1/PF_Pistol1");
+        for (int i = 0; i < 12; i++)
+        {
+            Assert.IsTrue(gun.Ammunition.TryConsumeRound());
+        }
+        Assert.IsFalse(gun.Ammunition.CanFire);
+        var borrower = _host.AddComponent<CharacterEntity>();
+        borrower.EquippedItemPos = _host.transform;
+        Assert.AreEqual(0, borrower.AddItemToInventory(gun));
+        player.RemoveItemFromInventory(gun);
+        Assert.IsTrue(gun.Ammunition.CanFire);
+        Assert.IsTrue(gun.Ammunition.TryConsumeRound());
+        gun.BeginReload();
+        gun.UpdateReload(2f);
+        Assert.AreEqual(0, gun.LoadedRounds);
+        Assert.AreEqual(36, gun.SpareRounds);
+
+        Assert.AreEqual(0, player.AddItemToInventory(gun));
+        borrower.RemoveItemFromInventory(gun);
+        Assert.IsFalse(gun.Ammunition.TryConsumeRound());
+        Assert.IsTrue(gun.Ammunition.CanReload);
+        gun.BeginReload();
+        gun.UpdateReload(2f);
+        Assert.AreEqual(12, gun.LoadedRounds);
+        Assert.AreEqual(24, gun.SpareRounds);
+    }
+
+    [Test]
+    public void LastPartialMagazineAndEmptyReserveSurviveReload()
+    {
+        var player = CreatePlayer();
+        var gun = (Pistol1Entity)Give(player, "Pistol1/PF_Pistol1");
+        var settings = new UnityEditor.SerializedObject(gun);
+        settings.FindProperty("_startingReserve").intValue = 2;
+        settings.ApplyModifiedPropertiesWithoutUndo();
+        for (int i = 0; i < 12; i++)
+        {
+            Assert.IsTrue(gun.Ammunition.TryConsumeRound());
+        }
+        gun.BeginReload();
+        gun.UpdateReload(2f);
+        Assert.AreEqual(2, gun.LoadedRounds);
+        Assert.AreEqual(0, gun.SpareRounds);
+        Assert.IsTrue(gun.Ammunition.TryConsumeRound());
+        Assert.IsTrue(gun.Ammunition.TryConsumeRound());
+        new GameSession(_storage, "Game", () => 0).WithPlayer(player).Save("Empty pistol");
+        SessionLoad.PrepareLatest(_storage, "Game", () => 0).Complete("Game", player);
+        var restored = (Pistol1Entity)player.Inventory[0];
+        Assert.IsFalse(restored.Ammunition.TryConsumeRound());
+        restored.BeginReload();
+        Assert.IsFalse(restored.Reloading);
+        Assert.AreEqual(0, restored.SpareRounds);
+    }
+
+    [TestCase("unknown")]
+    [TestCase("duplicate")]
+    [TestCase("equipped")]
+    [TestCase("invalidAmmo")]
+    [TestCase("missing")]
+    public void InvalidInventoryFailsBeforeLoading(string error)
+    {
+        var player = CreatePlayer();
+        var session = new GameSession(_storage, "Game", () => 0).WithPlayer(player);
+        var good = session.Save("Good");
+        Give(player, "Pistol1/PF_Pistol1");
+        Give(player, "Pistol1/PF_Pistol1");
+        var id = session.Save("Invalid");
+        var slot = System.Linq.Enumerable.First(_storage.Discover().Slots, item => item.Id == id);
+        var data = _storage.Read(id);
+        var inventory = Array.Find(data.Sections, section => section.Id == "player.inventory");
+        switch (error)
+        {
+            case "unknown":
+                inventory.Json = inventory.Json.Replace("3d475f10d076c444d8584c1be775ba38", "missing-id");
+                break;
+            case "duplicate":
+                inventory.Json = inventory.Json.Replace("\"Slot\":2", "\"Slot\":1");
+                break;
+            case "equipped":
+                inventory.Json = inventory.Json.Replace("\"Equipped\":false", "\"Equipped\":true");
+                break;
+            case "invalidAmmo":
+                inventory.Json = inventory.Json.Replace("Loaded\\\":12", "Loaded\\\":-1");
+                break;
+            case "missing":
+                data.Sections = Array.FindAll(data.Sections, section => section != inventory);
+                break;
+        }
+        _storage.Write(id, data);
+        Assert.Throws<InvalidDataException>(() => new SessionLoad(_storage, slot, "Game", () => 0));
+        Assert.AreEqual(good, SessionLoad.PrepareLatest(_storage, "Game", () => 0).SlotId);
+        Assert.AreEqual(1, _storage.Discover().Slots.Count);
     }
 }

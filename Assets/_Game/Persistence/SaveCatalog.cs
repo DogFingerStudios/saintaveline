@@ -46,7 +46,7 @@ namespace SaintAveline.Persistence
         public SaveMetadata Metadata { get; }
         public TimeSpan Playtime { get; }
         public string WorldSummary { get; }
-        internal bool HasWorld => WorldSummary != null;
+        internal int SessionVersion { get; }
         public bool HasPlayer { get; }
 
         internal SaveSlot(Guid id, SaveData data)
@@ -54,6 +54,7 @@ namespace SaintAveline.Persistence
             var state = JsonUtility.FromJson<GameSession.State>(data.SectionJson(GameSession.SectionId))
                 ?? throw new InvalidDataException("Missing session data.");
             state.Validate();
+            SessionVersion = state.Version;
             if (state.HasWorld)
             {
                 WorldSummary = WorldPersistence.Describe(data);
@@ -63,6 +64,10 @@ namespace SaintAveline.Persistence
             {
                 var player = new PlayerPersistence();
                 player.ReadState(data.SectionJson(player.PersistenceId));
+            }
+            if (state.Version >= 4)
+            {
+                new InventoryPersistence(GameSession.InventoryId).ReadState(data.SectionJson(GameSession.InventoryId));
             }
             Id = id;
             SavedUtc = new DateTime(data.SavedUtcTicks, DateTimeKind.Utc);

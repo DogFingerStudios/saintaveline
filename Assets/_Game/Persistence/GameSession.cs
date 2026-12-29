@@ -1,4 +1,4 @@
-// AI: GameSession registers elapsed playtime and optional world and player state with its own save manager.
+// AI: GameSession registers elapsed playtime and optional world, player and inventory state with its own save manager.
 using System;
 using System.IO;
 
@@ -17,13 +17,15 @@ namespace SaintAveline.Persistence
 
             internal void Validate()
             {
-                if (Version < 1 || Version > 3 || !(PlaytimeSeconds >= 0 && PlaytimeSeconds < TimeSpan.MaxValue.TotalSeconds))
+                if (Version < 1 || Version > CurrentVersion || !(PlaytimeSeconds >= 0 && PlaytimeSeconds < TimeSpan.MaxValue.TotalSeconds))
                 {
                     throw new InvalidDataException("Invalid session version or playtime.");
                 }
             }
         }
 
+        internal const int CurrentVersion = 4;
+        internal const string InventoryId = "player.inventory";
         public const string SectionId = "game.session";
         public override string PersistenceId => SectionId;
         public SaveManager Manager { get; }
@@ -33,6 +35,7 @@ namespace SaintAveline.Persistence
         private double _previous;
         private int _version = 1;
         private PlayerPersistence _player;
+        private InventoryPersistence _inventory;
 
         public GameSession(ISaveStorage storage, string scene, Func<double> clock)
         {
@@ -43,31 +46,37 @@ namespace SaintAveline.Persistence
             Manager.Register(this);
         }
 
-        public GameSession WithWorld()
+        // AI: Register only the sections required by the saved revision during preflight.
+        internal void RegisterSections(int version)
         {
-            if (_version < 2)
+            if (_version < 2 && version >= 2)
             {
                 WorldPersistence.Register(Manager);
-                _version = 2;
             }
-            return this;
-        }
-
-        internal void RegisterPlayer()
-        {
-            WithWorld();
-            if (_player == null)
+            if (_version < 3 && version >= 3)
             {
                 _player = new PlayerPersistence();
                 Manager.Register(_player);
-                _version = 3;
             }
+            if (_version < 4 && version >= 4)
+            {
+                _inventory = new InventoryPersistence(InventoryId);
+                Manager.Register(_inventory);
+            }
+            _version = Math.Max(_version, version);
+        }
+
+        public GameSession WithWorld()
+        {
+            RegisterSections(2);
+            return this;
         }
 
         public GameSession WithPlayer(PlayerEntity player)
         {
-            RegisterPlayer();
+            RegisterSections(CurrentVersion);
             _player.Bind(player);
+            _inventory.Bind(player);
             return this;
         }
 

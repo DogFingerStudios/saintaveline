@@ -1,3 +1,4 @@
+// AI: Coordinate pistol pose, shot requests, reloads and empty magazine feedback.
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -89,6 +90,11 @@ public sealed class PlayerPistolPose : MonoBehaviour
     {
         if (pistol == _pistol && !pistol.IsFiring && !pistol.Reloading && _holsterSlot < 0)
         {
+            if (!pistol.Ammunition.CanFire)
+            {
+                BottomTypewriter.Instance?.Enqueue(pistol.SpareRounds > 0 ? "Press T to reload" : "Out of ammunition");
+                return;
+            }
             _shotPending = true;
         }
     }

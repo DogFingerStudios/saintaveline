@@ -358,7 +358,7 @@ public class InventoryUI : MonoBehaviour
             _occupied++;
             helper.ItemEntity = item;
             helper.Thumbnail.sprite = item!.ItemData!.Thumbnail;
-            helper.ItemName.text = item.ItemData.ItemName + (item == entity.EquippedItem ? "   [Equipped]" : "");
+            helper.ItemName.text = item.InventoryLabel + (item == entity.EquippedItem ? "   [Equipped]" : "");
             if (item is FlashlightEntity && !helper.Thumbnail.enabled)
             {
                 // AI: Build a flashlight silhouette from the existing UI image without importing art.
