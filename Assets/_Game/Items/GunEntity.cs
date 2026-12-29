@@ -65,25 +65,29 @@ public abstract class GunEntity : ItemEntity
             Debug.LogError($"Cannot aim {name}. The weapon requires an owner with an aim provider.", this);
             return;
         }
-        HitboxRange.Register(FirePoint, Range);
+        RegisterRange();
     }
 
     public override void OnUnEquipped(bool resetOwner)
     {
-        HitboxRange.Unregister(FirePoint);
+        UnregisterRange();
         _aim = null;
         base.OnUnEquipped(resetOwner);
     }
 
-    protected virtual void OnEnable()
+    protected virtual void OnEnable() => RegisterRange();
+    protected virtual void OnDisable() => UnregisterRange();
+
+    private void RegisterRange()
     {
-        if (_aim != null)
+        // AI: A dormant owner's weapon can be equipped before the muzzle is ready.
+        if (_aim != null && isActiveAndEnabled && FirePoint)
         {
             HitboxRange.Register(FirePoint, Range);
         }
     }
 
-    protected virtual void OnDisable()
+    private void UnregisterRange()
     {
         if (FirePoint)
         {

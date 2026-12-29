@@ -649,6 +649,7 @@ public sealed class WorldPersistenceTests
         var obj = new GameObject("Guard");
         obj.transform.SetParent(_host.transform);
         var npc = obj.AddComponent<BaseNPC>();
+        npc.EquippedItemPos = obj.transform;
         var setup = new UnityEditor.SerializedObject(npc);
         setup.FindProperty("_persistentId").stringValue = id;
         setup.ApplyModifiedPropertiesWithoutUndo();
@@ -758,6 +759,131 @@ public sealed class WorldPersistenceTests
         var section = Array.Find(data.Sections, item => item.Id == "npc.bodies");
         string original = section.Json;
         section.Json = duplicate ? original.Replace(first, second) : original.Replace("\"Health\":42", "\"Health\":-1");
+        Assert.AreNotEqual(original, section.Json);
+        _storage.Write(id, data);
+        Assert.IsNull(SessionLoad.PrepareLatest(_storage, "Game", () => 0));
+    }
+
+    [Test]
+    public void TransferredPistolKeepsItsMagazineAndNPCEquipmentSlot()
+    {
+        string id = Guid.NewGuid().ToString("N");
+        var player = CreatePlayer();
+        var npc = CreateNPC(id);
+        var pistol = (Pistol1Entity)Give(player, "Pistol1/PF_Pistol1");
+        Assert.IsTrue(pistol.Ammunition.TryConsumeRound());
+        npc.AddItemToInventory(pistol);
+        player.RemoveItemFromInventory(pistol);
+        npc.SetEquippedItem(pistol);
+        npc.SwapInventorySlots(0, 29);
+        Give(npc, "Pistol1/PF_Pistol1");
+        new GameSession(_storage, "Game", () => 0).WithPlayer(player).Save("Transfer");
+        RemoveWorld();
+        var pending = SessionLoad.PrepareLatest(_storage, "Game", () => 0);
+        CreateWorld();
+        npc = CreateNPC(id);
+        player = CreatePlayer();
+        pending.Complete("Game", player);
+        Assert.IsNull(player.Inventory[0]);
+        Assert.AreEqual(2, System.Linq.Enumerable.Count(npc.Inventory, item => item != null));
+        var weapon = (Pistol1Entity)npc.Inventory[29];
+        Assert.AreSame(weapon, npc.EquippedItem);
+        Assert.AreSame(npc, weapon.OwnerEntity);
+        Assert.AreSame(npc.EquippedItemPos, weapon.transform.parent);
+        Assert.AreEqual(12, ((Pistol1Entity)npc.Inventory[0]).LoadedRounds);
+        Assert.IsTrue(weapon.Ammunition.TryConsumeRound());
+        Assert.AreEqual(11, weapon.LoadedRounds);
+        npc.StowEquippedItem();
+        player.AddItemToInventory(weapon);
+        npc.RemoveItemFromInventory(weapon);
+        Assert.IsTrue(weapon.Ammunition.TryConsumeRound());
+        Assert.AreEqual(10, weapon.LoadedRounds);
+    }
+
+    [Test]
+    public void InactiveNPCsKeepUntouchedAndEmptiedInventoriesDistinct()
+    {
+        string empty = Guid.NewGuid().ToString("N");
+        string untouched = Guid.NewGuid().ToString("N");
+        var npc = CreateNPC(empty);
+        var item = Give(npc, "Book001/PF_Book");
+        npc.RemoveItemFromInventory(item);
+        UnityEngine.Object.DestroyImmediate(item.gameObject);
+        npc.gameObject.SetActive(false);
+        CreateNPC(untouched).gameObject.SetActive(false);
+        new GameSession(_storage, "Game", () => 0).WithPlayer(CreatePlayer()).Save("Dormant");
+        RemoveWorld();
+        var pending = SessionLoad.PrepareLatest(_storage, "Game", () => 0);
+        CreateWorld();
+        var guard = CreateNPC(untouched);
+        var starter = Give(guard, "Pistol1/PF_Pistol1");
+        guard.SetEquippedItem(starter);
+        npc = CreateNPC(empty);
+        npc.SetEquippedItem(Give(npc, "Pistol1/PF_Pistol1"));
+        pending.Complete("Game", CreatePlayer());
+        Assert.IsFalse(npc.gameObject.activeSelf);
+        Assert.IsFalse(guard.gameObject.activeSelf);
+        Assert.AreSame(starter, guard.EquippedItem);
+        Assert.IsNull(npc.EquippedItem);
+        Assert.IsNull(npc.Inventory[0]);
+    }
+
+    [Test]
+    public void AbsentNPCInventorySurvivesAnotherSave()
+    {
+        string id = Guid.NewGuid().ToString("N");
+        var npc = CreateNPC(id);
+        var light = (FlashlightEntity)Give(npc, "Flashlight/PF_Flashlight");
+        light.FlashlightLight.enabled = true;
+        npc.SetEquippedItem(light);
+        npc.gameObject.SetActive(false);
+        new GameSession(_storage, "Game", () => 0).WithPlayer(CreatePlayer()).Save("Light");
+        RemoveWorld();
+        CreateWorld();
+        var session = SessionLoad.PrepareLatest(_storage, "Game", () => 0).Complete("Game", CreatePlayer());
+        session.Overwrite(_storage.Discover().Latest);
+        RemoveWorld();
+        CreateWorld();
+        npc = CreateNPC(id);
+        SessionLoad.PrepareLatest(_storage, "Game", () => 0).Complete("Game", CreatePlayer());
+        Assert.IsFalse(npc.gameObject.activeSelf);
+        Assert.IsTrue(((FlashlightEntity)npc.EquippedItem).FlashlightLight.enabled);
+    }
+
+    [Test]
+    public void Phase61KeepsStarterItemsUntilTheNextSave()
+    {
+        string id = Guid.NewGuid().ToString("N");
+        var npc = CreateNPC(id);
+        var player = CreatePlayer();
+        var slot = new GameSession(_storage, "Game", () => 0).WithPlayer(player).Save("Legacy");
+        var data = _storage.Read(slot);
+        var section = Array.Find(data.Sections, entry => entry.Id == "npc.bodies");
+        section.Json = @"{""Version"":1,""Members"":[{""Id"":""" + id +
+            @""",""Rotation"":{""w"":1},""Health"":52,""MaxHealth"":100,""Active"":true}]}";
+        _storage.Write(slot, data);
+        var starter = Give(npc, "Book001/PF_Book");
+        var session = SessionLoad.PrepareLatest(_storage, "Game", () => 0).Complete("Game", player);
+        Assert.AreEqual(52, npc.Health);
+        Assert.AreSame(starter, npc.Inventory[0]);
+        session.Overwrite(_storage.Discover().Latest);
+        var upgraded = Array.Find(_storage.Read(slot).Sections, entry => entry.Id == "npc.bodies");
+        StringAssert.Contains("\"Inventory\"", upgraded.Json);
+    }
+
+    [TestCase("unknown")]
+    [TestCase("slot")]
+    public void CorruptNPCInventoryFailsBeforeChangingScenes(string issue)
+    {
+        var npc = CreateNPC(Guid.NewGuid().ToString("N"));
+        Give(npc, "Pistol1/PF_Pistol1");
+        var id = new GameSession(_storage, "Game", () => 0).WithPlayer(CreatePlayer()).Save("Guard");
+        var data = _storage.Read(id);
+        var section = Array.Find(data.Sections, item => item.Id == "npc.bodies");
+        string original = section.Json;
+        section.Json = issue == "unknown"
+            ? original.Replace("3d475f10d076c444d8584c1be775ba38", "unknown")
+            : original.Replace("\"Slot\":1", "\"Slot\":0");
         Assert.AreNotEqual(original, section.Json);
         _storage.Write(id, data);
         Assert.IsNull(SessionLoad.PrepareLatest(_storage, "Game", () => 0));

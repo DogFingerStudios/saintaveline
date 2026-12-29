@@ -24,7 +24,7 @@ namespace SaintAveline.Persistence
         }
 
         public override string PersistenceId { get; }
-        private readonly InventoryCatalog _catalog = InventoryCatalog.Load();
+        private readonly CharacterInventory _inventory = new();
         private CharacterEntity _owner;
 
         public InventoryPersistence(string id)
@@ -37,10 +37,20 @@ namespace SaintAveline.Persistence
             _owner = owner;
         }
 
-        protected override State Capture()
+        protected override State Capture() => _inventory.Capture(_owner);
+        protected override void Validate(State state) => _inventory.Validate(state);
+        protected override void Restore(State state) => _inventory.Restore(_owner, state);
+    }
+
+    // AI: Player and NPC inventories share slot validation, item properties and equipment hooks.
+    internal sealed class CharacterInventory
+    {
+        private readonly InventoryCatalog _catalog = InventoryCatalog.Load();
+
+        internal InventoryPersistence.State Capture(CharacterEntity owner)
         {
-            var entries = new List<Entry>();
-            var inventory = _owner.Inventory;
+            var entries = new List<InventoryPersistence.Entry>();
+            var inventory = owner.Inventory;
             for (int index = 0; index < inventory.Count; index++)
             {
                 var item = inventory[index];
@@ -48,20 +58,20 @@ namespace SaintAveline.Persistence
                 {
                     continue;
                 }
-                entries.Add(new Entry
+                entries.Add(new InventoryPersistence.Entry
                 {
                     Slot = index + 1,
                     Id = _catalog.Identify(item),
-                    Equipped = item == _owner.EquippedItem,
+                    Equipped = item == owner.EquippedItem,
                     Properties = item.CaptureProperties()
                 });
             }
-            return new State { Version = 1, Items = entries.ToArray() };
+            return new InventoryPersistence.State { Version = 1, Items = entries.ToArray() };
         }
 
-        protected override void Validate(State state)
+        internal void Validate(InventoryPersistence.State state)
         {
-            if (state.Version != 1 || state.Items == null || state.Items.Length > CharacterEntity.MaxInventorySize)
+            if (state == null || state.Version != 1 || state.Items == null || state.Items.Length > CharacterEntity.MaxInventorySize)
             {
                 throw new InvalidDataException("Invalid inventory section.");
             }
@@ -80,20 +90,20 @@ namespace SaintAveline.Persistence
             }
         }
 
-        protected override void Restore(State state)
+        internal void Restore(CharacterEntity owner, InventoryPersistence.State state)
         {
-            _owner.ClearInventory();
+            owner.ClearInventory();
             ItemEntity equipped = null;
             foreach (var entry in state.Items)
             {
-                var item = _owner.CreateInventoryItem(_catalog.Resolve(entry.Id).gameObject, entry.Slot - 1);
+                var item = owner.CreateInventoryItem(_catalog.Resolve(entry.Id).gameObject, entry.Slot - 1);
                 item.RestoreProperties(entry.Properties);
                 if (entry.Equipped)
                 {
                     equipped = item;
                 }
             }
-            if (equipped && !_owner.SetEquippedItem(equipped))
+            if (equipped && !owner.SetEquippedItem(equipped))
             {
                 throw new InvalidOperationException("Could not equip the saved item.");
             }

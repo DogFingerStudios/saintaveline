@@ -8,7 +8,7 @@ Use **Load Game → select a slot → Load** from either menu and confirm the sc
 Each new manual save includes a preview of the gameplay frame captured before the pause menu opened.
 The save browser shows a thumbnail and a larger image for the selected slot. Older saves without
 images remain usable and show **No preview available**.
-**Saved gameplay state includes playtime, calendar, weather, player position, orientation, health, inventory, equipment, ammunition, traversal, occupied vehicle, camera perspective and NPC physical state.**
+**Saved gameplay state includes playtime, calendar, weather, player position, orientation, health, inventory, equipment, ammunition, traversal, occupied vehicle, camera perspective, NPC physical state, NPC inventories and equipment.**
 Earlier saves without player data use the default spawn and starting health. Saves without inventory data keep the starting items.
 Older slots marked **Playtime only** start with the scene clock and weather defaults.
 Choose **Main Menu → Continue** to load the newest compatible save directly, without a slot picker or confirmation.
@@ -55,7 +55,7 @@ Loading a game leaves the save files unchanged.
 | [x] | 5.2 | Restore inventory, equipment, weapons and ammunition. |
 | [x] | 5.3 | Restore traversal, occupied vehicle and camera perspective. |
 | [x] | 6.1 | Restore NPC identity, position, health and death. |
-| [ ] | 6.2 | Restore NPC inventories and equipment. |
+| [x] | 6.2 | Restore NPC inventories and equipment. |
 | [ ] | 6.3 | Restore each NPC’s mental state and personality changes made during gameplay. |
 | [ ] | 6.4 | Restore relationships between NPCs and each NPC’s relationship with the player. |
 | [ ] | 6.5 | Resume NPC behavior states, routines and objectives. |
@@ -373,7 +373,7 @@ a transition the displayed preset is the target. The saved state also retains th
   NPCs can still fire without consuming ammunition.
 - **Validation.** Reject unknown IDs, duplicate or invalid slots, multiple equipped items and
   invalid ammunition before changing scenes. Continue skips incompatible saves.
-- **Scope.** NPC inventories follow in Phase 6.2. Phase 7.3 tracks collected and dropped items
+- **Scope.** Phase 6.2 uses the same inventory format for NPCs. Phase 7.3 tracks collected and dropped items
   in the world. Until then, scene pickups can return and items left on the ground can disappear.
 
 ## Phase 5.3 — Traversal, occupied vehicles and camera perspective
@@ -415,9 +415,25 @@ the following steps before NPCs make their first decision after loading.
 - **Scope.** The roster covers NPCs present at session startup. Runtime spawning and
   reconstruction of corpses are outside this phase.
 
+### Phase 6.2 — NPC inventories and equipment
+
+- **Format.** Session version 6 stays unchanged. Version 2 of `npc.bodies` stores each
+  living NPC’s inventory with its permanent ID. Phase 6.1 records keep the scene's
+  starter items and upgrade on the next save.
+- **Shared inventory.** `CharacterInventory` uses the player item catalog, slot validation
+  and equipment hooks for both players and NPCs. Preserve slot gaps, duplicate items,
+  the equipped slot, flashlight state and each weapon's loaded and spare rounds.
+  Unknown items or invalid saved slots fail validation before the scene changes.
+- **Transfers.** A transferred item belongs to its new owner. NPCs still use unlimited
+  ammunition. Returning a pistol to the player restores its stored ammunition counts.
+- **Inactive NPCs.** A character that has never initialized its inventory keeps the
+  authored starter items on first activation. An explicitly emptied inventory stays empty.
+  Activating an NPC after a load does not add a second set of starter items.
+- **Scope.** Preserve inventories for temporarily absent NPC IDs. Dead NPCs stay dead.
+  This phase does not recreate loot or dropped world items. See Phase 7.3.
+
 ### Remaining NPC work
 
-- **6.2 Inventory and equipment.** Restore items and equipment by NPC ID using the player inventory system.
 - **6.3 Mental state and personality.** Save each NPC’s `MentalState` values for `Comfort`,
   `Calmness` and `Composure`. Save personality changes and overrides to `BaseComfortRate`,
   `BaseCalmRate` and `ReturnToBaseComposureRate` only when gameplay changes them.
@@ -451,6 +467,6 @@ relationships match the save before he acts. Verify that recovery resumes when c
 Run `SaveManagerTests` and `WorldPersistenceTests` in the Unity Edit Mode Test Runner.
 The storage tests use temporary directories. Also change a volume setting, restart and confirm the saved preference survives.
 
-The Player and Editor assemblies compiled. All 65 persistence test cases passed when invoked in Unity Edit Mode
-with Unity's JSON serializer. Verify NPC navigation, death, ladders, vehicle controls, camera perspective, inventory, reloading, player placement, movement, the health bar, lighting, weather, save previews and both
+The Player and Editor assemblies compiled. All 71 persistence test cases passed when invoked in Unity Edit Mode
+with Unity's JSON serializer. Verify NPC inventory transfers, equipment, navigation, death, ladders, vehicle controls, camera perspective, inventory, reloading, player placement, movement, the health bar, lighting, weather, save previews and both
 menu paths in Play Mode and in a standalone build.

@@ -1,4 +1,4 @@
-// AI: Match scene NPCs by permanent ID and retain deaths after the corpse fades.
+// AI: Restore NPC bodies and inventories by permanent ID and retain deaths after the corpse fades.
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -26,16 +26,21 @@ namespace SaintAveline.Persistence
             public float Health;
             public float MaxHealth;
             public bool Active;
+            public bool UseInitialInventory;
+            public InventoryPersistence.State Inventory;
+            public bool HasSavedInventory => Health > 0 && !UseInitialInventory;
 
-            public void Capture(BaseNPC npc)
+            public void Capture(BaseNPC npc, CharacterInventory inventory)
             {
                 npc.transform.GetPositionAndRotation(out Position, out Rotation);
                 Health = npc.Health;
                 MaxHealth = npc.MaxHealth;
                 Active = npc.IsAlive && npc.gameObject.activeSelf;
+                UseInitialInventory = npc.IsAlive && !npc.InventoryInitialized;
+                Inventory = HasSavedInventory ? inventory.Capture(npc) : null;
             }
 
-            public void Apply(BaseNPC npc)
+            public void Apply(BaseNPC npc, CharacterInventory inventory)
             {
                 // AI: Do not replay damage, death animations or their side effects.
                 npc.RestoreHealth(Health, MaxHealth);
@@ -47,6 +52,11 @@ namespace SaintAveline.Persistence
                         UnityEngine.Object.Destroy(npc.gameObject);
                     }
                     return;
+                }
+
+                if (HasSavedInventory)
+                {
+                    inventory.Restore(npc, Inventory);
                 }
 
                 if (npc.TryGetComponent<NavMeshAgent>(out var agent) && agent.isActiveAndEnabled)
@@ -62,6 +72,9 @@ namespace SaintAveline.Persistence
                 npc.transform.SetPositionAndRotation(Position, Rotation.normalized);
             }
         }
+
+        private readonly CharacterInventory _inventory = new();
+        private const int _currentVersion = 2;
 
         public override string PersistenceId => "npc.bodies";
         private readonly Dictionary<string, BaseNPC> _actors = new(StringComparer.OrdinalIgnoreCase);
@@ -95,7 +108,7 @@ namespace SaintAveline.Persistence
             {
                 if (health == 0)
                 {
-                    body.Capture(npc);
+                    body.Capture(npc, _inventory);
                 }
             };
         }
@@ -106,17 +119,17 @@ namespace SaintAveline.Persistence
             {
                 if (pair.Value)
                 {
-                    _records[pair.Key].Capture(pair.Value);
+                    _records[pair.Key].Capture(pair.Value, _inventory);
                 }
             }
             var members = new Body[_records.Count];
             _records.Values.CopyTo(members, 0);
-            return new State { Version = 1, Members = members };
+            return new State { Version = _currentVersion, Members = members };
         }
 
         protected override void Validate(State state)
         {
-            if (state.Version != 1 || state.Members == null)
+            if (state.Version < 1 || state.Version > _currentVersion || state.Members == null)
             {
                 throw new InvalidDataException("Invalid NPC roster.");
             }
@@ -131,6 +144,10 @@ namespace SaintAveline.Persistence
                 {
                     throw new InvalidDataException("Invalid NPC identity, pose or health.");
                 }
+                if (state.Version >= 2 && body.HasSavedInventory)
+                {
+                    _inventory.Validate(body.Inventory);
+                }
             }
         }
 
@@ -140,9 +157,14 @@ namespace SaintAveline.Persistence
             {
                 foreach (var body in state.Members)
                 {
+                    // AI: Phase 6.1 saved only physical state. Keep the authored loadout.
+                    if (state.Version == 1)
+                    {
+                        body.UseInitialInventory = true;
+                    }
                     if (_actors.TryGetValue(body.Id, out var npc))
                     {
-                        body.Apply(npc);
+                        body.Apply(npc, _inventory);
                         continue;
                     }
                     // AI: Preserve records for NPCs temporarily absent from this scene revision.

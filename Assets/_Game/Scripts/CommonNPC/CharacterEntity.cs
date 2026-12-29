@@ -34,6 +34,7 @@ public class CharacterEntity : GameEntity, IAimProvider
     [SerializeField] private List<GameObject> _initialInventory = new List<GameObject>();
 
     [SerializeField] private int _initialEquippedItemIndex = -1;
+    internal bool InventoryInitialized { get; private set; }
     private int _equippedItemIndex = -1; // the item the player is carrying
     public ItemEntity? EquippedItem
     {
@@ -109,6 +110,12 @@ public class CharacterEntity : GameEntity, IAimProvider
         }
 
 
+        // AI: An inactive character can receive a saved inventory before its first Awake.
+        if (InventoryInitialized)
+        {
+            return;
+        }
+        InventoryInitialized = true;
         foreach (var itemObj in _initialInventory)
         {
             CreateInventoryItem(itemObj, FirstFreeSlot());
@@ -141,6 +148,7 @@ public class CharacterEntity : GameEntity, IAimProvider
 
     internal void ClearInventory()
     {
+        InventoryInitialized = true;
         StowEquippedItem();
         for (int slot = 0; slot < _inventory.Count; slot++)
         {
@@ -206,6 +214,7 @@ public class CharacterEntity : GameEntity, IAimProvider
         item.OnRemovePhysics();
         item.OnPickedUp(EquippedItemPos);
         item.gameObject.SetActive(false);
+        InventoryInitialized = true;
         _inventory[slot] = item;
         item.OwnerEntity = this;
     }
