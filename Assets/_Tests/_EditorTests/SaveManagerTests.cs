@@ -416,4 +416,78 @@ public sealed class SaveManagerTests
         Assert.AreEqual(34, request.Complete("Game").PlaytimeSeconds);
         Assert.IsEmpty(storage.Discover().Slots);
     }
+
+    private static void SetSaveTime(SaveFileStorage storage, Guid id, long ticks)
+    {
+        var data = storage.Read(id);
+        data.SavedUtcTicks = ticks;
+        storage.Write(id, data);
+    }
+
+    [Test]
+    public void ContinueUsesSaveTimeAcrossKindsAndIgnoresRenames()
+    {
+        var storage = new SaveFileStorage(_directory);
+        double now = 0;
+        var session = new GameSession(storage, "Game", () => now);
+        now = 40;
+        Guid latest = session.Save("Pier", SaveKind.Autosave);
+        now = 100;
+        Guid older = session.Save("Church");
+        SetSaveTime(storage, latest, 200);
+        SetSaveTime(storage, older, 100);
+        storage.Rename(older, "Renamed");
+        var request = SessionLoad.PrepareLatest(storage, "Game", () => now);
+        Assert.AreEqual(latest, request.SlotId);
+        Assert.AreEqual("Pier", request.Name);
+        now += 15;
+        Assert.AreEqual(40, request.Complete("Game").PlaytimeSeconds);
+        Assert.AreEqual(200, storage.Read(latest).SavedUtcTicks);
+    }
+
+    [Test]
+    public void ContinueSkipsNewerUnreadableAndIncompatibleSaves()
+    {
+        var storage = new SaveFileStorage(_directory);
+        var session = new GameSession(storage, "Game", () => 0);
+        Guid valid = session.Save("Valid", SaveKind.Quicksave);
+        SetSaveTime(storage, valid, 1);
+        new GameSession(storage, "Other", () => 0).Save("Wrong scene");
+        session.Manager.Register(_first);
+        session.Save("Unknown section");
+        File.WriteAllText(Path.Combine(_directory, Guid.NewGuid().ToString("N") + ".json"), "{");
+        Assert.AreEqual(valid, SessionLoad.PrepareLatest(storage, "Game", () => 0).SlotId);
+        storage.Delete(valid);
+        Assert.IsNull(SessionLoad.PrepareLatest(storage, "Game", () => 0));
+    }
+
+    [Test]
+    public void ContinueRefreshesAfterDeletionAndIgnoresOrphanBackups()
+    {
+        var storage = new SaveFileStorage(_directory);
+        Assert.IsNull(SessionLoad.PrepareLatest(storage, "Game", () => 0));
+        Assert.IsFalse(Directory.Exists(_directory));
+        var session = new GameSession(storage, "Game", () => 0);
+        Guid first = session.Save("First");
+        Guid second = session.Save("Second");
+        SetSaveTime(storage, first, 1);
+        SetSaveTime(storage, second, 2);
+        Assert.AreEqual(second, SessionLoad.PrepareLatest(storage, "Game", () => 0).SlotId);
+        storage.Delete(second);
+        Assert.AreEqual(first, SessionLoad.PrepareLatest(storage, "Game", () => 0).SlotId);
+        File.Delete(Path.Combine(_directory, first.ToString("N") + ".json"));
+        Assert.IsNull(SessionLoad.PrepareLatest(storage, "Game", () => 0));
+        Assert.AreEqual(1, Directory.GetFiles(_directory, "*.bak").Length);
+    }
+
+    [Test]
+    public void ContinueUsesCatalogTieBreakForIdenticalTimestamps()
+    {
+        var storage = new SaveFileStorage(_directory);
+        var session = new GameSession(storage, "Game", () => 0);
+        SetSaveTime(storage, session.Save("A"), 123);
+        SetSaveTime(storage, session.Save("B"), 123);
+        var latest = storage.Discover().Latest;
+        Assert.AreEqual(latest.Id, SessionLoad.PrepareLatest(storage, "Game", () => 0).SlotId);
+    }
 }

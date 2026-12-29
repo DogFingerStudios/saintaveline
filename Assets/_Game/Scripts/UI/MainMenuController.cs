@@ -1,4 +1,4 @@
-// AI: Host main menu dialogs with the same UI Toolkit panel settings as the pause menu.
+// AI: Host main menu dialogs and resume the latest compatible save through the shared scene loader.
 using SaintAveline.Persistence;
 using TMPro;
 using UnityEngine;
@@ -14,7 +14,8 @@ public class MainMenuController : MonoBehaviour
     [SerializeField] private PanelSettings _panelSettings;
 
     private UIDocument _document;
-    private SaveFileStorage _storage;
+    private ISaveRepository _storage;
+    private MenuButton _continue;
     private SaveGameDialog _browser;
 
     private void Start()
@@ -27,9 +28,49 @@ public class MainMenuController : MonoBehaviour
         var play = group.Find("PlayButton");
         play.GetComponentInChildren<TMP_Text>().text = "New Game";
         _storage = new SaveFileStorage();
-        AddButton("Continue", 0).interactable = false;
+        _continue = AddButton("Continue", 0);
+        _continue.onClick.AddListener(ContinueGame);
+        RefreshContinue();
         var load = AddButton("Load Game", 2);
         load.onClick.AddListener(() => OpenLoadDialog(load));
+    }
+
+    private void OnApplicationFocus(bool focused)
+    {
+        if (focused && _continue && _menuCanvas.activeInHierarchy)
+        {
+            RefreshContinue();
+        }
+    }
+
+    private SessionLoad RefreshContinue()
+    {
+        var request = SceneLoader.PrepareContinue(_storage);
+        _continue.interactable = request != null;
+        return request;
+    }
+
+    private void ContinueGame()
+    {
+        // AI: Recheck the files on click in case the catalog changed while the menu was open.
+        var request = RefreshContinue();
+        if (request == null)
+        {
+            OpenLoadDialog(_continue, "No compatible save is available.");
+            return;
+        }
+
+        try
+        {
+            SceneLoader.LoadSave(request);
+        }
+        catch (System.Exception error)
+        {
+            Debug.LogException(error);
+            OpenLoadDialog(_continue, "Could not start the gameplay scene. Check the player log.");
+            return;
+        }
+        SaveGameDialog.ShowLoading(OpenDialog(), _menuBackground, request.Name);
     }
 
     private MenuButton AddButton(string title, int index)
@@ -42,13 +83,17 @@ public class MainMenuController : MonoBehaviour
         return button;
     }
 
-    private void OpenLoadDialog(MenuButton button)
+    private void OpenLoadDialog(MenuButton button, string error = null)
     {
         var screen = OpenDialog();
         if (screen != null)
         {
             _browser = new SaveGameDialog(screen, _menuBackground, _storage, () => CloseDialog(button),
                 slot => SceneLoader.LoadSave(_storage, slot));
+            if (error != null)
+            {
+                _browser.ShowError(error);
+            }
         }
     }
 
@@ -97,6 +142,7 @@ public class MainMenuController : MonoBehaviour
         _document.rootVisualElement.Clear();
         _document.gameObject.SetActive(false);
         _menuCanvas.SetActive(true);
+        RefreshContinue();
         EventSystem.current?.SetSelectedGameObject(source.interactable ? source.gameObject : _settingsButton);
     }
 }

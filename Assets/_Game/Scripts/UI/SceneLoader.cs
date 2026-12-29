@@ -18,14 +18,25 @@ public class SceneLoader : MonoBehaviour
         _pending = null;
     }
 
+    private static bool CanLoad => _pending == null && Application.CanStreamedLevelBeLoaded(_gameplayScene);
+
+    internal static SessionLoad PrepareContinue(ISaveRepository storage)
+    {
+        return CanLoad ? SessionLoad.PrepareLatest(storage, _gameplayScene, () => Time.timeAsDouble) : null;
+    }
+
     internal static void LoadSave(ISaveStorage storage, SaveSlot slot)
     {
-        if (_pending != null || !Application.CanStreamedLevelBeLoaded(_gameplayScene))
+        LoadSave(new SessionLoad(storage, slot, _gameplayScene, () => Time.timeAsDouble));
+    }
+
+    internal static void LoadSave(SessionLoad request)
+    {
+        if (!CanLoad)
         {
             throw new System.InvalidOperationException("The gameplay scene is unavailable or already loading.");
         }
 
-        var request = new SessionLoad(storage, slot, _gameplayScene, () => Time.timeAsDouble);
         if (SceneManager.LoadSceneAsync(request.Scene, LoadSceneMode.Single) == null)
         {
             throw new System.InvalidOperationException("Unity could not start loading the gameplay scene.");

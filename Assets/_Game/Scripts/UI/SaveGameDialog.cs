@@ -34,14 +34,7 @@ internal sealed class SaveGameDialog
         _catalog = catalog;
         _session = session;
         bool saving = session != null;
-        screen.styleSheets.Add(Resources.Load<StyleSheet>("SettingsButtons"));
-        screen.styleSheets.Add(Resources.Load<StyleSheet>("SaveGameDialog"));
-        screen.AddToClassList("save-screen");
-        if (background)
-        {
-            screen.style.backgroundImage = new StyleBackground(background);
-            screen.style.backgroundSize = new BackgroundSize(BackgroundSizeType.Cover);
-        }
+        StyleScreen(screen, background);
 
         Add(screen, _frame, "save-frame");
         var header = Add(_frame, new VisualElement(), "save-line");
@@ -63,6 +56,31 @@ internal sealed class SaveGameDialog
         _primary = ActionButton(footer, saving ? "Save" : "Load", saving ? BeginSave : BeginLoad);
         _primary.AddToClassList("save-primary");
         Refresh();
+    }
+
+    private static void StyleScreen(VisualElement screen, Sprite background)
+    {
+        screen.styleSheets.Add(Resources.Load<StyleSheet>("SettingsButtons"));
+        screen.styleSheets.Add(Resources.Load<StyleSheet>("SaveGameDialog"));
+        screen.AddToClassList("save-screen");
+        if (background)
+        {
+            screen.style.backgroundImage = new StyleBackground(background);
+            screen.style.backgroundSize = new BackgroundSize(BackgroundSizeType.Cover);
+        }
+    }
+
+    internal static void ShowLoading(VisualElement screen, Sprite background, string name)
+    {
+        StyleScreen(screen, background);
+        var card = Add(screen, new VisualElement(), "save-card");
+        Add(card, new Label("Loading…"), "save-place");
+        Add(card, new Label(name) { enableRichText = false }, "save-details");
+    }
+
+    internal void ShowError(string message)
+    {
+        Prompt("Unable to continue", message, null, null, null);
     }
 
     private void Refresh(Guid? written = null, string success = null)

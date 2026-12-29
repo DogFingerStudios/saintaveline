@@ -6,7 +6,9 @@ and choose **Overwrite** to replace it after confirmation. Both menus list the s
 Select a saved slot in either menu to **Rename** it or **Delete** it and its backup after confirmation.
 Use **Load Game → select a slot → Load** from either menu and confirm the scene restart.
 **Only elapsed playtime resumes.** The player starts at the default spawn with the initial world state.
-Loading does not write a save. Continue remains disabled until Phase 2.3.6.
+Choose **Main Menu → Continue** to load the newest compatible save directly, without a slot picker or confirmation.
+The loading screen shows the selected name. Continue is disabled when no compatible primary save is available.
+Neither loading path writes to disk.
 
 | Done | Phase | Description |
 | --- | --- | --- |
@@ -20,7 +22,7 @@ Loading does not write a save. Continue remains disabled until Phase 2.3.6.
 | [x] | 2.3.3 | **Save and overwrite.** Create named manual saves, confirm replacements, preserve slot IDs and backups, then refresh and select the written slot. |
 | [x] | 2.3.4 | **Rename and delete.** Preserve ID, timestamp and gameplay backup on rename. Confirm deletion and remove the slot and its backup. |
 | [x] | 2.3.5 | **Load Game.** Carry the selected GUID across scene changes, wait for participant readiness and restore the session once before resuming. |
-| [ ] | 2.3.6 | **Continue.** Use the same load flow for the newest compatible save. Disable Continue when none qualify. |
+| [x] | 2.3.6 | **Continue.** Use the same load flow for the newest compatible save. Disable Continue when none qualify. |
 | [ ] | 2.4 | Capture gameplay screenshots before the menu appears and display them in slot previews. |
 | [ ] | 3.1 | Restore calendar and clock alongside existing session playtime. Reuse the existing routine checkpoint logic without duplicating wildlife state. |
 | [ ] | 3.2 | Restore weather, precipitation and environmental conditions. |
@@ -52,15 +54,19 @@ Loading does not write a save. Continue remains disabled until Phase 2.3.6.
 5. Simulate a failed write in an isolated test directory. Verify the prompt remains open, the prior file survives and retry succeeds after correcting the failure.
 6. Rename an older save in the Main Menu. Check the new name in the Pause Menu after a restart. Verify its save time, order, slot ID, playtime and backup did not change.
 7. Delete one of two identically named slots after checking the confirmation timestamp. Verify only that slot and its backup disappear. Delete the last save and verify Rename and Delete are disabled.
-
 8. In the Main Menu, load the older of two slots with different playtimes. Open Pause → Save Game → New Save and check the live playtime without creating a file. It should include elapsed gameplay since restoration and exclude loading time.
 9. Load from the Pause Menu. Verify the default spawn, movement, physics, sound, cursor lock and no weapon discharge from the confirmation click. Cancel a second load and verify the original session remains paused.
 10. With a temporary save list open, remove the selected test file before confirming. Verify the error leaves the menu usable. Reopen the list to refresh it. Start New Game and check that no previous load request is replayed.
+
+11. Create two saves with different playtimes. Restart and choose Continue. Verify the newest save name appears while loading and elapsed playtime resumes. Rename the older save and repeat.
+12. Delete the newest slot and return to the Main Menu. Verify Continue loads the next compatible slot. Delete the last compatible slot and verify Continue is disabled.
+13. In an isolated test directory, put an incompatible or damaged file ahead of a valid save. Verify Continue skips it. With only backups or temporary files left, Continue must stay disabled.
 
 For each menu operation, test cancellation and failure as well as success. Keep errors visible, preserve the current selection where possible and never report success after a failed operation. Verify that renaming an older save does not change which slot Continue selects.
 
 ## Integration contract
 
+- Continue rechecks availability at menu startup, on focus, after closing a dialog and on click. `SessionLoad.PrepareLatest` checks primary slots by descending saved UTC time, then ascending GUID for ties. The save type, display name and file modification time do not affect ordering. Skip any slot that fails normal load validation. The click passes the prepared request to the shared scene loader.
 - Both menus call `SceneLoader.LoadSave`. `SessionLoad` reads the selected GUID once at confirmation, checks the saved scene, timestamp and name, and prepares restoration through the session manager. The only supported gameplay scene is `Game`. Validation must succeed before the asynchronous scene switch starts.
 - `PauseMenuController.Start` consumes the prepared session once before resuming gameplay, or creates a fresh session for a normal start. The only registered participant today is `game.session`. When adding participants that depend on scene objects, separate preflight checks from binding those objects in the destination scene. The session uses scaled Unity time so pausing stops the counter. Tests and simulations can inject their own storage or directory. Run capture and restore synchronously on the main thread with gameplay paused.
 - Implement `SaintAveline.Shared.IPersistent` or derive a plain C# adapter from `JsonPersistent<T>` with a serializable state class. Use a permanent ID such as `world.clock`. Use authored or persisted GUIDs for individual objects. Never derive IDs from display names, scene order or runtime instance IDs.
@@ -77,6 +83,6 @@ For each menu operation, test cancellation and failure as well as success. Keep 
 Run `SaveManagerTests` in the Unity Edit Mode Test Runner. These tests use temporary directories.
 Also change a volume setting, restart and confirm the saved preference survives.
 
-The Player and Editor assemblies compiled during implementation. All 22 persistence test bodies passed outside Unity
+The Player and Editor assemblies compiled during implementation. All 26 persistence test bodies passed outside Unity
 with a temporary JSON adapter. Native Edit Mode execution remains pending because the sandbox blocked
 the Unity Package Manager socket. Verify Unity JSON handling and backup rotation on each target platform.

@@ -65,8 +65,16 @@ namespace SaintAveline.Persistence
         void Delete(Guid slot);
     }
 
+    public interface ISaveRepository : ISaveCatalog, ISaveStorage
+    {
+    }
+
     public sealed class SaveCatalog
     {
+        internal static bool IsReadError(Exception error) =>
+            error is IOException || error is UnauthorizedAccessException || error is InvalidDataException ||
+            error is ArgumentException || error is OverflowException;
+
         public IReadOnlyList<SaveSlot> Slots { get; }
         public IReadOnlyList<string> Errors { get; }
         public SaveSlot Latest => Slots.FirstOrDefault();

@@ -6,7 +6,7 @@ using UnityEngine;
 
 namespace SaintAveline.Persistence
 {
-    public sealed class SaveFileStorage : ISaveStorage, ISaveCatalog
+    public sealed class SaveFileStorage : ISaveRepository
     {
         private readonly string _directory;
 
@@ -101,7 +101,7 @@ namespace SaintAveline.Persistence
                     {
                         slots.Add(new SaveSlot(id, Read(id)));
                     }
-                    catch (Exception error) when (IsCatalogError(error))
+                    catch (Exception error) when (SaveCatalog.IsReadError(error))
                     {
                         errors.Add($"{key}: {error.Message}");
                     }
@@ -111,16 +111,12 @@ namespace SaintAveline.Persistence
             {
                 // AI: A new installation has no save directory until the first write.
             }
-            catch (Exception error) when (IsCatalogError(error))
+            catch (Exception error) when (SaveCatalog.IsReadError(error))
             {
                 errors.Add($"Could not list saves: {error.Message}");
             }
             return new SaveCatalog(slots, errors);
         }
-
-        private static bool IsCatalogError(Exception error) =>
-            error is IOException || error is UnauthorizedAccessException || error is InvalidDataException ||
-            error is ArgumentException || error is OverflowException;
 
         private static void Validate(Guid slot, SaveData data)
         {

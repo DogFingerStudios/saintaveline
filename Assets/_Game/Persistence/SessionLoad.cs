@@ -11,6 +11,25 @@ namespace SaintAveline.Persistence
 
         public Guid SlotId { get; }
         public string Scene => _session.Scene;
+        public string Name { get; }
+
+        public static SessionLoad PrepareLatest(ISaveRepository storage, string gameplayScene, Func<double> clock)
+        {
+            // AI: Discovery orders the slots. Run the same preflight as a manual load before accepting one.
+            foreach (SaveSlot slot in storage.Discover().Slots)
+            {
+                try
+                {
+                    return new SessionLoad(storage, slot, gameplayScene, clock);
+                }
+                catch (Exception error) when (SaveCatalog.IsReadError(error))
+                {
+                    // AI: A stale or incompatible slot must not hide an older playable save.
+                    continue;
+                }
+            }
+            return null;
+        }
 
         public SessionLoad(ISaveStorage storage, SaveSlot selected, string gameplayScene, Func<double> clock)
         {
@@ -25,6 +44,7 @@ namespace SaintAveline.Persistence
                 throw new InvalidDataException("This save changed. Reopen the save list and try again.");
             }
 
+            Name = data.Metadata.Name;
             _session = new GameSession(storage, gameplayScene, clock);
             _apply = _session.Manager.PrepareRestore(SlotId, data);
         }
