@@ -888,4 +888,157 @@ public sealed class WorldPersistenceTests
         _storage.Write(id, data);
         Assert.IsNull(SessionLoad.PrepareLatest(_storage, "Game", () => 0));
     }
+
+    [Test]
+    public void MentalStateRestoresByIdAndKeepsUnchangedSceneSettings()
+    {
+        string id = Guid.NewGuid().ToString("N");
+        string other = Guid.NewGuid().ToString("N");
+        var npc = CreateNPC(id);
+        CreateNPC(other).Profile.MentalState.Comfort = -.3f;
+        var session = new GameSession(_storage, "Game", () => 0).WithPlayer(CreatePlayer());
+        var mind = npc.Profile.MentalState;
+        mind.Comfort = -.75f;
+        mind.Calmness = -.45f;
+        mind.Composure = -.25f;
+        mind.BaseCalmRate = 0;
+        mind.BaseComfortRate = .65f;
+        npc.Profile.Personality.Trusting = -.6f;
+        npc.Profile.Personality.Empathy = .2f;
+        npc.Profile.Personality.Dutifulness = 1;
+        npc.gameObject.SetActive(false);
+        var slot = session.Save("Panic");
+        var json = Array.Find(_storage.Read(slot).Sections, entry => entry.Id == "npc.bodies").Json;
+        StringAssert.DoesNotContain("Courage", json);
+        StringAssert.DoesNotContain("ReturnToBaseComposureRate", json);
+        StringAssert.DoesNotContain("Baseline", json);
+        RemoveWorld();
+        var pending = SessionLoad.PrepareLatest(_storage, "Game", () => 0);
+        CreateWorld();
+        var second = CreateNPC(other);
+        npc = CreateNPC(id);
+        npc.Profile.Personality.Courage = .93f;
+        npc.Profile.MentalState.ReturnToBaseComposureRate = .44f;
+        var restored = pending.Complete("Game", CreatePlayer());
+        mind = npc.Profile.MentalState;
+        Assert.IsFalse(npc.gameObject.activeSelf);
+        Assert.AreEqual(-.3f, second.Profile.MentalState.Comfort);
+        Assert.AreEqual(-.75f, mind.Comfort);
+        Assert.AreEqual(-.45f, mind.Calmness);
+        Assert.AreEqual(-.25f, mind.Composure);
+        Assert.IsTrue(npc.IsAggro);
+        Assert.AreEqual(0, mind.BaseCalmRate);
+        Assert.AreEqual(.65f, mind.BaseComfortRate);
+        Assert.AreEqual(.44f, mind.ReturnToBaseComposureRate);
+        Assert.AreEqual(-.6f, npc.Profile.Personality.Trusting);
+        Assert.AreEqual(.2f, npc.Profile.Personality.Empathy);
+        Assert.AreEqual(1, npc.Profile.Personality.Dutifulness);
+        Assert.AreEqual(.93f, npc.Profile.Personality.Courage);
+        npc.Profile.Personality.Trusting = 0;
+        restored.Overwrite(_storage.Discover().Latest);
+        json = Array.Find(_storage.Read(slot).Sections, entry => entry.Id == "npc.bodies").Json;
+        StringAssert.DoesNotContain("Trusting", json);
+        StringAssert.Contains("BaseCalmRate", json);
+    }
+
+    [Test]
+    public void RecoveryUsesOnlyDestinationCallbacksAndRestartsItsTimer()
+    {
+        string id = Guid.NewGuid().ToString("N");
+        var source = CreateNPC(id).Profile.MentalState;
+        source.ShouldCalmDown = () => true;
+        source.Calmness = -.6f;
+        source.Composure = -.4f;
+        var session = new GameSession(_storage, "Game", () => 0).WithPlayer(CreatePlayer());
+        source.ReturnToBaseComposureRate = .3f;
+        var slot = session.Save("Recovery");
+        var json = Array.Find(_storage.Read(slot).Sections, entry => entry.Id == "npc.bodies").Json;
+        StringAssert.DoesNotContain("ShouldCalmDown", json);
+        StringAssert.DoesNotContain("_timer", json);
+        RemoveWorld();
+        CreateWorld();
+        var mind = CreateNPC(id).Profile.MentalState;
+        var timer = typeof(MentalState).GetField("_timer", BindingFlags.Instance | BindingFlags.NonPublic);
+        timer.SetValue(mind, .9f);
+        mind.ShouldReturnToBaseComposure = () => true;
+        mind.ShouldRegainComfort = () => false;
+        SessionLoad.PrepareLatest(_storage, "Game", () => 0).Complete("Game", CreatePlayer());
+        Assert.AreEqual(0f, timer.GetValue(mind));
+        Assert.IsNull(mind.ShouldCalmDown);
+        Assert.AreEqual(.3f, mind.ReturnToBaseComposureRate);
+        timer.SetValue(mind, 1f);
+        mind.Tick();
+        Assert.AreEqual(-.6f, mind.Calmness);
+        Assert.AreEqual(.5f, mind.Comfort);
+        Assert.Greater(mind.Composure, -.4f);
+    }
+
+    [Test]
+    public void LegacyNPCsKeepSceneEmotionsAndUpgradeOnSave()
+    {
+        string id = Guid.NewGuid().ToString("N");
+        var npc = CreateNPC(id);
+        var player = CreatePlayer();
+        var slot = new GameSession(_storage, "Game", () => 0).WithPlayer(player).Save("Legacy");
+        var data = _storage.Read(slot);
+        var section = Array.Find(data.Sections, entry => entry.Id == "npc.bodies");
+        section.Json = @"{""Version"":2,""Members"":[{""Id"":""" + id +
+            @""",""Rotation"":{""w"":1},""Health"":64,""MaxHealth"":100,""Active"":true,""UseInitialInventory"":true}]}";
+        _storage.Write(slot, data);
+        npc.Profile.MentalState.Calmness = .77f;
+        var session = SessionLoad.PrepareLatest(_storage, "Game", () => 0).Complete("Game", player);
+        Assert.AreEqual(.77f, npc.Profile.MentalState.Calmness);
+        Assert.AreEqual(64, npc.Health);
+        session.Overwrite(_storage.Discover().Latest);
+        StringAssert.Contains("\"Mind\"", Array.Find(_storage.Read(slot).Sections, entry => entry.Id == "npc.bodies").Json);
+    }
+
+    [TestCase("Comfort")]
+    [TestCase("Unknown")]
+    [TestCase("Rate")]
+    public void InvalidNPCMindIsRejectedBeforeSceneChange(string field)
+    {
+        var npc = CreateNPC(Guid.NewGuid().ToString("N"));
+        var session = new GameSession(_storage, "Game", () => 0).WithPlayer(CreatePlayer());
+        npc.Profile.MentalState.BaseCalmRate = .75f;
+        var slot = session.Save("Invalid");
+        var data = _storage.Read(slot);
+        var section = Array.Find(data.Sections, entry => entry.Id == "npc.bodies");
+        var original = section.Json;
+        section.Json = field switch
+        {
+            "Comfort" => original.Replace("\"Comfort\":0.5", "\"Comfort\":2.5"),
+            "Unknown" => original.Replace("BaseCalmRate", "UnknownRate"),
+            _ => original.Replace("\"Value\":0.75", "\"Value\":-0.75")
+        };
+        Assert.AreNotEqual(original, section.Json);
+        _storage.Write(slot, data);
+        Assert.IsNull(SessionLoad.PrepareLatest(_storage, "Game", () => 0));
+    }
+
+    [Test]
+    public void EditorMentalMenuTracksOneNPCWithoutChangingGameplayActions()
+    {
+        var type = typeof(BaseNPC).Assembly.GetType("NPCMentalOverlay", true);
+        var overlay = Activator.CreateInstance(type);
+        var first = CreateNPC(Guid.NewGuid().ToString("N"));
+        var second = CreateNPC(Guid.NewGuid().ToString("N"));
+        first.Interactions.Add(new InteractionData("follow", "Follow"));
+        string Label(BaseNPC npc)
+        {
+            var menu = (System.Collections.Generic.List<InteractionData>)type.GetMethod("MenuFor")
+                .Invoke(overlay, new object[] { npc });
+            return menu[menu.Count - 1].description;
+        }
+        var toggle = type.GetMethod("Toggle");
+        Assert.AreEqual("View Mental State", Label(first));
+        toggle.Invoke(overlay, new object[] { first });
+        Assert.AreEqual("Hide Mental State", Label(first));
+        toggle.Invoke(overlay, new object[] { second });
+        Assert.AreEqual("View Mental State", Label(first));
+        Assert.AreEqual("Hide Mental State", Label(second));
+        toggle.Invoke(overlay, new object[] { second });
+        Assert.AreEqual("View Mental State", Label(second));
+        Assert.AreEqual(1, first.Interactions.Count);
+    }
 }

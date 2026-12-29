@@ -1,3 +1,4 @@
+// AI: Provide friendly NPC commands and inventory access through the shared NPC menu.
 #nullable enable
 
 using System;
@@ -13,8 +14,6 @@ public abstract class FriendlyNPC : BaseNPC, IInteractable
     [SerializeField] private GameObject _mapLabelDialogPrefab = null!;
     [SerializeField] private Canvas _uiCanvas = null!;
     private PlayerEntity _playerStats = null!;
-
-    public List<InteractionData> Interactions { get; } = new List<InteractionData>();
 
     protected override void Start()
     {
@@ -42,16 +41,6 @@ public abstract class FriendlyNPC : BaseNPC, IInteractable
         }
     }
 
-    public override void OnFocus() { }
-    public override void OnDefocus() { }
-
-    public override void Interact(GameEntity? interactor = null)
-    {
-        if (!this.IsAlive) return;
-        InputManager.Instance.SetInputState(InputState.InteractionMenu);
-        InteractionManager.Instance.OnInteractionAction += this.DoInteraction;
-        InteractionManager.Instance.OpenMenu(Interactions);
-    }
 #endregion
 
     [ItemAction("stay")]

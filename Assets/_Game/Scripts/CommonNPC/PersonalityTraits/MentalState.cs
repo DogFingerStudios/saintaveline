@@ -1,3 +1,4 @@
+// AI: Track NPC emotions, apply recovery rules and restart recovery after loading.
 using System;
 using UnityEngine;
 
@@ -34,6 +35,19 @@ public class MentalState
     [Range(0f, 1f)] public float ReturnToBaseComposureRate = 0.1f;
 
     private float _timer = 0f;
+
+    internal void Restore(float comfort, float calmness, float composure)
+    {
+        Comfort = comfort;
+        Calmness = calmness;
+        Composure = composure;
+        _timer = 0f;
+    }
+
+    public void Agitate()
+    {
+        Composure = Mathf.Clamp(Composure - 0.2f, -1f, 0f);
+    }
 
     public void Tick()
     {

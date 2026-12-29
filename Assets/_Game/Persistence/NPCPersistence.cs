@@ -1,4 +1,4 @@
-// AI: Restore NPC bodies and inventories by permanent ID and retain deaths after the corpse fades.
+// AI: Restore NPC bodies, inventories and mental states by permanent ID and retain deaths after the corpse fades.
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -26,6 +26,9 @@ namespace SaintAveline.Persistence
             public float Health;
             public float MaxHealth;
             public bool Active;
+            public NPCMind Mind;
+            public bool UseInitialMind;
+            [NonSerialized] public NPCMind.Baseline Baseline;
             public bool UseInitialInventory;
             public InventoryPersistence.State Inventory;
             public bool HasSavedInventory => Health > 0 && !UseInitialInventory;
@@ -35,6 +38,7 @@ namespace SaintAveline.Persistence
                 npc.transform.GetPositionAndRotation(out Position, out Rotation);
                 Health = npc.Health;
                 MaxHealth = npc.MaxHealth;
+                Mind = npc.IsAlive ? Baseline.Capture(npc.Profile) : null;
                 Active = npc.IsAlive && npc.gameObject.activeSelf;
                 UseInitialInventory = npc.IsAlive && !npc.InventoryInitialized;
                 Inventory = HasSavedInventory ? inventory.Capture(npc) : null;
@@ -43,6 +47,10 @@ namespace SaintAveline.Persistence
             public void Apply(BaseNPC npc, CharacterInventory inventory)
             {
                 // AI: Do not replay damage, death animations or their side effects.
+                if (Health > 0 && !UseInitialMind)
+                {
+                    Mind.Apply(npc.Profile);
+                }
                 npc.RestoreHealth(Health, MaxHealth);
                 npc.gameObject.SetActive(Active);
                 if (Health == 0)
@@ -74,7 +82,7 @@ namespace SaintAveline.Persistence
         }
 
         private readonly CharacterInventory _inventory = new();
-        private const int _currentVersion = 2;
+        private const int _currentVersion = 3;
 
         public override string PersistenceId => "npc.bodies";
         private readonly Dictionary<string, BaseNPC> _actors = new(StringComparer.OrdinalIgnoreCase);
@@ -101,7 +109,11 @@ namespace SaintAveline.Persistence
                 throw new InvalidDataException($"NPC '{npc.name}' needs a unique persistent ID. Found '{id}'.");
             }
 
-            var body = new Body { Id = id };
+            var body = new Body
+            {
+                Id = id,
+                Baseline = new NPCMind.Baseline(npc.Profile)
+            };
             _records.Add(id, body);
             // AI: The normal death state destroys the GameObject before the next save can run.
             npc.OnHealthChanged += health =>
@@ -144,6 +156,10 @@ namespace SaintAveline.Persistence
                 {
                     throw new InvalidDataException("Invalid NPC identity, pose or health.");
                 }
+                if (state.Version >= 3 && body.Health > 0 && !body.UseInitialMind)
+                {
+                    (body.Mind ?? throw new InvalidDataException("Missing NPC mental state.")).Validate();
+                }
                 if (state.Version >= 2 && body.HasSavedInventory)
                 {
                     _inventory.Validate(body.Inventory);
@@ -162,6 +178,8 @@ namespace SaintAveline.Persistence
                     {
                         body.UseInitialInventory = true;
                     }
+                    // AI: An absent legacy NPC has no authored profile until it returns to the scene.
+                    body.UseInitialMind |= state.Version < 3;
                     if (_actors.TryGetValue(body.Id, out var npc))
                     {
                         body.Apply(npc, _inventory);

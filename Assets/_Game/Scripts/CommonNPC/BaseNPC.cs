@@ -24,7 +24,7 @@ public class BaseNPC : CharacterEntity, IHearingSensor
     public AudioSource AudioSource { get => _audioSource; }
 
     [SerializeField]
-    EntityProfile _entityProfile = null!;
+    private EntityProfile _entityProfile = new();
     public EntityProfile Profile
     {
         get => _entityProfile;
@@ -76,7 +76,32 @@ public class BaseNPC : CharacterEntity, IHearingSensor
     public virtual string HelpText => $"{this.name}";
     public virtual void OnFocus() { }
     public virtual void OnDefocus() { }
-    public virtual void Interact(GameEntity? interactor = null) { }
+    public List<InteractionData> Interactions { get; } = new();
+
+    public virtual void Interact(GameEntity? interactor = null)
+    {
+        if (!IsAlive || Interactions.Count == 0)
+        {
+            return;
+        }
+
+        var menu = InteractionManager.Instance;
+        InputManager.Instance.SetInputState(InputState.InteractionMenu);
+        menu.OnInteractionAction += DoInteraction;
+        var actions = Interactions;
+#if UNITY_EDITOR
+        actions = menu.MentalOverlay.MenuFor(this);
+#endif
+        menu.OpenMenu(actions);
+    }
+
+#if UNITY_EDITOR
+    [ItemAction(NPCMentalOverlay.ActionKey)]
+    private void ToggleMentalState()
+    {
+        InteractionManager.Instance.MentalOverlay.Toggle(this);
+    }
+#endif
 
 #endregion
 
@@ -223,7 +248,7 @@ public class BaseNPC : CharacterEntity, IHearingSensor
         {
             return;
         }
-        this.Profile.MentalState.Composure = Mathf.Min(0f, this.Profile.MentalState.Composure - 0.2f);
+        Profile.MentalState.Agitate();
     }
 
     public override ShotAim Aim(Vector3 muzzle, float range)

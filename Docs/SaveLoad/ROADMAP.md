@@ -8,7 +8,7 @@ Use **Load Game → select a slot → Load** from either menu and confirm the sc
 Each new manual save includes a preview of the gameplay frame captured before the pause menu opened.
 The save browser shows a thumbnail and a larger image for the selected slot. Older saves without
 images remain usable and show **No preview available**.
-**Saved gameplay state includes playtime, calendar, weather, player position, orientation, health, inventory, equipment, ammunition, traversal, occupied vehicle, camera perspective, NPC physical state, NPC inventories and equipment.**
+**Saved gameplay state includes playtime, calendar, weather, player position, orientation, health, inventory, equipment, ammunition, traversal, occupied vehicle, camera perspective, NPC physical state, NPC inventories, equipment, mental state and changes to NPC personality and recovery rates.**
 Earlier saves without player data use the default spawn and starting health. Saves without inventory data keep the starting items.
 Older slots marked **Playtime only** start with the scene clock and weather defaults.
 Choose **Main Menu → Continue** to load the newest compatible save directly, without a slot picker or confirmation.
@@ -56,7 +56,7 @@ Loading a game leaves the save files unchanged.
 | [x] | 5.3 | Restore traversal, occupied vehicle and camera perspective. |
 | [x] | 6.1 | Restore NPC identity, position, health and death. |
 | [x] | 6.2 | Restore NPC inventories and equipment. |
-| [ ] | 6.3 | Restore each NPC’s mental state and personality changes made during gameplay. |
+| [x] | 6.3 | Restore NPC mental state, personality changes and recovery rates. Inspect live values in the Editor. |
 | [ ] | 6.4 | Restore relationships between NPCs and each NPC’s relationship with the player. |
 | [ ] | 6.5 | Resume NPC behavior states, routines and objectives. |
 | [ ] | 7.1 | Restore doors, lights, switches, containers and destructible objects. |
@@ -432,13 +432,29 @@ the following steps before NPCs make their first decision after loading.
 - **Scope.** Preserve inventories for temporarily absent NPC IDs. Dead NPCs stay dead.
   This phase does not recreate loot or dropped world items. See Phase 7.3.
 
+### Phase 6.3 — NPC mental state and personality
+
+- **Saved values.** Version 3 of `npc.bodies` stores Comfort, Calmness and Composure for each
+  living NPC by permanent ID. The session remains at version 6. Older NPC records keep the
+  destination scene’s initial mental state and upgrade on the next save.
+- **Overrides.** Compare Trusting, Empathy, Courage, Dutifulness, `BaseComfortRate`,
+  `BaseCalmRate` and `ReturnToBaseComposureRate` with the profile at session binding.
+  Save only changed settings. Unchanged settings follow the destination scene defaults.
+  Emotions and traits range from −1 to +1. Rates range from 0 to 1.
+- **Recovery.** Restore values on the existing profile before applying the NPC's active
+  state. Reset the one-second timer and retain only the callbacks configured on the
+  destination NPC. A rate alone does not enable recovery. No callbacks or timers are saved.
+  Repeated sound and mission events cannot reduce Composure below −1.
+- **Editor only.** In Play Mode, press **Q** on an interactable NPC and choose
+  **View Mental State**. The lower-left overlay shows the NPC name, current behavior,
+  three live values with bars and recovery rates, and four personality traits.
+  The center of each bar is zero. Walk away to keep watching. Select another NPC to
+  switch, or choose **Hide Mental State** on the tracked NPC. Loading a scene clears
+  the selection. The overlay and menu command are excluded from Player builds.
+- **Scope.** The overlay reads the current behavior. Restoring that behavior is Phase 6.5.
+
 ### Remaining NPC work
 
-- **6.3 Mental state and personality.** Save each NPC’s `MentalState` values for `Comfort`,
-  `Calmness` and `Composure`. Save personality changes and overrides to `BaseComfortRate`,
-  `BaseCalmRate` and `ReturnToBaseComposureRate` only when gameplay changes them.
-  Reconnect recovery delegates during initialization and restart the recovery timer.
-  Exclude the delegates and `_timer` from the save file.
 - **6.4 Relationships.** Save each NPC’s relationship traits using stable IDs for other NPCs
   and the player. Rebuild the relationship dictionary once all participants are available.
 - **6.5 Behavior.** Resume behavior states, routines and objectives after mental states and
@@ -467,6 +483,6 @@ relationships match the save before he acts. Verify that recovery resumes when c
 Run `SaveManagerTests` and `WorldPersistenceTests` in the Unity Edit Mode Test Runner.
 The storage tests use temporary directories. Also change a volume setting, restart and confirm the saved preference survives.
 
-The Player and Editor assemblies compiled. All 71 persistence test cases passed when invoked in Unity Edit Mode
-with Unity's JSON serializer. Verify NPC inventory transfers, equipment, navigation, death, ladders, vehicle controls, camera perspective, inventory, reloading, player placement, movement, the health bar, lighting, weather, save previews and both
+The Player and Editor assemblies compiled. All 78 persistence and menu test cases passed when invoked in Unity Edit Mode
+with Unity's JSON serializer. Verify the live overlay in Editor Play Mode. Check NPC mental state, inventory transfers, equipment, navigation, death, ladders, vehicle controls, camera perspective, inventory, reloading, player placement, movement, the health bar, lighting, weather, save previews and both
 menu paths in Play Mode and in a standalone build.

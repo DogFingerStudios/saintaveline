@@ -1,3 +1,4 @@
+// AI: Build interaction menus and handle selection, dismissal and Editor diagnostics.
 using System;
 using System.Collections.Generic;
 using TMPro;
@@ -45,6 +46,12 @@ public class InteractionManager : MonoBehaviour
         get => _instance;
         private set => _instance = value;
     }
+
+#if UNITY_EDITOR
+    internal NPCMentalOverlay MentalOverlay { get; } = new();
+
+    private void OnGUI() => MentalOverlay.Draw();
+#endif
 
     public void OpenMenu(List<InteractionData> interactions)
     {
