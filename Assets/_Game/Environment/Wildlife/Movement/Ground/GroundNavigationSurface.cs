@@ -1,4 +1,4 @@
-// AI: GroundNavigationSurface owns one zone and agent pair. It connects loaded neighbors and removes stale links.
+// AI: GroundNavigationSurface owns one zone and agent pair. It profiles registration, connects loaded neighbors and removes stale links.
 using System.Collections.Generic;
 using Unity.AI.Navigation;
 using UnityEngine;
@@ -36,7 +36,9 @@ namespace SaintAveline.Wildlife
             {
                 throw new System.InvalidOperationException($"Invalid navigation tile {name}. Check its bake and ground profile.");
             }
-            using var startup = SaintAveline.Shared.StartupProfile.Measure("Navigation.RegisterTile");
+            var zone = GetComponentInParent<NavigationZone>();
+            using var startup = SaintAveline.Shared.StartupProfile.Measure(
+                "Navigation.RegisterTile", zone ? zone.name : name, _profile.name);
             Surface.enabled = true;
             if (!NavMeshSurface.activeSurfaces.Contains(Surface))
             {

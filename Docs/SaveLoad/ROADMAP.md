@@ -42,7 +42,11 @@ Loading a game leaves the save files unchanged.
 | [x] | 3.6.3 | Register tiles in bounded batches. Release ladders, herds and agents after the last tile. |
 | [x] | 3.6.4 | Show completed tiles and measure navigation separately in history and benchmarks. |
 | [x] | 3.6.5 | Prebake zone crossings in Island Navigation and register saved links during tile startup. |
-| [ ] | 3.6.6 | Consider on-demand NavMesh streaming only if benchmarks still show significant navigation stalls after 3.6.5. |
+| [x] | 3.6.6.1 | Measure NavMesh registration by zone and agent profile. Rank the five slowest tiles. |
+| [ ] | 3.6.6.2 | Register tiles needed by the player, active NPCs and wildlife first. Defer the rest and keep registered tiles available. |
+| [ ] | 3.6.6.3 | Register additional tiles on demand as entities move. Measure gameplay frame gaps and tune preloading. |
+| [ ] | 3.6.6.4 | Support distant destinations by preparing routes across zones that have yet to register. |
+| [ ] | 3.6.6.5 | Unload unused tiles safely. Protect active routes and verify loading time, memory use and gameplay performance. |
 | [ ] | 4.1 | Restore calendar and clock alongside existing session playtime. Reuse the existing routine checkpoint logic without duplicating wildlife state. |
 | [ ] | 4.2 | Restore weather, precipitation and environmental conditions. |
 | [ ] | 5.1 | Restore player position, orientation, health and survival statistics. |
@@ -277,11 +281,35 @@ links. Each pass connected 240 boundaries in reverse tile order and passed all 3
 checks. These timings isolate crossings. Compare navigation time, peak frame gap and total load time
 with **Benchmark Game Loading** and a standalone build before deciding on streaming.
 
-## Phase 3.6.6 — Optional NavMesh streaming
+## Phase 3.6.6 — On-demand navigation
 
-If navigation still causes significant stalls, evaluate loading zones on demand, including additive
-scene loading. Keep zones needed by active routes available. Verify that distant NPCs and herds
-can reach destinations across multiple zones before enabling tile unloading.
+After Phase 3.6.5 the repeat Editor baseline took 31.65 seconds. Navigation took 23.19 seconds,
+including 19.14 seconds of tile registration self time and 81 ms of zone crossings. The slowest
+registration took 376 ms. A single tile can exceed the current frame budget.
+
+### Phase 3.6.6.1 — Measure registration costs
+
+Start New Game, Continue or Load Game through the shared loader. For repeated measurements, run
+**Tools → Saint Aveline → Benchmark Game Loading** from Main Menu in Play Mode.
+Search the Console, Editor log or player log for `[Loading] Navigation.RegisterTile breakdown`.
+The breakdown appears in each startup report, before the benchmark summary. Direct Play Mode
+entry into Game bypasses the loader.
+
+- Each profile shows total, count, mean and peak registration self time in milliseconds.
+- The five slowest tiles show the Hierarchy zone name and agent profile.
+- The table ranks zones and profile columns by total cost. A dash means the tile was not measured.
+- A full load should show 36 zones, four profiles and 144 registrations. The disabled AI Navigation
+  benchmark has no registration report. Compare the baseline and repeat baseline before prioritizing tiles.
+- Each view describes the same `Navigation.RegisterTile` time. Allow for rounding. The navigation
+  stage also includes crossings, client startup and waits between frames. Do not add the breakdown
+  to that stage. No tile data is written to saves or timing history.
+
+### Phases 3.6.6.2–3.6.6.5 — Staged registration and unloading
+
+The measurement phase keeps all 144 registrations before gameplay. Use the measurements to choose
+which tiles can wait. Preserve routes for distant NPCs and herds, including travelers outside the
+player's area. Verify cross-zone travel and watch for gameplay stalls before enabling unloading.
+Compare startup and gameplay frame gaps in the Editor and a standalone build at each step.
 
 ## Phase 3 acceptance checks
 
