@@ -1,4 +1,4 @@
-// AI: GameSession registers the active scene's playtime with its own save manager.
+// AI: GameSession registers elapsed playtime and optional world state with its own save manager.
 using System;
 using System.IO;
 
@@ -12,9 +12,11 @@ namespace SaintAveline.Persistence
             public int Version;
             public double PlaytimeSeconds;
 
+            internal bool HasWorld => Version == 2;
+
             internal void Validate()
             {
-                if (Version != 1 || !(PlaytimeSeconds >= 0 && PlaytimeSeconds < TimeSpan.MaxValue.TotalSeconds))
+                if ((Version != 1 && !HasWorld) || !(PlaytimeSeconds >= 0 && PlaytimeSeconds < TimeSpan.MaxValue.TotalSeconds))
                 {
                     throw new InvalidDataException("Invalid session version or playtime.");
                 }
@@ -28,6 +30,7 @@ namespace SaintAveline.Persistence
         private readonly Func<double> _clock;
         private double _started;
         private double _previous;
+        private bool _hasWorld;
 
         public GameSession(ISaveStorage storage, string scene, Func<double> clock)
         {
@@ -36,6 +39,16 @@ namespace SaintAveline.Persistence
             _started = _clock();
             Manager = new SaveManager(storage);
             Manager.Register(this);
+        }
+
+        public GameSession WithWorld()
+        {
+            if (!_hasWorld)
+            {
+                WorldPersistence.Register(Manager);
+                _hasWorld = true;
+            }
+            return this;
         }
 
         public double PlaytimeSeconds => _previous + (_clock() - _started);
@@ -55,9 +68,16 @@ namespace SaintAveline.Persistence
             return slot.Id;
         }
 
-        protected override State Capture() => new State { Version = 1, PlaytimeSeconds = PlaytimeSeconds };
+        protected override State Capture() => new State { Version = _hasWorld ? 2 : 1, PlaytimeSeconds = PlaytimeSeconds };
 
-        protected override void Validate(State state) => state.Validate();
+        protected override void Validate(State state)
+        {
+            state.Validate();
+            if (state.HasWorld != _hasWorld)
+            {
+                throw new InvalidDataException("The session and world sections do not match.");
+            }
+        }
 
         protected override void Restore(State state)
         {

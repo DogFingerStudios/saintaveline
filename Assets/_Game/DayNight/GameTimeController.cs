@@ -28,13 +28,29 @@ namespace SaintAveline
         [SerializeField] private bool _timeRunning = true;
 
         [Serializable]
-        private sealed class RoutineSave
+        internal class ClockState
         {
             public int Version;
             public int ElapsedDays;
             public int DayLength;
             public double Minute;
             public bool Running;
+            public int DaysPerWeek;
+
+            internal void Validate()
+            {
+                if (Version != 2 || DayLength < 60 || DayLength > 6000 || DayLength % 60 != 0 ||
+                    DaysPerWeek < 1 || ElapsedDays < 0 || ElapsedDays == int.MaxValue ||
+                    !(Minute >= 0 && Minute < DayLength))
+                {
+                    throw new System.IO.InvalidDataException("Invalid calendar or time of day.");
+                }
+            }
+        }
+
+        [Serializable]
+        private sealed class RoutineSave : ClockState
+        {
             public Wildlife.RoutineCheckpoint Wildlife;
         }
 
@@ -171,31 +187,61 @@ namespace SaintAveline
             _clock.SetMinute(hour * 60 + minute);
         }
 
+        internal ClockState CaptureClock(ClockState state)
+        {
+            state.Version = 2;
+            state.ElapsedDays = _clock.TotalDaysElapsed;
+            state.DayLength = _clock.MinutesPerDay;
+            state.DaysPerWeek = _clock.DaysPerWeek;
+            state.Minute = _clock.MinuteOfDay;
+            state.Running = _timeRunning;
+            return state;
+        }
+
+        private void CheckCalendar(ClockState state)
+        {
+            state.Validate();
+            if (state.DayLength != MinutesPerDay || state.DaysPerWeek != _clock.DaysPerWeek)
+            {
+                throw new System.IO.InvalidDataException("The saved calendar does not match the scene.");
+            }
+        }
+
+        internal void RestoreClock(ClockState state)
+        {
+            CheckCalendar(state);
+            ApplyClock(state);
+        }
+
+        private void ApplyClock(ClockState state)
+        {
+            _clock.Restore(state.ElapsedDays, state.Minute);
+            SetRunning(state.Running);
+        }
+
         public string CaptureRoutineCheckpoint()
         {
-            return JsonUtility.ToJson(new RoutineSave
-            {
-                Version = 1,
-                ElapsedDays = _clock.TotalDaysElapsed,
-                DayLength = _clock.MinutesPerDay,
-                Minute = _clock.MinuteOfDay,
-                Running = _timeRunning,
-                Wildlife = Wildlife.RoutineCheckpoint.Capture()
-            });
+            var save = new RoutineSave { Wildlife = Wildlife.RoutineCheckpoint.Capture() };
+            CaptureClock(save);
+            return JsonUtility.ToJson(save);
         }
 
         public void RestoreRoutineCheckpoint(string json)
         {
             var save = JsonUtility.FromJson<RoutineSave>(json);
-            if (save == null || save.Version != 1 || save.Wildlife == null || save.DayLength != MinutesPerDay ||
-                save.ElapsedDays < 0 || !(save.Minute >= 0 && save.Minute < MinutesPerDay))
+            if (save?.Wildlife == null)
             {
-                throw new System.IO.InvalidDataException("Invalid wildlife checkpoint or incompatible day length.");
+                throw new System.IO.InvalidDataException("Missing wildlife checkpoint.");
             }
+            // AI: Older routine checkpoints used the scene's week length.
+            if (save.Version == 1)
+            {
+                save.DaysPerWeek = _clock.DaysPerWeek;
+                save.Version = 2;
+            }
+            CheckCalendar(save);
             save.Wildlife.Restore();
-            _clock.Restore(save.ElapsedDays, save.Minute);
-            _timeRunning = save.Running;
-            ApplyRate();
+            ApplyClock(save);
         }
 
         public void AdvanceMinutes(int minutes)

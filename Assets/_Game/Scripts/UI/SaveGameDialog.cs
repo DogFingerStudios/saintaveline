@@ -205,7 +205,7 @@ internal sealed class SaveGameDialog
         var playtime = slot?.Playtime ?? TimeSpan.FromSeconds(_session.PlaytimeSeconds);
         string description = slot == null
             ? $"{_session.Scene}    ·    Manual"
-            : $"{slot.Metadata.Scene}    ·    {slot.Metadata.Kind}\nSaved   {saved}";
+            : $"{slot.Metadata.Scene}    ·    {slot.Metadata.Kind}    ·    {slot.WorldSummary ?? "Playtime only"}\nSaved   {saved}";
         _details.text = $"{description}\nPlaytime   {(int)playtime.TotalHours:00}h {playtime.Minutes:00}m {playtime.Seconds:00}s";
     }
 
@@ -221,7 +221,7 @@ internal sealed class SaveGameDialog
     {
         var target = _selected;
         string saved = target.SavedUtc.ToLocalTime().ToString("dd MMM yyyy   HH:mm:ss");
-        Prompt("Load game?", $"Load “{target.Metadata.Name}” saved {saved}? This restarts the scene and restores playtime only. Unsaved progress will be lost.",
+        Prompt("Load game?", $"Load “{target.Metadata.Name}” saved {saved}? The scene will restart at the default spawn. Unsaved progress will be lost.",
             null, "Load", _ => _load(target));
     }
 
@@ -252,10 +252,10 @@ internal sealed class SaveGameDialog
         var target = _selected;
         if (target == null)
         {
-            EditSlot("New Save", "Enter a save name. Only session details and playtime are saved.", "", "Save", name => _session.Save(name, previewJpeg: _previewJpeg), "Game saved.");
+            EditSlot("New Save", "Enter a save name. Saves playtime, date, time and weather. Player progress is not saved.", "", "Save", name => _session.Save(name, previewJpeg: _previewJpeg), "Game saved.");
             return;
         }
-        EditSlot("Overwrite save?", $"Replace “{target.Metadata.Name}”? Only session details and playtime will be saved.",
+        EditSlot("Overwrite save?", $"Replace “{target.Metadata.Name}”? Saves playtime, date, time and weather. Player progress is not saved.",
             null, "Overwrite", _ => _session.Overwrite(target, _previewJpeg), "Game saved.");
     }
 

@@ -46,6 +46,10 @@ namespace SaintAveline.Persistence
 
             Name = data.Metadata.Name;
             _session = new GameSession(storage, gameplayScene, clock);
+            if (selected.HasWorld)
+            {
+                _session.WithWorld();
+            }
             _apply = _session.Manager.PrepareRestore(SlotId, data);
         }
 

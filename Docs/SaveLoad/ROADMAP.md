@@ -8,7 +8,9 @@ Use **Load Game → select a slot → Load** from either menu and confirm the sc
 Each new manual save includes a preview of the gameplay frame captured before the pause menu opened.
 The save browser shows a thumbnail and a larger image for the selected slot. Older saves without
 images remain usable and show **No preview available**.
-**Only elapsed playtime resumes.** The player starts at the default spawn with the initial world state.
+**Saved gameplay state includes playtime, calendar, time of day and weather.** The player still
+starts at the default spawn. Position, health and inventory are planned for Phase 5.
+Older slots marked **Playtime only** start with the scene clock and weather defaults.
 Choose **Main Menu → Continue** to load the newest compatible save directly, without a slot picker or confirmation.
 The loading screen shows the selected name. Continue is disabled when no compatible primary save is available.
 Loading a game leaves the save files unchanged.
@@ -47,8 +49,8 @@ Loading a game leaves the save files unchanged.
 | [ ] | 3.6.6.3 | Register additional tiles on demand as entities move. Measure gameplay frame gaps and tune preloading. |
 | [ ] | 3.6.6.4 | Support distant destinations by preparing routes across zones that have yet to register. |
 | [ ] | 3.6.6.5 | Unload unused tiles safely. Protect active routes and verify loading time, memory use and gameplay performance. |
-| [ ] | 4.1 | Restore calendar and clock alongside existing session playtime. Reuse the existing routine checkpoint logic without duplicating wildlife state. |
-| [ ] | 4.2 | Restore weather, precipitation and environmental conditions. |
+| [x] | 4.1 | Restore calendar and clock alongside existing session playtime. Reuse the existing routine checkpoint logic without duplicating wildlife state. |
+| [x] | 4.2 | Restore weather, precipitation and environmental conditions. |
 | [ ] | 5.1 | Restore player position, orientation, health and survival statistics. |
 | [ ] | 5.2 | Restore inventory, equipment, weapons and ammunition. |
 | [ ] | 5.3 | Restore traversal, occupied vehicle and camera perspective. |
@@ -72,7 +74,7 @@ Loading a game leaves the save files unchanged.
 
 1. Open Save Game with no slots. Verify New Save is selected and blank names cannot be confirmed.
 2. Save, restart and open Load Game. Check the name, scene, type, local timestamp and elapsed playtime.
-3. Create another save with the same name. Verify a second GUID exists. Overwrite one slot and verify only its timestamp, playtime and backup change.
+3. Create another save with the same name. Verify a second GUID exists. Overwrite one slot and verify the same slot receives the new timestamp, preview, playtime and world state. Check its backup.
 4. Cancel or press Escape during each prompt. Check that selection and pause state are preserved and no files change.
 5. Simulate a failed write in an isolated test directory. Verify the prompt remains open, the prior file survives and retry succeeds after correcting the failure.
 6. Rename an older save in the Main Menu. Check the new name in the Pause Menu after a restart. Verify its save time, order, slot ID, playtime and backup did not change.
@@ -281,7 +283,7 @@ links. Each pass connected 240 boundaries in reverse tile order and passed all 3
 checks. These timings isolate crossings. Compare navigation time, peak frame gap and total load time
 with **Benchmark Game Loading** and a standalone build before deciding on streaming.
 
-## Phase 3.6.6 — On-demand navigation
+## Phase 3.6.6 — On-demand navigation (further optimization deferred)
 
 After Phase 3.6.5 the repeat Editor baseline took 31.65 seconds. Navigation took 23.19 seconds,
 including 19.14 seconds of tile registration self time and 81 ms of zone crossings. The slowest
@@ -322,11 +324,30 @@ Compare startup and gameplay frame gaps in the Editor and a standalone build at 
 - Simulate early and late stage completion. Verify catch-up, the milestone cap and a synchronized label while paused.
 - Test missing, corrupt and incompatible history, an unwritable folder and more than 10 successful loads. Verify fallback estimates, sample retention and exclusion of failed loads.
 
+## Phases 4.1 and 4.2 — Calendar and weather
+
+New saves show the elapsed game day, time and weather preset in the selected slot. During
+a transition the displayed preset is the target. The saved state also retains the current blend.
+
+- **Clock.** Save elapsed days, fractional minute, day and week lengths and the running flag.
+  Restore through the same silent clock seek as the wildlife checkpoint. Derive the week and
+  weekday from elapsed days. A different calendar length prevents restoration. The pause menu
+  stops gameplay time independently of whether the calendar was running.
+- **Weather.** Save rain and snow intensities, cloud cover and offset, precipitation blend,
+  wind speed, heading and gust strength, wetness, puddles, snow cover and its maximum.
+  The scene recalculates lighting, fog and surface effects from these values. Particles, audio
+  playback, individual tracks and temporary gust fluctuations restart. Wildlife is deferred to Phase 8.
+- **Compatibility.** The file format remains version 2. Version 2 of `game.session` requires
+  both world sections. Session version 1 keeps scene defaults. Saving again writes the new
+  sections and overwriting retains the old slot as the backup. Loading alone does not migrate files.
+- **Verification.** Run `WorldPersistenceTests` with `SaveManagerTests`. Also compare saves
+  near midnight, during rainfall and with accumulated snow using Continue and both Load Game paths.
+
 ## Integration contract
 
 - Continue rechecks availability at menu startup, on focus, after closing a dialog and on click. `SessionLoad.PrepareLatest` checks primary slots by descending saved UTC time, then ascending GUID for ties. The save type, display name and file modification time do not affect ordering. Skip any slot that fails normal load validation. The click passes the prepared request to the shared scene loader.
 - Both menus call `SceneLoader.LoadSave`. `SessionLoad` reads the selected GUID once at confirmation, checks the saved scene, timestamp and name, and prepares restoration through the session manager. The only supported gameplay scene is `Game`. Validation must succeed before the asynchronous scene switch starts.
-- `PauseMenuController.Start` consumes the prepared session once before resuming gameplay, or creates a fresh session for a normal start. The only registered participant today is `game.session`. When adding participants that depend on scene objects, separate preflight checks from binding those objects in the destination scene. The session uses scaled Unity time so pausing stops the counter. Tests and simulations can inject their own storage or directory. Run capture and restore synchronously on the main thread with gameplay paused.
+- `PauseMenuController.Start` consumes the prepared session once before resuming gameplay, or creates a fresh session for a normal start. Gameplay registers `game.session`, `world.clock` and `world.weather`. When adding participants that depend on scene objects, separate preflight checks from binding those objects in the destination scene. The session uses scaled Unity time so pausing stops the counter. Tests and simulations can inject their own storage or directory. Run capture and restore synchronously on the main thread with gameplay paused.
 - Implement `SaintAveline.Shared.IPersistent` or derive a plain C# adapter from `JsonPersistent<T>` with a serializable state class. Use a permanent ID such as `world.clock`. Use authored or persisted GUIDs for individual objects. Never derive IDs from display names, scene order or runtime instance IDs.
 - Register each participant once and unregister it on teardown. IDs must stay fixed while registered. Group dynamic populations under stable system IDs so a different animal count does not change the set of sections.
 - `GameSession.Save(name, kind)` returns a new slot GUID. `GameSession.Overwrite(slot)` keeps its GUID, name and type while recording the current scene and playtime. The manager rejects empty registries. Capture must be side-effect free. Store data and stable references instead of Unity objects.
@@ -339,9 +360,9 @@ Compare startup and gameplay frame gaps in the Editor and a standalone build at 
 
 ## Verification
 
-Run `SaveManagerTests` in the Unity Edit Mode Test Runner. These tests use temporary directories.
-Also change a volume setting, restart and confirm the saved preference survives.
+Run `SaveManagerTests` and `WorldPersistenceTests` in the Unity Edit Mode Test Runner.
+The storage tests use temporary directories. Also change a volume setting, restart and confirm the saved preference survives.
 
-The Player and Editor assemblies compiled during implementation. All 29 persistence test bodies passed outside Unity
-with a temporary JSON adapter. Native Edit Mode execution remains pending because the sandbox blocked
-the Unity Package Manager socket. Verify Unity JSON handling, backup rotation, frame capture and preview rendering on each target platform.
+The Player and Editor assemblies compiled. All 35 test cases passed when invoked in Unity Edit Mode
+with Unity's JSON serializer. Verify lighting, weather effects, backup rotation, save previews and both
+menu paths in Play Mode and in a standalone build.

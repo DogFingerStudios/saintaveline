@@ -1,3 +1,4 @@
+// AI: WeatherController simulates weather transitions, surface accumulation and effects, and restores saved conditions.
 using UnityEngine;
 using UnityEngine.Audio;
 
@@ -70,6 +71,68 @@ namespace KeepDriving
         private Vector3 _lastCameraPosition;
         private bool _started, _sheltered;
 
+        [System.Serializable]
+        internal sealed class WeatherState
+        {
+            public int Version;
+            public WeatherPreset Preset;
+            public float RainIntensity, SnowIntensity, MaximumSnowCoverage;
+            public float CloudCover, PrecipitationBlend, WindSpeed, WindHeading, GustStrength;
+            public Vector2 CloudOffset;
+            public float Wetness, PuddleLevel, SnowCoverage;
+
+            private static bool Unit(float value) => value >= 0 && value <= 1;
+
+            public void Validate()
+            {
+                if (Version != 1 || !System.Enum.IsDefined(typeof(WeatherPreset), Preset) ||
+                    !Unit(RainIntensity) || !Unit(SnowIntensity) || !Unit(MaximumSnowCoverage) ||
+                    !Unit(CloudCover) || !Unit(PrecipitationBlend) || !Unit(Wetness) || !Unit(PuddleLevel) ||
+                    !Unit(SnowCoverage) || !(WindHeading >= 0 && WindHeading <= 360) ||
+                    !(WindSpeed >= 0 && WindSpeed <= 8) || !(GustStrength >= 0 && float.IsFinite(GustStrength)) ||
+                    !float.IsFinite(CloudOffset.x) || !float.IsFinite(CloudOffset.y))
+                {
+                    throw new System.IO.InvalidDataException("Invalid saved weather conditions.");
+                }
+            }
+        }
+
+        internal WeatherState CaptureWeather()
+        {
+            return new WeatherState
+            {
+                Version = 1, Preset = _preset, RainIntensity = _rainIntensity, SnowIntensity = _snowIntensity,
+                MaximumSnowCoverage = _maximumSnowCoverage, CloudCover = _cloudCover, CloudOffset = _cloudOffset,
+                PrecipitationBlend = _precipitationBlend, WindSpeed = _windSpeed, WindHeading = _windHeading,
+                GustStrength = _gustStrength, Wetness = _wetness, PuddleLevel = _puddleLevel, SnowCoverage = _snowCoverage
+            };
+        }
+
+        internal void RestoreWeather(WeatherState state)
+        {
+            _preset = state.Preset;
+            _rainIntensity = state.RainIntensity;
+            _snowIntensity = state.SnowIntensity;
+            _maximumSnowCoverage = state.MaximumSnowCoverage;
+            _cloudCover = state.CloudCover;
+            _cloudOffset = state.CloudOffset;
+            _precipitationBlend = state.PrecipitationBlend;
+            _windSpeed = state.WindSpeed;
+            _windHeading = state.WindHeading;
+            _gustStrength = state.GustStrength;
+            _wetness = state.Wetness;
+            _puddleLevel = state.PuddleLevel;
+            _snowCoverage = state.SnowCoverage;
+            _nextGrassUpdate = 0;
+        }
+
+        private (float Clouds, float Precipitation, float Wind) Target => _preset switch
+        {
+            WeatherPreset.Rain => (.94f, 1f, 8f),
+            WeatherPreset.Overcast => (.72f, 0f, 5f),
+            _ => (.24f, 0f, 1.5f)
+        };
+
         public void SetPreset(WeatherPreset value)
         {
             _preset = value;
@@ -84,6 +147,11 @@ namespace KeepDriving
             }
 
             Instance = this;
+            // AI: Initialize before session restoration. Camera-dependent setup can run later.
+            (_cloudCover, _precipitationBlend, _windSpeed) = Target;
+            _wetness = ActiveRainIntensity;
+            _snowCoverage = 0f;
+            _puddleLevel = 0f;
         }
 
         private void LateUpdate()
@@ -98,21 +166,12 @@ namespace KeepDriving
                 return;
             }
 
-            (float clouds, float precipitation, float wind) = _preset switch
-            {
-                WeatherPreset.Rain => (.94f, 1f, 8f),
-                WeatherPreset.Overcast => (.72f, 0f, 5f),
-                _ => (.24f, 0f, 1.5f)
-            };
             if (!_started)
             {
                 StartWeather();
-                _cloudCover = clouds;
-                _precipitationBlend = precipitation;
-                _windSpeed = wind;
-                _wetness = ActiveRainIntensity;
             }
 
+            var (clouds, precipitation, wind) = Target;
             float dt = Time.deltaTime;
             float blend = _transitionSeconds > 0f ? dt / _transitionSeconds : 1f;
             _cloudCover = Mathf.MoveTowards(_cloudCover, clouds, blend);
@@ -213,10 +272,8 @@ namespace KeepDriving
             _originalTreeTurbulence = Shader.GetGlobalFloat(_TreeTurbulence);
             _originalRoadWetness = Shader.GetGlobalFloat(_RoadWetness);
             _originalSnowCoverage = Shader.GetGlobalFloat(_SnowCoverage);
-            _snowCoverage = 0f;
             _snowBurial = 0f;
             _originalRoadPuddles = Shader.GetGlobalFloat(_RoadPuddles);
-            _puddleLevel = 0f;
             _splashTimer = 0f;
             _nextShelterCheck = 0f;
             _nextGrassUpdate = 0f;
@@ -244,12 +301,22 @@ namespace KeepDriving
             _started = true;
         }
 
+        private ParticleSystem CreateEmitter(string objectName)
+        {
+            // AI: The game renderer excludes Default from its transparent pass.
+            var emitter = new GameObject(objectName)
+            {
+                layer = LayerMask.NameToLayer("TransparentFX")
+            };
+            emitter.transform.SetParent(transform, false);
+            var particles = emitter.AddComponent<ParticleSystem>();
+            particles.Stop(false, ParticleSystemStopBehavior.StopEmittingAndClear);
+            return particles;
+        }
+
         private void CreateRain()
         {
-            var emitter = new GameObject("Weather rain");
-            emitter.transform.SetParent(transform, false);
-            _rain = emitter.AddComponent<ParticleSystem>();
-            _rain.Stop(false, ParticleSystemStopBehavior.StopEmittingAndClear);
+            _rain = CreateEmitter("Weather rain");
 
             var main = _rain.main;
             main.playOnAwake = false;
@@ -271,7 +338,7 @@ namespace KeepDriving
             velocity.y = new ParticleSystem.MinMaxCurve(-19f, -14f);
             velocity.z = new ParticleSystem.MinMaxCurve(-.45f, .45f);
 
-            var renderer = emitter.GetComponent<ParticleSystemRenderer>();
+            var renderer = _rain.GetComponent<ParticleSystemRenderer>();
             renderer.renderMode = ParticleSystemRenderMode.Stretch;
             renderer.cameraVelocityScale = 0f;
             renderer.velocityScale = .014f;
@@ -282,10 +349,7 @@ namespace KeepDriving
 
         private void CreateSnow()
         {
-            var emitter = new GameObject("Weather snow");
-            emitter.transform.SetParent(transform, false);
-            _snow = emitter.AddComponent<ParticleSystem>();
-            _snow.Stop(false, ParticleSystemStopBehavior.StopEmittingAndClear);
+            _snow = CreateEmitter("Weather snow");
 
             var main = _snow.main;
             main.playOnAwake = false;
@@ -313,7 +377,7 @@ namespace KeepDriving
             flutter.frequency = .55f;
             flutter.scrollSpeed = .45f;
 
-            var renderer = emitter.GetComponent<ParticleSystemRenderer>();
+            var renderer = _snow.GetComponent<ParticleSystemRenderer>();
             renderer.renderMode = ParticleSystemRenderMode.Billboard;
             renderer.sharedMaterial = _rainMaterial;
         }
@@ -366,10 +430,7 @@ namespace KeepDriving
 
         private void CreateSplashes()
         {
-            var emitter = new GameObject("Rain splashes");
-            emitter.transform.SetParent(transform, false);
-            _splashes = emitter.AddComponent<ParticleSystem>();
-            _splashes.Stop(false, ParticleSystemStopBehavior.StopEmittingAndClear);
+            _splashes = CreateEmitter("Rain splashes");
 
             var main = _splashes.main;
             main.playOnAwake = false;
@@ -394,7 +455,7 @@ namespace KeepDriving
 
             _splashMaterial = new Material(_rainShader);
             _splashMaterial.SetFloat(_SplashMode, 1f);
-            var renderer = emitter.GetComponent<ParticleSystemRenderer>();
+            var renderer = _splashes.GetComponent<ParticleSystemRenderer>();
             renderer.renderMode = ParticleSystemRenderMode.HorizontalBillboard;
             renderer.sharedMaterial = _splashMaterial;
             _splashes.Play(false);

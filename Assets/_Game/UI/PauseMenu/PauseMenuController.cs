@@ -17,6 +17,7 @@ public class PauseMenuController : MonoBehaviour
     private VisualElement _overlay;
     public GameSession Session { get; private set; }
     private SaveFileStorage _storage;
+    private SaveFileStorage Storage => _storage ??= new SaveFileStorage();
     private SaveGameDialog _browser;
     private string _previewJpeg;
     private Coroutine _capture;
@@ -29,7 +30,6 @@ public class PauseMenuController : MonoBehaviour
     private void Awake()
     {
         Instance = this;
-        _storage = new SaveFileStorage();
         _screen = GetComponent<UIDocument>().rootVisualElement;
         _root = _screen.Q("Root");
         var save = _root.Q<Button>("btnSave");
@@ -45,7 +45,7 @@ public class PauseMenuController : MonoBehaviour
 
     private void Start()
     {
-        Session = SceneLoader.OpenSession(_storage, gameObject.scene.name, PrepareGameplayInput);
+        Session = SceneLoader.OpenSession(Storage, gameObject.scene.name, PrepareGameplayInput);
     }
 
     private void OnDestroy()
@@ -69,7 +69,7 @@ public class PauseMenuController : MonoBehaviour
     private void OpenBrowser(Button source, GameSession session = null)
     {
         OpenOverlay();
-        _browser = new SaveGameDialog(_overlay, null, _storage, () =>
+        _browser = new SaveGameDialog(_overlay, null, Storage, () =>
         {
             ClearOverlay();
             SetMenuVisible(true);
@@ -79,7 +79,7 @@ public class PauseMenuController : MonoBehaviour
 
     private void LoadSave(SaveSlot slot)
     {
-        SceneLoader.LoadSave(GetComponent<UIDocument>().panelSettings, _storage, slot, _browser.ShowError);
+        SceneLoader.LoadSave(GetComponent<UIDocument>().panelSettings, Storage, slot, _browser.ShowError);
         if (SceneLoader.IsLoading)
         {
             Time.fixedDeltaTime = _cachedFixedDelta;

@@ -22,10 +22,16 @@ namespace SaintAveline.Persistence
             return JsonUtility.ToJson(state);
         }
 
-        public Action PrepareRestore(string json)
+        internal T ReadState(string json)
         {
             T state = JsonUtility.FromJson<T>(json) ?? throw new InvalidDataException($"Missing state for {PersistenceId}.");
             Validate(state);
+            return state;
+        }
+
+        public Action PrepareRestore(string json)
+        {
+            var state = ReadState(json);
             return () => Restore(state);
         }
     }

@@ -325,7 +325,8 @@ screen.SetProgress(100);
         var loader = scene == _gameplayScene ? _active : null;
         if (loader == null)
         {
-            return new GameSession(storage, scene, () => Time.timeAsDouble);
+            var direct = new GameSession(storage, scene, () => Time.timeAsDouble);
+            return scene == _gameplayScene ? direct.WithWorld() : direct;
         }
 
         // AI: Start runs outside the coroutine. Forward its failure to the transition owner.
@@ -333,7 +334,10 @@ screen.SetProgress(100);
         {
             double started = Time.realtimeSinceStartupAsDouble;
             using var startup = StartupProfile.Measure("GameSession.Open");
+            WorldPersistence.RequireControllers();
             var session = loader._request?.Complete(scene) ?? new GameSession(storage, scene, () => Time.timeAsDouble);
+            // AI: Upgrade playtime-only sessions on their next save without rewriting the original slot.
+            session.WithWorld();
             loader._timings.SessionReady(Time.realtimeSinceStartupAsDouble - started);
             loader._prepareInput = prepareInput;
             return session;

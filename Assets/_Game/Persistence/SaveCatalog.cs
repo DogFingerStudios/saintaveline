@@ -45,6 +45,8 @@ namespace SaintAveline.Persistence
         public DateTime SavedUtc { get; }
         public SaveMetadata Metadata { get; }
         public TimeSpan Playtime { get; }
+        public string WorldSummary { get; }
+        internal bool HasWorld => WorldSummary != null;
 
         internal SaveSlot(Guid id, SaveData data)
         {
@@ -53,6 +55,10 @@ namespace SaintAveline.Persistence
             var state = JsonUtility.FromJson<GameSession.State>(section.Json)
                 ?? throw new InvalidDataException("Missing session data.");
             state.Validate();
+            if (state.HasWorld)
+            {
+                WorldSummary = WorldPersistence.Describe(data);
+            }
             Id = id;
             SavedUtc = new DateTime(data.SavedUtcTicks, DateTimeKind.Utc);
             Metadata = data.Metadata;
