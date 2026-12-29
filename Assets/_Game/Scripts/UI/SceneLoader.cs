@@ -81,6 +81,8 @@ public class SceneLoader : MonoBehaviour
     {
         float previousScale = Time.timeScale;
         bool previousPause = AudioListener.pause;
+        string path = LoadingHistory.FilePath;
+        var history = LoadingHistory.Read(path);
         Time.timeScale = 0f;
         AudioListener.pause = true;
         try
@@ -88,7 +90,9 @@ public class SceneLoader : MonoBehaviour
             // AI: UI events can arrive after the panel update. Allow a full frame to render zero.
             yield return null;
             yield return null;
-            _timings = new LoadingTimings(Time.realtimeSinceStartupAsDouble, _request != null);
+            double start = Time.realtimeSinceStartupAsDouble;
+            var progress = new LoadingProgress(history, _request != null, start);
+            _timings = new LoadingTimings(start, _request != null);
             var operation = SceneManager.LoadSceneAsync(_gameplayScene, LoadSceneMode.Single);
             if (operation == null)
             {
@@ -101,12 +105,13 @@ public class SceneLoader : MonoBehaviour
             {
                 while (operation.progress < 0.9f)
                 {
-                    screen.ReportSceneProgress(operation.progress);
+                    screen.SetProgress(progress.Advance(Time.realtimeSinceStartupAsDouble));
                     yield return null;
                     _timings.Frame(Time.realtimeSinceStartupAsDouble);
                 }
-                screen.ReportSceneProgress(operation.progress);
-                _timings.BeginActivation(Time.realtimeSinceStartupAsDouble);
+                double activation = Time.realtimeSinceStartupAsDouble;
+                _timings.BeginActivation(activation);
+                progress.BeginActivation(activation);
             }
             finally
             {
@@ -115,10 +120,10 @@ public class SceneLoader : MonoBehaviour
 
             while (!operation.isDone)
             {
+                screen.SetProgress(progress.Advance(Time.realtimeSinceStartupAsDouble));
                 yield return null;
                 _timings.Frame(Time.realtimeSinceStartupAsDouble);
             }
-            screen.ReportSceneProgress(1f);
             if (_resume == null)
             {
                 // AI: Allow Start to run if the operation completed before session registration.
@@ -142,8 +147,6 @@ public class SceneLoader : MonoBehaviour
             Destroy(gameObject);
         }
         _resume();
-        string path = LoadingHistory.FilePath;
-        var history = LoadingHistory.Read(path);
         history.Record(path, _timings);
         Debug.Log($"{_timings} {history.DescribeMedians(_timings.Restoring)}");
     }

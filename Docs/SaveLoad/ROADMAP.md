@@ -33,7 +33,7 @@ Loading a game leaves the save files unchanged.
 | [x] | 3.4 | **Load Game and Continue.** Use the same screen for Main Menu Load Game, Main Menu Continue and Pause Menu Load Game. Retain the save name and wait for the selected session to finish restoring. |
 | [x] | 3.5.1 | **Measure loading stages.** Record real elapsed time and frame gaps to identify where the bar stalls at 90%. |
 | [x] | 3.5.2 | **Local timing history.** Store recent successful timings in `loading-history.json` and calculate median durations. |
-| [ ] | 3.5.3 | **Adaptive progress.** Weight stages by duration. Ease toward each milestone and catch up quickly when work finishes early. |
+| [x] | 3.5.3 | **Adaptive progress.** Weight stages by duration. Ease toward each milestone and catch up quickly when work finishes early. |
 | [ ] | 3.5.4 | **Completion and recovery.** Verify input and duplicate request guards. Show 100% only on success. Clear failed requests, explain the error and return to a usable menu. |
 | [ ] | 3.6 | **Optimize initialization.** Profile the longest frame stalls, spread costly work across frames where safe and compare results with the baseline. |
 | [ ] | 4.1 | Restore calendar and clock alongside existing session playtime. Reuse the existing routine checkpoint logic without duplicating wildlife state. |
@@ -124,18 +124,33 @@ errors can produce a warning without blocking gameplay. Delete this file to rese
 Bump the history version if stage definitions change.
 
 Run `LoadingHistoryTests` in Edit Mode for timing, retention, median and file recovery checks.
-The displayed percentage still follows Unity progress until Phase 3.5.3.
 
-## Phases 3.5.3–3.6 planned improvements
+## Phase 3.5.3 — Adaptive progress
 
-**Separate confirmed and displayed progress.** At the start of a load, divide the bar among the
-applicable stages in proportion to their median durations or default estimates. Keep those boundaries
-fixed for that load. Skip save restoration for New Game.
+`LoadingProgress` calculates one fixed scene milestone for each load. Unity's 90% signal confirms
+that milestone and releases activation. The displayed percentage is an estimate of elapsed work.
 
-- Advance the bar and label together in 1% steps. Vary the interval slightly and slow down near the next milestone.
-- Stop one percentage point short of an unconfirmed milestone. For example, hold at 24% until the first 25% of work is confirmed.
-- If confirmation arrives at 17%, catch up quickly to 25% and continue. Never reverse the bar or delay gameplay to finish an estimate.
-- Reserve 100% for a ready session. Render the full bar for one frame before revealing gameplay.
+| Visible stage | Historical estimate | Default without samples |
+| --- | --- | --- |
+| Scene loading | Median of `SceneLoading` | 10 seconds |
+| Activation and startup | Median of `SceneActivation` plus the median of `SessionCreation` for New Game or `SessionRestore` for a save | 29 seconds plus 1 second |
+
+Session setup runs synchronously within startup, so the two durations share one visible stage.
+Each missing median uses its own default. The milestone is the scene loading share of the estimated
+total, rounded to a whole percentage and bounded between 1% and 99%. With no history it is 25%.
+The estimates never add a wait to gameplay.
+
+- Use unscaled time. Advance one point per step, at most once per frame. Increase the interval toward the end of each stage and vary it by up to 15% using a local random generator.
+- Stop one point below the next milestone. With the default estimates the first stage holds at 24% until Unity releases the scene for activation.
+- If the scene finishes early, catch up to the milestone at 35 ms per point while activation proceeds.
+- Hold at or below 99% until the scene and session are ready. Show 100% immediately for one frame, even if the estimate is still catching up.
+
+Run `LoadingProgressTests` for median weighting, milestone limits, early completion and pacing.
+Run `LoadingScreenTests` to verify that the number and bar stay synchronized.
+
+## Phases 3.5.4 and 3.6 planned improvements
+
+**Completion and recovery.** Verify input guards and recover to a usable menu after a failed transition.
 
 **Address frame stalls separately.** The bar cannot animate while the main thread is blocked.
 Compare total load time and the longest frame gap before and after each optimization in a standalone build.

@@ -25,17 +25,17 @@ public sealed class LoadingScreenTests
     }
 
     [Test]
-    public void SceneProgressNeverRegressesOrFinishesBeforeSessionReadiness()
+    public void RepeatedOrLowerProgressKeepsTheCurrentDisplay()
     {
         var screen = new LoadingScreen("Downtown");
-        screen.ReportSceneProgress(0.625f);
+        screen.SetProgress(62);
         AssertProgress(screen, 62);
-        screen.ReportSceneProgress(0.4f);
+        screen.SetProgress(40);
         AssertProgress(screen, 62);
-        screen.ReportSceneProgress(1f);
-        AssertProgress(screen, 99);
+        screen.SetProgress(62);
+        AssertProgress(screen, 62);
         screen.SetProgress(100);
-        screen.ReportSceneProgress(0.9f);
+        screen.SetProgress(90);
         AssertProgress(screen, 100);
         Assert.AreEqual("Downtown", screen.SaveName);
     }
