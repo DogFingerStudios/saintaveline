@@ -51,7 +51,7 @@ public class InteractionManager : MonoBehaviour
     private void Awake()
     {
         Instance = this;
-        _choices = new ChoicePanel(_buttonPanel, _buttonPrefab, Vector2.one, 490f);
+        _choices = new ChoicePanel(_buttonPanel, _buttonPrefab, HudPanelStyle.PlaceCommands, 490f);
         InputManager.Instance.RegisterInputHandler(InputState.InteractionMenu, ProcessInput);
     }
 

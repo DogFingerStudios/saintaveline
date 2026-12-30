@@ -1,14 +1,15 @@
 <!-- AI: Track the Saint Aveline interaction and conversation UI redesign and its acceptance tests. -->
 # Interaction and conversation UI roadmap
 
-**Target** — Unity 6000.x. Keep the world visible while choosing a command or answering a character. Use the compact panel from conversation concept #2 and the upper-right Son menu. Phases 1–4 are implemented. Play Mode acceptance checks remain open.
+**Target** — Unity 6000.x. Keep the world visible while choosing a command or answering a character. Use the compact panel from conversation concept #2 and the centered Son menu. Phases 1–4 are implemented. Play Mode acceptance checks remain open.
 
 ## Player experience
 
 | State | Position | Content |
 | --- | --- | --- |
 | In range | Upper right | Mint Q keycap and “Interact with Son” for a menu target. Keep specific verbs for direct actions. |
-| Interaction menu | Upper right, same anchor | Replace the hint with the target name, a thin divider and a vertical list of commands. |
+| Player health | Upper right | Keep the heart red. Change the length and color of the fill inside a fixed rectangular track. |
+| Interaction menu | Horizontal center, top at 50% height | Grow downward from the midpoint. Scroll long lists above the bottom margin. |
 | Speaking | Bottom center | Show the speaker’s uppercase mint name above bold ivory dialogue. Use a subtle dark outline and a mint left edge. |
 | Choosing a reply | Bottom center | Replace the spoken line and name with left-aligned replies. Highlight one row at a time. |
 

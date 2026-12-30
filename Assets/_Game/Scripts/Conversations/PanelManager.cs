@@ -26,7 +26,7 @@ public class PanelManager : MonoBehaviour
         _textField.richText = true;
         var replies = HudPanelStyle.Image("Replies", transform, Color.clear);
         replies.gameObject.SetActive(false);
-        _replies = new ChoicePanel(replies.gameObject, _buttonPrefab, _anchor, _width, _width);
+        _replies = new ChoicePanel(replies.gameObject, _buttonPrefab, rect => HudPanelStyle.Place(rect, _anchor), _width, _width);
         _panel.SetActive(false);
     }
 

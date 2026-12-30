@@ -39,7 +39,7 @@ internal sealed class ChoicePanel
     private readonly GameObject _prefab;
     private readonly List<Row> _rows = new();
     private readonly ChoiceSelection _selection = new();
-    private readonly Vector2 _anchor;
+    private readonly Func<RectTransform, Vector2> _place;
     private readonly float _maxWidth;
     private readonly float _minWidth;
     private Vector2 _available;
@@ -49,11 +49,11 @@ internal sealed class ChoicePanel
     private int _count;
     private int _openedFrame;
 
-    public ChoicePanel(GameObject panel, GameObject prefab, Vector2 anchor, float maxWidth, float minWidth = 300f)
+    public ChoicePanel(GameObject panel, GameObject prefab, Func<RectTransform, Vector2> place, float maxWidth, float minWidth = 300f)
     {
         _panel = (RectTransform)panel.transform;
         _prefab = prefab;
-        _anchor = anchor;
+        _place = place;
         _maxWidth = maxWidth;
         _minWidth = minWidth;
         HudPanelStyle.Decorate(panel.GetComponent<Image>());
@@ -111,7 +111,7 @@ internal sealed class ChoicePanel
 
         _panel.gameObject.SetActive(true);
         _selection.Bind(count, IsEnabled);
-        Layout(HudPanelStyle.Place(_panel, _anchor));
+        Layout(_place(_panel));
     }
 
     public void Hide()
@@ -202,7 +202,7 @@ internal sealed class ChoicePanel
 
     public void ProcessInput()
     {
-        var available = HudPanelStyle.Place(_panel, _anchor);
+        var available = _place(_panel);
         if (available != _available)
         {
             Layout(available);
