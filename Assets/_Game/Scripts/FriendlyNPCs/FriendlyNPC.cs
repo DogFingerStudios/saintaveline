@@ -32,18 +32,6 @@ public abstract class FriendlyNPC : BaseNPC, IInteractable
         Interactions.Add(new InteractionData { key = "view_inventory", description = "View Inventory" });
     }
 
-#region Interactable Interface Implementation
-    public string HoverText 
-    {
-        get
-        {
-            if (!this.IsAlive) return $"{this.name} is dead";
-            return $"Press [Q] to interact with {this.name}";
-        }
-    }
-
-#endregion
-
     protected virtual RelationshipTraits CreatePlayerRelationship() => new();
 
     public RelationshipTraits RelationshipWith(PlayerEntity player)
@@ -83,34 +71,29 @@ public abstract class FriendlyNPC : BaseNPC, IInteractable
     [ItemAction("goto")]
     protected virtual void onGoTo()
     {
-        InteractionManager.Instance.OnLateInteractionAction += ResetCursor;
-
-        Cursor.lockState = CursorLockMode.None;
-        Cursor.visible = true;
-
+        var menu = InteractionManager.Instance;
         var dlgInstance = Instantiate(_mapLabelDialogPrefab, _uiCanvas.transform, worldPositionStays: false);
+        menu.OpenChildDialog(dlgInstance);
         Button confirmBtn = dlgInstance.transform.Find("ButtonContainer/ConfirmButton").GetComponent<Button>();
         confirmBtn.onClick.AddListener(() =>
         {
             var labelDropdown = dlgInstance.transform.Find("LabelDropdown").GetComponent<TMP_Dropdown>();
-            if (labelDropdown.value == 0) return;
+            if (labelDropdown.value == 0)
+            {
+                return;
+            }
 
             string labelName = labelDropdown.options[labelDropdown.value].text;
-            var destination = _playerStats.LabeledPoints[labelName];
-            this.setState(new NPCGoToState(this, destination));
+            if (_playerStats.LabeledPoints.TryGetValue(labelName, out var destination))
+            {
+                setState(new NPCGoToState(this, destination));
+            }
 
-            Destroy(dlgInstance);
-            Cursor.lockState = CursorLockMode.Locked;
-            Cursor.visible = false;
+            menu.CloseChildDialog();
         });
 
         Button cancelBtn = dlgInstance.transform.Find("ButtonContainer/CancelButton").GetComponent<Button>();
-        cancelBtn.onClick.AddListener(() =>
-        {
-            Destroy(dlgInstance);
-            Cursor.lockState = CursorLockMode.Locked;
-            Cursor.visible = false;
-        });
+        cancelBtn.onClick.AddListener(menu.CloseChildDialog);
 
         var labelDropdown = dlgInstance.transform.Find("LabelDropdown").GetComponent<TMP_Dropdown>();
         labelDropdown.ClearOptions();
@@ -131,12 +114,4 @@ public abstract class FriendlyNPC : BaseNPC, IInteractable
         InteractionManager.Instance.OnLateInteractionAction -= OpenInventory;
         InventoryUI.Instance.ShowInventory(this);
     }
-
-    private void ResetCursor()
-    {
-        Cursor.visible = true;
-        Cursor.lockState = CursorLockMode.None;
-        InteractionManager.Instance.OnLateInteractionAction -= ResetCursor;
-    }
 }
-

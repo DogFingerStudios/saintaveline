@@ -68,20 +68,14 @@ public class ItemEntity : GameEntity, IInteractable, SaintAveline.Persistence.IW
 
     public List<InteractionData> Interactions { get; } = new List<InteractionData>();
 
-    public virtual string HoverText => $"Press [Q] to interact with '{_itemData?.ItemName}'";
+    public virtual string HoverText => $"[Q] Interact with {_itemData?.ItemName}";
 
     public virtual void Interact(GameEntity? interactor = null)
     {
-        if (ItemData == null) return;
-
-        InputManager.Instance.SetInputState(InputState.InteractionMenu);
-        InteractionManager.Instance.OnInteractionAction += this.DoInteraction;
-        InteractionManager.Instance.OnMenuClosed += () =>
+        if (ItemData != null)
         {
-            InteractionManager.Instance.OnInteractionAction -= this.DoInteraction;
-            InteractionManager.Instance.OnMenuClosed -= () => { };
-        };
-        InteractionManager.Instance.OpenMenu(Interactions);
+            InteractionManager.Instance.OpenMenu(this, ItemData.ItemName, Interactions, DoInteraction);
+        }
     }
 
     public virtual void OnFocus()

@@ -1,0 +1,77 @@
+<!-- AI: Track the Saint Aveline interaction and conversation UI redesign and its acceptance tests. -->
+# Interaction and conversation UI roadmap
+
+**Target** — Unity 6000.x. Keep the world visible while choosing a command or answering a character. Use the compact panel from conversation concept #2 and the upper-right Son menu. Phases 1–3 are implemented. Play Mode acceptance checks remain open.
+
+## Player experience
+
+| State | Position | Content |
+| --- | --- | --- |
+| In range | Upper right | Mint Q keycap and “Interact with Son” for a menu target. Keep specific verbs for direct actions. |
+| Interaction menu | Upper right, same anchor | Replace the hint with the target name, a thin divider and a vertical list of commands. |
+| Speaking | Bottom center | Show the speaker’s uppercase mint name above bold ivory dialogue. Use a subtle dark outline and a mint left edge. |
+| Choosing a reply | Bottom center | Replace the spoken line and name with left-aligned replies. Highlight one row at a time. |
+
+Use a translucent deep teal panel, a fine sage border and consistent padding. Size panels to their content within the screen safe area. Wrap long text and scroll long lists to keep the selected row visible. Keep the gameplay camera unchanged.
+
+| Role | Save/Load color |
+| --- | --- |
+| Panel | `#0D2323` |
+| Border | `#71998F` |
+| Speaker, target, accent and selection fill | `#A3D7BB` |
+| Selected text | `#09201E` |
+| Body text | `#F4F2E4` |
+| Secondary text | `#B0CFC1` |
+
+Use `Assets/_Game/Scripts/UI/Resources/SaveGameDialog.uss` as the palette reference. Keep the existing uGUI and TextMeshPro HUD. Share styles and selection behavior between the two panels. Leave Save/Load unchanged.
+
+## Implementation phases
+
+Checkboxes track implementation. Run the checks below in Play Mode before signing off each phase. Phases 1–3 deliver the interaction menu independently of the conversation changes.
+
+**Verification** — GameCore compiles with Unity 6000.3.10f1 Editor and standalone player settings. Four isolated NUnit tests cover navigation, invalid selections, rebinding and disabled rows. Full Unity UI and build verification is pending.
+
+### Phase 1 — Shared panel and selection
+
+- [x] 1.1 Create reusable panel, heading, keycap and row styles. Keep positioning and sizing configurable per view.
+- [x] 1.2 Reuse choice rows across openings. Clear old listeners and selection when rebinding. Support disabled entries, an empty list and more than four choices.
+- [x] 1.3 Route keyboard and pointer input through one selection model. Let the active input state own confirmation so a click or key cannot dispatch twice.
+
+- [ ] **Play Mode** — Bind five rows, then one, then none. Verify no stale commands. Navigate around disabled rows and dismiss an all-disabled list.
+
+### Phase 2 — Approach prompt and commands
+
+- [x] 2.1 Restyle `InteractionPanel` in place. Preserve `PlayerInteractor` focus, distance and line-of-sight checks, direct actions and vehicle status messages.
+- [x] 2.2 Extend `InteractionManager.OpenMenu` to accept a display name from `BaseNPC` and `ItemEntity`. Use player-facing names such as “Son”. Keep command order, keys and availability in the existing providers.
+- [x] 2.3 Update `InteractMenus.prefab` and `InteractionButton.prefab`. Replace the prompt while open, hide the crosshair and select the first enabled command. The mockup shows Follow after navigation.
+
+- [ ] **Play Mode** — Approach the Son, open with Q and verify Stay, Follow, Go To and View Inventory. Go To requires a labeled map point. View Mental State changes to Hide Mental State when active and remains Editor-only. Open an item next and verify its own title and actions.
+
+### Phase 3 — Input and menu transitions
+
+- [x] 3.1 Support Up/Down or W/S to navigate, Enter/Space to confirm, and mouse hover/click. Hide the pointer during keyboard use and reveal it on deliberate mouse movement. Keep one highlight.
+- [x] 3.2 Preserve Q or Escape to dismiss the interaction menu. Consume the opening input once. Cancel safely if the target disappears and validate availability before dispatch.
+- [x] 3.3 Preserve action flags, close callbacks and deferred actions. Transfer input, cursor and crosshair ownership directly to the next UI. Restore gameplay only when no other UI owns input.
+
+- [ ] **Play Mode** — Exercise Follow, Go To, View Inventory, Converse and an item action. Verify one action per confirmation, no movement during selection and no stray click, jump from Space, crosshair flash or immediate reopening on return.
+
+### Phase 4 — Conversation presentation
+
+- [ ] 4.1 Replace the four fixed buttons in `PanelManager` with the shared rows. Update `==ConversationHUD==` in `Game.unity`. Keep `ConversationManager` responsible for node traversal, speaker selection and MiniScript.
+- [ ] 4.2 Pick one phrasing per node and keep its audio and subtitle paired. Show the spoken line first. Reveal replies when audio finishes or the player advances. Wait for explicit advance on unvoiced lines. Never confirm a reply with the same input that reveals it.
+- [ ] 4.3 Use authored option titles. Honor `AutoAdvance` for a single continuation, including the untitled follow-up in FlavaPop’s disrespectful branch. Never auto-select between multiple replies. Provide a Continue fallback for a blank label.
+- [ ] 4.4 End terminal lines after playback or explicit advance. Escape exits from either state. Stop voice playback, cancel pending transitions and restore gameplay once.
+
+- [ ] **Play Mode** — Run every FlavaPop branch. Verify speaker changes, randomized audio, untitled continuation, one script execution per node, terminal exit and Escape mid-line. Test an unvoiced line and five replies with temporary test data.
+
+### Phase 5 — Release verification
+
+- [ ] 5.1 Add automated coverage for selection, disabled rows, rebinding and single-dispatch transitions. Test keyboard-only, mouse-only and mixed input in Play Mode.
+- [ ] 5.2 Check 1280×720, 1920×1080 and ultrawide layouts in daylight, at night and against bright water. Verify long names, multiline dialogue and scrolling.
+- [ ] 5.3 Verify a standalone build excludes mental-state diagnostics. Recheck doors, ladders, item actions, vehicle prompts, inventory and Save/Load. Remove superseded scene references after validation.
+
+**Done when** — Both panels use the same styling and controls, every existing command remains reachable under its original conditions, and closing either panel leaves the correct screen in control.
+
+## Deferred
+
+Conversation camera changes, new dialogue content, controller bindings and programmable NPC commands are separate work.

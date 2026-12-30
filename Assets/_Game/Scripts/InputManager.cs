@@ -60,9 +60,11 @@ public class InputManager : MonoBehaviour
     private int _gameplayResumedFrame = -1;
     private bool _waitForMouseRelease;
 
+    public bool GameplayResumedThisFrame => Time.frameCount == _gameplayResumedFrame;
+
     // AI: Only a fresh press in gameplay can start an attack.
     public bool CanAttack => (!_gameplayOnly || Cursor.lockState == CursorLockMode.Locked) &&
-        CurrentState == InputState.Gameplay && Time.frameCount != _gameplayResumedFrame && !_waitForMouseRelease;
+        CurrentState == InputState.Gameplay && !GameplayResumedThisFrame && !_waitForMouseRelease;
 
     public void SetPlayState(InputState state)
     {

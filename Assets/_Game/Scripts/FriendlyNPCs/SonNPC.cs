@@ -3,6 +3,8 @@ using UnityEngine;
 
 public class SonNPC : FriendlyNPC
 {
+    protected override string InteractionName => "Son";
+
     protected override RelationshipTraits CreatePlayerRelationship() => new()
     {
         TrustToward = 0.99f,
