@@ -41,6 +41,7 @@ internal sealed class ChoicePanel
     private readonly ChoiceSelection _selection = new();
     private readonly Vector2 _anchor;
     private readonly float _maxWidth;
+    private readonly float _minWidth;
     private Vector2 _available;
     private Vector3 _pointer;
     private Action<int> _confirm;
@@ -48,18 +49,22 @@ internal sealed class ChoicePanel
     private int _count;
     private int _openedFrame;
 
-    public ChoicePanel(GameObject panel, GameObject prefab, Vector2 anchor, float maxWidth)
+    public ChoicePanel(GameObject panel, GameObject prefab, Vector2 anchor, float maxWidth, float minWidth = 300f)
     {
         _panel = (RectTransform)panel.transform;
         _prefab = prefab;
         _anchor = anchor;
         _maxWidth = maxWidth;
+        _minWidth = minWidth;
         HudPanelStyle.Decorate(panel.GetComponent<Image>());
-        _title = panel.transform.Find("Title").GetComponent<TextMeshProUGUI>();
-        HudPanelStyle.Label(_title, 29f, HudPanelStyle.Mint);
-        _title.richText = false;
-        _title.overflowMode = TextOverflowModes.Ellipsis;
-        _divider = HudPanelStyle.Image("Divider", _panel, HudPanelStyle.Border).rectTransform;
+        _title = panel.transform.Find("Title")?.GetComponent<TextMeshProUGUI>();
+        if (_title != null)
+        {
+            HudPanelStyle.Label(_title, 29f, HudPanelStyle.Mint);
+            _title.richText = false;
+            _title.overflowMode = TextOverflowModes.Ellipsis;
+            _divider = HudPanelStyle.Image("Divider", _panel, HudPanelStyle.Border).rectTransform;
+        }
         var viewport = HudPanelStyle.Image("Choices", _panel, Color.clear);
         viewport.raycastTarget = true;
         _viewport = viewport.rectTransform;
@@ -83,7 +88,10 @@ internal sealed class ChoicePanel
         _confirm = confirm;
         _openedFrame = Time.frameCount;
         _pointer = Input.mousePosition;
-        _title.text = title.ToUpperInvariant();
+        if (_title != null)
+        {
+            _title.text = title.ToUpperInvariant();
+        }
         while (_rows.Count < count)
         {
             int index = _rows.Count;
@@ -127,7 +135,7 @@ internal sealed class ChoicePanel
     private void Layout(Vector2 available)
     {
         _available = available;
-        float desired = Mathf.Max(300f, _title.GetPreferredValues(_title.text).x + 48f);
+        float desired = Mathf.Max(_minWidth, _title != null ? _title.GetPreferredValues(_title.text).x + 48f : 0f);
         for (int i = 0; i < _count; i++)
         {
             var label = _rows[i].Label;
@@ -135,10 +143,14 @@ internal sealed class ChoicePanel
         }
 
         float width = Mathf.Min(desired, Mathf.Min(_maxWidth, available.x));
-        float header = Mathf.Min(available.y * .4f,
-            _title.GetPreferredValues(_title.text, Mathf.Max(1f, width - 44f), Mathf.Infinity).y + 20f);
-        Position(_title.rectTransform, 22f, 0f, width - 44f, header);
-        Position(_divider, 16f, header, width - 30f, 2f);
+        float header = 0f;
+        if (_title != null)
+        {
+            header = Mathf.Min(available.y * .4f,
+                _title.GetPreferredValues(_title.text, Mathf.Max(1f, width - 44f), Mathf.Infinity).y + 20f);
+            Position(_title.rectTransform, 22f, 0f, width - 44f, header);
+            Position(_divider, 16f, header, width - 30f, 2f);
+        }
         float height = 0f;
         for (int i = 0; i < _count; i++)
         {
@@ -185,6 +197,9 @@ internal sealed class ChoicePanel
         confirm(index);
     }
 
+    internal static bool ConfirmPressed => Input.GetKeyDown(KeyCode.Return) ||
+        Input.GetKeyDown(KeyCode.KeypadEnter) || Input.GetKeyDown(KeyCode.Space);
+
     public void ProcessInput()
     {
         var available = HudPanelStyle.Place(_panel, _anchor);
@@ -224,7 +239,7 @@ internal sealed class ChoicePanel
             _selection.Move(up ? -1 : 1);
             Paint(true);
         }
-        else if (Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter) || Input.GetKeyDown(KeyCode.Space))
+        else if (ConfirmPressed)
         {
             Confirm(_selection.Index);
         }

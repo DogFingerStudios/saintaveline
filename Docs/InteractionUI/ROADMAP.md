@@ -1,7 +1,7 @@
 <!-- AI: Track the Saint Aveline interaction and conversation UI redesign and its acceptance tests. -->
 # Interaction and conversation UI roadmap
 
-**Target** — Unity 6000.x. Keep the world visible while choosing a command or answering a character. Use the compact panel from conversation concept #2 and the upper-right Son menu. Phases 1–3 are implemented. Play Mode acceptance checks remain open.
+**Target** — Unity 6000.x. Keep the world visible while choosing a command or answering a character. Use the compact panel from conversation concept #2 and the upper-right Son menu. Phases 1–4 are implemented. Play Mode acceptance checks remain open.
 
 ## Player experience
 
@@ -29,7 +29,7 @@ Use `Assets/_Game/Scripts/UI/Resources/SaveGameDialog.uss` as the palette refere
 
 Checkboxes track implementation. Run the checks below in Play Mode before signing off each phase. Phases 1–3 deliver the interaction menu independently of the conversation changes.
 
-**Verification** — GameCore compiles with Unity 6000.3.10f1 Editor and standalone player settings. Four isolated NUnit tests cover navigation, invalid selections, rebinding and disabled rows. Full Unity UI and build verification is pending.
+**Verification** — GameCore compiles with Unity 6000.3.10f1 Editor and standalone player settings. Nine isolated NUnit tests pass. Four cover shared selection and five cover dialogue timing, branching, terminal lines and reply labels. The scene references and four FlavaPop paths were checked against the serialized assets. Full Unity UI and build verification is pending.
 
 ### Phase 1 — Shared panel and selection
 
@@ -57,12 +57,16 @@ Checkboxes track implementation. Run the checks below in Play Mode before signin
 
 ### Phase 4 — Conversation presentation
 
-- [ ] 4.1 Replace the four fixed buttons in `PanelManager` with the shared rows. Update `==ConversationHUD==` in `Game.unity`. Keep `ConversationManager` responsible for node traversal, speaker selection and MiniScript.
-- [ ] 4.2 Pick one phrasing per node and keep its audio and subtitle paired. Show the spoken line first. Reveal replies when audio finishes or the player advances. Wait for explicit advance on unvoiced lines. Never confirm a reply with the same input that reveals it.
-- [ ] 4.3 Use authored option titles. Honor `AutoAdvance` for a single continuation, including the untitled follow-up in FlavaPop’s disrespectful branch. Never auto-select between multiple replies. Provide a Continue fallback for a blank label.
-- [ ] 4.4 End terminal lines after playback or explicit advance. Escape exits from either state. Stop voice playback, cancel pending transitions and restore gameplay once.
+Use **Q → Converse** on FlavaPop. Press Space or Enter to advance each line. Text remains visible after audio ends. Choose a reply with Up/Down or W/S and Enter/Space, or click a row. Escape ends the conversation during speech or selection.
 
-- [ ] **Play Mode** — Run every FlavaPop branch. Verify speaker changes, randomized audio, untitled continuation, one script execution per node, terminal exit and Escape mid-line. Test an unvoiced line and five replies with temporary test data.
+**Implementation** — `PanelManager` displays speech and reuses `ChoicePanel` without a heading for replies. `ConversationManager` enters each node once per visit, runs MiniScript and selects one phrasing. `ConversationFlow` determines the next step. The player label defaults to **Father** when no name is set. Ignore ends immediately because its node has no line.
+
+- [x] 4.1 Replace the four fixed buttons in `PanelManager` with the shared rows. Update `==ConversationHUD==` in `Game.unity`. Keep `ConversationManager` responsible for node traversal, speaker selection and MiniScript.
+- [x] 4.2 Pick one phrasing per node and keep its audio and subtitle paired. Show the spoken line first. Wait for Space or Enter before revealing replies, even after playback ends. Never confirm a reply with the same input that reveals it.
+- [x] 4.3 Use authored option titles. Honor `AutoAdvance` for a single continuation, including the untitled follow-up in FlavaPop’s disrespectful branch. Never auto-select between multiple replies. Provide a Continue fallback for a blank label.
+- [x] 4.4 End terminal lines on explicit advance. Escape exits from either state. Stop voice playback, cancel pending transitions and restore gameplay once.
+
+- [ ] **Play Mode** — Let FlavaPop finish speaking. Check that the line stays visible until Space or Enter, then select a reply with the mouse. Run every branch. Verify speaker changes, randomized audio, untitled continuation, one script execution per node, terminal exit and Escape mid-line. Test an unvoiced line and five replies with temporary test data.
 
 ### Phase 5 — Release verification
 
