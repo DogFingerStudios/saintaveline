@@ -49,7 +49,7 @@ internal static class HudPanelStyle
         label.textWrappingMode = TextWrappingModes.Normal;
     }
 
-    private static Rect SafeBounds(RectTransform parent)
+    internal static Rect SafeBounds(RectTransform parent)
     {
         var safe = Screen.safeArea;
         RectTransformUtility.ScreenPointToLocalPointInRectangle(parent, safe.min, null, out var min);
@@ -58,20 +58,6 @@ internal static class HudPanelStyle
         min = Vector2.Max(min, parent.rect.min) + margin;
         max = Vector2.Min(max, parent.rect.max) - margin;
         return Rect.MinMaxRect(min.x, min.y, max.x, max.y);
-    }
-
-    public static Vector2 PlaceCommands(RectTransform panel)
-    {
-        var parent = (RectTransform)panel.parent;
-        var safe = SafeBounds(parent);
-        var center = parent.rect.center;
-        panel.anchorMin = panel.anchorMax = new Vector2(.5f, .5f);
-        panel.pivot = new Vector2(.5f, 1f);
-        panel.anchoredPosition = Vector2.zero;
-
-        // AI: Keep the top edge at the viewport midpoint and scroll before reaching the bottom margin.
-        float halfWidth = Mathf.Min(center.x - safe.xMin, safe.xMax - center.x);
-        return Vector2.Max(Vector2.one, new Vector2(2f * halfWidth, center.y - safe.yMin));
     }
 
     public static Vector2 Place(RectTransform panel, Vector2 anchor)

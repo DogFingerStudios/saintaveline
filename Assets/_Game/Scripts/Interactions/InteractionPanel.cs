@@ -10,6 +10,7 @@ internal sealed class InteractionPanel
     private readonly TextMeshProUGUI _label;
     private readonly RectTransform _panel;
     private readonly CanvasGroup _fade;
+    private readonly InteractionCallout _callout;
     private readonly Image _accent;
     private readonly Image _key;
     private string? _message;
@@ -27,6 +28,7 @@ internal sealed class InteractionPanel
         Hide();
 
         _accent = HudPanelStyle.Decorate(background);
+        _callout = new InteractionCallout(_panel);
         _key = HudPanelStyle.Image("Keycap", _panel, HudPanelStyle.Mint);
         _key.rectTransform.sizeDelta = new Vector2(24f, 24f);
 
@@ -49,7 +51,7 @@ internal sealed class InteractionPanel
         _panel.gameObject.SetActive(false);
     }
 
-    public void Update(IInteractable? target, TruckEntity? truck, string? hint = null)
+    public void Update(IInteractable? target, TruckEntity? truck, string? hint = null, Vector2? point = null)
     {
         string? message = hint ?? target?.HoverText;
         if (target is IVehicleAccess access && access.Vehicle)
@@ -76,9 +78,16 @@ internal sealed class InteractionPanel
         _fade.alpha = Mathf.MoveTowards(_fade.alpha, 1f, Time.unscaledDeltaTime * 10f);
         _accent.color = target is VehicleEntity vehicle && vehicle.InteractionBlocked ? _amber : HudPanelStyle.Mint;
 
+        _callout.SetPoint(point);
+        RefreshText(message!, truck);
+        _callout.Place();
+    }
+
+    private void RefreshText(string message, TruckEntity? truck)
+    {
         int speed = truck?.SpeedKmh ?? -1;
         bool skidding = truck?.Skidding ?? false;
-        float width = Mathf.Clamp(HudPanelStyle.Place(_panel, Vector2.one).x - 37f, 1f, 400f);
+        float width = Mathf.Clamp(_callout.Available(_panel).x - 37f, 1f, 400f);
         if (_message == message && _speed == speed && _skidding == skidding && _width == width)
         {
             return;
@@ -101,7 +110,7 @@ internal sealed class InteractionPanel
         {
             _label.ForceMeshUpdate();
             var glyph = _label.textInfo.characterInfo[keyIndex];
-            _key.rectTransform.localPosition = _label.rectTransform.localPosition + (glyph.bottomLeft + glyph.topRight) * .5f;
+            _key.rectTransform.anchoredPosition = _label.rectTransform.anchoredPosition + (Vector2)(glyph.bottomLeft + glyph.topRight) * .5f;
         }
     }
 }

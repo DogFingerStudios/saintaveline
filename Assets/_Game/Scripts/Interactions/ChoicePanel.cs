@@ -40,6 +40,7 @@ internal sealed class ChoicePanel
     private readonly List<Row> _rows = new();
     private readonly ChoiceSelection _selection = new();
     private readonly Func<RectTransform, Vector2> _place;
+    private readonly Action _afterLayout;
     private readonly float _maxWidth;
     private readonly float _minWidth;
     private Vector2 _available;
@@ -49,11 +50,12 @@ internal sealed class ChoicePanel
     private int _count;
     private int _openedFrame;
 
-    public ChoicePanel(GameObject panel, GameObject prefab, Func<RectTransform, Vector2> place, float maxWidth, float minWidth = 300f)
+    public ChoicePanel(GameObject panel, GameObject prefab, Func<RectTransform, Vector2> place, float maxWidth, float minWidth = 300f, Action afterLayout = null)
     {
         _panel = (RectTransform)panel.transform;
         _prefab = prefab;
         _place = place;
+        _afterLayout = afterLayout;
         _maxWidth = maxWidth;
         _minWidth = minWidth;
         HudPanelStyle.Decorate(panel.GetComponent<Image>());
@@ -165,6 +167,7 @@ internal sealed class ChoicePanel
         _panel.sizeDelta = new Vector2(width, header + visible + 20f);
         Position(_viewport, 14f, header + 10f, width - 24f, visible);
         Position(_content, 0f, 0f, width - 24f, height);
+        _afterLayout?.Invoke();
         Paint(true);
     }
 

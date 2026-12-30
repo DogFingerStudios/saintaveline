@@ -1,15 +1,16 @@
 <!-- AI: Track the Saint Aveline interaction and conversation UI redesign and its acceptance tests. -->
 # Interaction and conversation UI roadmap
 
-**Target** — Unity 6000.x. Keep the world visible while choosing a command or answering a character. Use the compact panel from conversation concept #2 and the centered Son menu. Phases 1–4 are implemented. Play Mode acceptance checks remain open.
+**Target** — Unity 6000.x. Keep the world visible while choosing a command or answering a character. Use the compact panel from conversation concept #2 and the target-relative interaction menu. Phases 1–4 are implemented. Play Mode acceptance checks remain open.
 
 ## Player experience
 
 | State | Position | Content |
 | --- | --- | --- |
-| In range | Upper right | Mint Q keycap and “Interact with Son” for a menu target. Keep specific verbs for direct actions. |
+| In range | Beside the target | Connect the prompt to the target with a mint diamond and line. Prefer the right side, switch sides near edges and fade on focus loss. |
+| Driving or climbing | Bottom center | Keep status and control hints fixed. Use the same fallback for an accessible ladder endpoint outside the camera view. |
 | Player health | Upper right | Keep the heart red. Change the length and color of the fill inside a fixed rectangular track. |
-| Interaction menu | Horizontal center, top at 50% height | Grow downward from the midpoint. Scroll long lists above the bottom margin. |
+| Interaction menu | Beside the target | Freeze the marker when Q opens the list so the commands remain stationary. Keep long lists scrollable. |
 | Speaking | Bottom center | Show the speaker’s uppercase mint name above bold ivory dialogue. Use a subtle dark outline and a mint left edge. |
 | Choosing a reply | Bottom center | Replace the spoken line and name with left-aligned replies. Highlight one row at a time. |
 
@@ -30,7 +31,7 @@ Use `Assets/_Game/Scripts/UI/Resources/SaveGameDialog.uss` as the palette refere
 
 Checkboxes track implementation. Run the checks below in Play Mode before signing off each phase. Phases 1–3 deliver the interaction menu independently of the conversation changes.
 
-**Verification** — GameCore compiles with Unity 6000.3.10f1 Editor and standalone player settings. Nine isolated NUnit tests pass. Four cover shared selection and five cover dialogue timing, branching, terminal lines and reply labels. The scene references and four FlavaPop paths were checked against the serialized assets. Full Unity UI and build verification is pending.
+**Verification** — GameCore compiles with Unity 6000.3.10f1 Editor and standalone player settings. Eleven isolated NUnit tests pass. Four cover shared selection, two check callout placement and five cover dialogue timing, branching, terminal lines and reply labels. The scene references and four FlavaPop paths were checked against the serialized assets. Full Unity UI and build verification is pending.
 
 ### Phase 1 — Shared panel and selection
 

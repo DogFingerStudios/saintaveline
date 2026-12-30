@@ -33,6 +33,7 @@ public class InteractionManager : MonoBehaviour
     public event Action OnMenuClosed;
     public ItemAction.Flags ActionFlags { get; set; }
 
+    private InteractionCallout _callout;
     private ChoicePanel _choices;
     private GameEntity _target;
     private readonly List<InteractionData> _actions = new();
@@ -51,7 +52,8 @@ public class InteractionManager : MonoBehaviour
     private void Awake()
     {
         Instance = this;
-        _choices = new ChoicePanel(_buttonPanel, _buttonPrefab, HudPanelStyle.PlaceCommands, 490f);
+        _callout = new InteractionCallout((RectTransform)_buttonPanel.transform);
+        _choices = new ChoicePanel(_buttonPanel, _buttonPrefab, _callout.Available, 490f, afterLayout: _callout.Place);
         InputManager.Instance.RegisterInputHandler(InputState.InteractionMenu, ProcessInput);
     }
 
@@ -62,6 +64,8 @@ public class InteractionManager : MonoBehaviour
             return;
         }
 
+        // AI: Freeze the projected point on open so a moving target cannot move buttons under the pointer.
+        _callout.SetPoint(PlayerInteractor.Instance?.PointFor(target));
         _target = target;
         _actions.AddRange(actions);
         _dispatch = dispatch;
