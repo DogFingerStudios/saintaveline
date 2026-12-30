@@ -6,9 +6,13 @@ using UnityEngine;
 
 namespace SaintAveline.Persistence
 {
-    public interface IWorldObject
+    public interface IWorldIdentity
     {
         string WorldId { get; }
+    }
+
+    public interface IWorldObject : IWorldIdentity
+    {
         WorldValue ReadValue();
         void ApplyValue(WorldValue value);
     }
@@ -102,7 +106,7 @@ namespace SaintAveline.Persistence
             }
         }
 
-        private static bool ValidId(string id) => Guid.TryParseExact(id, "N", out var guid) && guid != Guid.Empty;
+        internal static bool ValidId(string id) => Guid.TryParseExact(id, "N", out var guid) && guid != Guid.Empty;
 
         protected override State Capture()
         {

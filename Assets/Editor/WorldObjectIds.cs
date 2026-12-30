@@ -1,4 +1,4 @@
-// AI: Assign permanent save IDs to placed controls, containers and damageable props, including inactive prefab children.
+// AI: Assign permanent save IDs to placed pickups, controls, containers and damageable props, including inactive prefab children.
 using System;
 using System.Collections.Generic;
 using SaintAveline.Persistence;
@@ -26,7 +26,7 @@ public static class WorldObjectIds
     {
         int changed = 0;
         var used = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        var objects = new List<IWorldObject>();
+        var objects = new List<IWorldIdentity>();
         foreach (var root in scene.GetRootGameObjects())
         {
             root.GetComponentsInChildren(true, objects);

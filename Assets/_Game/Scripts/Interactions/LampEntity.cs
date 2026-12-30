@@ -7,9 +7,7 @@ using UnityEngine;
 
 public class LampEntity : ItemEntity, IWorldObject
 {
-    [SerializeField, HideInInspector] private string _worldId = "";
     private bool _on;
-    public string WorldId => _worldId;
     public WorldValue ReadValue() => WorldValue.Toggle(_on);
 
     public void ApplyValue(WorldValue value)

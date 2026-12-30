@@ -89,6 +89,11 @@ namespace SaintAveline.Persistence
                 var vehicles = new VehiclePersistence();
                 vehicles.ReadState(data.SectionJson(vehicles.PersistenceId));
             }
+            if (state.Version >= 9)
+            {
+                var items = new WorldItems();
+                items.ReadState(data.SectionJson(items.PersistenceId));
+            }
             Id = id;
             SavedUtc = new DateTime(data.SavedUtcTicks, DateTimeKind.Utc);
             Metadata = data.Metadata;

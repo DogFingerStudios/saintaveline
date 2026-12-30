@@ -69,7 +69,7 @@ Loading a game leaves the save files unchanged.
 | [x] | 7.2.4 | Open truck inventory with Q at the rear. Keep cab entry separate and allow cargo access on damaged trucks. Retire truck cargo shortcuts once rear access works. |
 | [x] | 7.2.5 | Discover nearby trucks from player and friendly NPC dialogs. Measure reach from the cargo access point and verify transfers in both directions. |
 | [x] | 7.2.6 | Persist exact cargo slot positions, migrate existing ordered cargo and verify item state, ammunition and ownership across saves. |
-| [ ] | 7.3 | Reconcile spawned, collected and destroyed objects. |
+| [x] | 7.3 | Restore spawned and dropped pickups and keep collected or destroyed items removed. |
 | [ ] | 8.1 | Restore wildlife populations, groups and individual animals. |
 | [ ] | 8.2 | Restore wildlife routines, habitats, deaths and awareness. |
 | [ ] | 9.1 | Restore missions, objectives and story progression. |
@@ -382,7 +382,7 @@ a transition the displayed preset is the target. The saved state also retains th
 - **Validation.** Reject unknown IDs, duplicate or invalid slots, multiple equipped items and
   invalid ammunition before changing scenes. Continue skips incompatible saves.
 - **Scope.** Phase 6.2 uses the same inventory format for NPCs. Phase 7.3 tracks collected and dropped items
-  in the world. Until then, scene pickups can return and items left on the ground can disappear.
+  in the world. Older saves have no record of loose pickups.
 
 ## Phase 5.3 — Traversal, occupied vehicles and camera perspective
 
@@ -637,17 +637,32 @@ health. The tailgate shows cargo occupancy.
   tailgate. Give additional trucks distinct **Cargo Name** labels and unique
   **Traversal Id** values. Access points register when enabled and unregister
   when disabled. Drawers remain outside this inventory system.
-- **Persistence.** Session version 8 now writes version 2 of `game.vehicles`.
+- **Persistence.** Session version 8 introduced version 2 of `game.vehicles`.
   Each occupied slot retains its one-based index and item properties, including
   ammunition and flashlight state. Version 1 loads its original consecutive slots
   and upgrades on the next save. Reducing capacity keeps high occupied slots
   accessible and blocks new transfers while the hold is full.
 
+### Phase 7.3 — World pickups
+
+- Session version 9 adds `world.items`. Older saves start with the scene's original
+  pickups and upgrade on the next save. Earlier collections cannot be inferred.
+- After placing or duplicating pickups, run **Tools → Saint Aveline → Assign World Object IDs**
+  and save the scene. Keep IDs on scene instances. Register each pickup prefab in
+  `InventoryCatalog`. Unkeyed loose items are treated as runtime spawns.
+- Collected and destroyed scene pickups stay removed. New placements keep their defaults.
+  Inventory, cargo and container slots remain responsible for items they hold.
+- Active loose spawns and drops restore from the catalog with their instance ID, position,
+  rotation, ammunition and flashlight state. They resume with pickup physics at rest.
+  This covers inventory items. Phase 7.1 handles breakable props.
+- Loading rejects duplicate IDs, unknown definitions, invalid poses and invalid item properties
+  before switching scenes.
+
 ## Integration contract
 
 - Continue rechecks availability at menu startup, on focus, after closing a dialog and on click. `SessionLoad.PrepareLatest` checks primary slots by descending saved UTC time, then ascending GUID for ties. The save type, display name and file modification time do not affect ordering. Skip any slot that fails normal load validation. The click passes the prepared request to the shared scene loader.
 - Both menus call `SceneLoader.LoadSave`. `SessionLoad` reads the selected GUID once at confirmation, checks the saved scene, timestamp and name, and prepares restoration through the session manager. The only supported gameplay scene is `Game`. Validation must succeed before the asynchronous scene switch starts.
-- `PauseMenuController.Start` consumes the prepared session once before resuming gameplay, or creates a fresh session for a normal start. Gameplay registers `game.session`, `game.vehicles`, `npc.bodies`, `player.body`, `player.inventory`, `player.traversal`, `world.clock`, `world.objects` and `world.weather`. When adding participants that depend on scene objects, separate preflight checks from binding those objects in the destination scene. The session uses scaled Unity time so pausing stops the counter. Tests and simulations can inject their own storage or directory. Run capture and restore synchronously on the main thread with gameplay paused.
+- `PauseMenuController.Start` consumes the prepared session once before resuming gameplay, or creates a fresh session for a normal start. Gameplay registers `game.session`, `game.vehicles`, `npc.bodies`, `player.body`, `player.inventory`, `player.traversal`, `world.clock`, `world.items`, `world.objects` and `world.weather`. When adding participants that depend on scene objects, separate preflight checks from binding those objects in the destination scene. The session uses scaled Unity time so pausing stops the counter. Tests and simulations can inject their own storage or directory. Run capture and restore synchronously on the main thread with gameplay paused.
 - Implement `SaintAveline.Shared.IPersistent` or derive a plain C# adapter from `JsonPersistent<T>` with a serializable state class. Use a permanent ID such as `world.clock`. Use authored or persisted GUIDs for individual objects. Never derive IDs from display names, scene order or runtime instance IDs.
 - Register each participant once and unregister it on teardown. IDs must stay fixed while registered. Group dynamic populations under stable system IDs so a different animal count does not change the set of sections.
 - `GameSession.Save(name, kind)` returns a new slot GUID. `GameSession.Overwrite(slot)` keeps its GUID, name and type while recording the current scene and playtime. The manager rejects empty registries. Capture must be side-effect free. Store data and stable references instead of Unity objects.

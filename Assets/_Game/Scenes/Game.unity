@@ -1,6 +1,6 @@
 %YAML 1.1
 %TAG !u! tag:unity3d.com,2011:
-# AI: The main gameplay scene assigns persistent IDs to NPCs, the ladder, truck and boat.
+# AI: The main gameplay scene assigns persistent IDs to pickups, NPCs, the ladder, truck and boat.
 --- !u!29 &1
 OcclusionCullingSettings:
   m_ObjectHideFlags: 0
@@ -93745,6 +93745,10 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 1165786314}
     m_Modifications:
+    - target: {fileID: -4041508106604667991, guid: 3d475f10d076c444d8584c1be775ba38, type: 3}
+      propertyPath: _worldId
+      value: 063b348662494c159881b72d957cd92e
+      objectReference: {fileID: 0}
     - target: {fileID: 1560931321180727230, guid: 3d475f10d076c444d8584c1be775ba38, type: 3}
       propertyPath: m_LocalScale.x
       value: 2

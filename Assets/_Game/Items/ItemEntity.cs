@@ -1,4 +1,4 @@
-// AI: Manage pickup, ownership, equipment and optional per-item save properties.
+// AI: Manage placed pickup IDs, ownership, equipment and optional per-item save properties.
 #nullable enable
 using System;
 using System.Reflection;
@@ -37,8 +37,12 @@ public class ItemAction : Attribute
 /// This script is attached to an item in the game world to
 /// allow entities to interact with it.
 /// </summary>
-public class ItemEntity : GameEntity, IInteractable
+public class ItemEntity : GameEntity, IInteractable, SaintAveline.Persistence.IWorldIdentity
 {
+    [SerializeField, HideInInspector] private string _worldId = "";
+    public string WorldId => _worldId;
+    internal bool WasDropped { get; private set; }
+    internal string SpawnId { get; set; } = Guid.NewGuid().ToString("N");
     [SerializeField] private ItemData? _itemData;
     public ItemData? ItemData { get => _itemData; }
     
@@ -129,7 +133,6 @@ public class ItemEntity : GameEntity, IInteractable
     protected virtual void onStore()
     {
         if (ItemData == null) return;
-        this.gameObject.SetActive(false);
         _playerEntity?.AddItemToInventory(this);
     }
 
@@ -198,6 +201,7 @@ public class ItemEntity : GameEntity, IInteractable
 
     public void OnRestorePhysics()
     {
+        ResolvePhysics();
         _hitCollider!.enabled = true;
         _rigidbody!.isKinematic = false;
     }
@@ -211,6 +215,8 @@ public class ItemEntity : GameEntity, IInteractable
 
     public virtual void OnDropped()
     {
+        OwnerEntity = null;
+        WasDropped = true;
         transform.SetParent(null);
         this.gameObject.SetActive(true);
     }
