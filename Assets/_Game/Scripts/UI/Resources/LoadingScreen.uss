@@ -1,4 +1,4 @@
-/* AI: Frame the menu artwork with the existing Arvo title and a responsive progress panel. */
+/* AI: Frame the menu artwork with the existing Arvo title and a progress panel with a sweeping caption. */
 .loading-screen {
     position: absolute;
     left: 0; top: 0; right: 0; bottom: 0;
@@ -35,12 +35,25 @@
     flex-shrink: 0;
     color: rgb(244, 242, 228);
 }
-.loading-slot {
-    flex-grow: 1; min-width: 0;
-    margin: 0 14px;
-    color: rgb(186, 213, 202);
-    font-size: 15px;
-    overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
+.loading-caption-frame {
+    flex-shrink: 1;
+    min-width: 0;
+    overflow: hidden;
+}
+.loading-caption {
+    margin: 0;
+    padding: 0;
+    color: rgb(163, 215, 187);
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+.loading-sweep, .loading-band {
+    position: absolute;
+    top: 0; bottom: 0; left: 0;
+}
+.loading-band {
+    overflow: hidden;
 }
 .loading-percent {
     min-width: 60px;
