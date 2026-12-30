@@ -279,7 +279,9 @@ public class FPSMovement : MonoBehaviour, ITraversalLeader, IDetectable
     {
         PlanarVelocity = Vector3.zero;
         _travelSpeed = 0;
-        if (Cursor.lockState != CursorLockMode.Locked || Time.deltaTime <= 0f)
+        // AI: Do not reuse a menu confirmation as movement or a jump on the resume frame.
+        if (Cursor.lockState != CursorLockMode.Locked || Time.deltaTime <= 0f ||
+            (InputManager.Instance && InputManager.Instance.GameplayResumedThisFrame))
         {
             return;
         }

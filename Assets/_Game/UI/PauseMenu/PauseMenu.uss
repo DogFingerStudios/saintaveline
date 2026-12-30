@@ -1,59 +1,74 @@
-/* AI: Center the pause actions and keep all six buttons within the menu. */
+/* AI: Style the pause sidebar and its shared keyboard and pointer highlight. */
 .pm-root
 {
-  /* AI: Fullscreen overlay */
-  position: absolute;
-  left: 0px;
-  right: 0px;
-  top: 0px;
-  bottom: 0px;
-  background-color: rgba(8, 8, 10, 0.70);
-  justify-content: center;
-  align-items: center;
-  display: none; /* AI: Hidden until paused */
+    display: none;
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    background-color: rgba(3, 14, 15, 0.54);
+    align-items: flex-start;
 }
 
 .pm-panel
 {
-  /* AI: Center card */
-  width: 380px;
-  padding: 24px;
-  border-radius: 16px;
-  background-color: rgba(22, 22, 26, 0.95);
-  border-left-width: 2px;
-  border-right-width: 2px;
-  border-top-width: 2px;
-  border-bottom-width: 2px;
-  border-left-color: rgba(255,255,255,0.06);
-  border-right-color: rgba(255,255,255,0.06);
-  border-top-color: rgba(255,255,255,0.06);
-  border-bottom-color: rgba(255,255,255,0.06);
+    height: 100%;
+    width: 31%;
+    min-width: 245px;
+    max-width: 380px;
+    background-color: rgba(13, 35, 35, 0.98);
+    border-right-width: 2px;
+    border-right-color: rgb(113, 153, 143);
+    padding: 24px 20px;
 }
 
 .pm-title
 {
-  /* AI: Title text */
-  unity-font-style: bold;
-  font-size: 28px;
-  color: #FFFFFF;
-  margin-bottom: 6px;
-  unity-text-align: middle-center;
+    -unity-font-definition: url("../../../_ThirdParty/UI/Gentleland/SteampunkUI/Fonts/BebasNeue/BebasNeue.ttf");
+    font-size: 52px;
+    color: rgb(163, 215, 187);
+    margin: 0 8px 22px 8px;
+    padding: 0 0 12px 0;
+    border-bottom-width: 2px;
+    border-bottom-color: rgb(113, 153, 143);
 }
 
 .pm-button
 {
-  /* AI: Buttons */
-  margin: 5px 0;
-  height: 36px;
-  font-size: 16px;
-  unity-font-style: bold;
+    height: 48px;
+    min-height: 30px;
+    flex-shrink: 1;
+    margin: 0;
+    padding: 0 8px 0 37px;
+    border-width: 0;
+    border-radius: 0;
+    background-image: none;
+    background-color: transparent;
+    color: rgb(244, 242, 228);
+    -unity-text-align: middle-left;
+    -unity-font-style: bold;
+    font-size: 23px;
 }
 
-.pm-hint
+.pm-button:focus
 {
-  /* AI: Footer hint */
-  margin-top: 8px;
-  color: #C8C8C8;
-  font-size: 12px;
-  unity-text-align: middle-center;
+    background-color: rgb(163, 215, 187);
+    color: rgb(9, 32, 30);
+}
+
+.pm-marker
+{
+    position: absolute;
+    left: 12px;
+    top: 50%;
+    margin-top: -9px;
+    width: 14px;
+    height: 18px;
+    display: none;
+}
+
+.pm-button:focus > .pm-marker
+{
+    display: flex;
 }

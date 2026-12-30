@@ -77,6 +77,7 @@ public sealed class Ladder : MonoBehaviour, IInteractable, ITraversalTarget
     public float Height => Top.y - Bottom.y;
     public float Spacing => _spacing;
     public float Reach => _reach;
+    public Vector3 InteractionPoint => _descending ? Top : Bottom + Vector3.up * Mathf.Min(1.35f, Height);
     public string HoverText => _descending ? "[Q] Climb down" : "[Q] Climb up";
     public List<InteractionData> Interactions { get; } = new();
 

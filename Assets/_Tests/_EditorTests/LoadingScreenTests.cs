@@ -1,4 +1,4 @@
-// AI: Verify the loading layout presents a bounded percentage and treats save names as plain text.
+// AI: Verify the loading layout presents bounded progress and a stable, animated plain-text caption.
 using NUnit.Framework;
 using SaintAveline.UI;
 using UnityEngine.UIElements;
@@ -10,6 +10,7 @@ public sealed class LoadingScreenTests
     {
         var screen = new LoadingScreen();
         Assert.IsEmpty(screen.SaveName);
+        Assert.AreEqual("Loading... Saint Aveline", screen.Q<Label>(className: "loading-caption").text);
         AssertProgress(screen, 0);
     }
 
@@ -41,14 +42,25 @@ public sealed class LoadingScreenTests
     }
 
     [Test]
-    public void TileCountChangesEvenWhenPercentageDoesNot()
+    public void ProgressUpdatesKeepTheSaveCaption()
     {
         var screen = new LoadingScreen("Pier");
-        screen.SetNavigationProgress(0, 144, 40);
-        screen.SetNavigationProgress(1, 144, 40);
-        Assert.AreEqual("Navigation 1 / 144", screen.Q<Label>(className: "loading-caption").text);
-        Assert.AreEqual("Pier", screen.SaveName);
-        AssertProgress(screen, 40);
+        foreach (int percent in new[] { 0, 40, 40, 82, 100 })
+        {
+            screen.SetProgress(percent);
+            Assert.AreEqual("Loading... Pier", screen.Q<Label>(className: "loading-caption").text);
+            AssertProgress(screen, percent);
+        }
+    }
+
+    [TestCase(0f, 0f)]
+    [TestCase(.9f, .5f)]
+    [TestCase(1.8f, 1f)]
+    [TestCase(2.7f, .5f)]
+    [TestCase(3.6f, 0f)]
+    public void HighlightSweepsBothWays(float seconds, float expected)
+    {
+        Assert.AreEqual(expected, LoadingScreen.SweepPosition(seconds), .001f);
     }
 
     [Test]
@@ -56,9 +68,13 @@ public sealed class LoadingScreenTests
     {
         const string name = "<b>West Pier</b>";
         var screen = new LoadingScreen(name);
-        var label = screen.Q<Label>(className: "loading-slot");
-        Assert.IsFalse(label.enableRichText);
-        Assert.AreEqual(name, label.text);
+        var labels = screen.Query<Label>(className: "loading-caption").ToList();
+        Assert.Greater(labels.Count, 1);
+        foreach (var label in labels)
+        {
+            Assert.IsFalse(label.enableRichText);
+            Assert.AreEqual($"Loading... {name}", label.text);
+        }
     }
 
     private static void AssertProgress(LoadingScreen screen, int expected)

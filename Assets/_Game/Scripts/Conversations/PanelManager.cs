@@ -1,84 +1,89 @@
+// AI: Present the current voice and subtitle or a bottom-centered list of pooled replies.
+using System;
+using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
-using System.Collections.Generic;
 using UnityEngine.UI;
-using System;
 
 public class PanelManager : MonoBehaviour
 {
     [SerializeField] private GameObject _panel;
     [SerializeField] private TextMeshProUGUI _textField;
     [SerializeField] private AudioSource _audioSource;
+    [SerializeField] private GameObject _buttonPrefab;
 
-    [SerializeField] private List<Button> _optionButtons = new List<Button>();
-    
-    private Action<DialogNodeSO> _optionSelectedCallback;
-    private List<DialogNodeSO> _nodes = new List<DialogNodeSO>();
+    private const float _width = 1100f;
+    private static readonly Vector2 _anchor = new Vector2(.5f, 0f);
+    private RectTransform _rect;
+    private ChoicePanel _replies;
+    private float _lineWidth;
 
-    public void EnableAll()
+    private void Awake()
+    {
+        _rect = (RectTransform)_panel.transform;
+        HudPanelStyle.Decorate(_panel.GetComponent<Image>());
+        HudPanelStyle.Label(_textField, 34f, HudPanelStyle.Ivory);
+        _textField.richText = true;
+        var replies = HudPanelStyle.Image("Replies", transform, Color.clear);
+        replies.gameObject.SetActive(false);
+        _replies = new ChoicePanel(replies.gameObject, _buttonPrefab, rect => HudPanelStyle.Place(rect, _anchor), _width, _width);
+        _panel.SetActive(false);
+    }
+
+    internal void ShowLine(string speaker, string text, AudioClip clip)
     {
         _panel.SetActive(true);
-        _textField.enabled = true;
-    }
-
-    public void DisableAll()
-    {
-        _panel.SetActive(false);
-        _textField.enabled = false;
-    }
-    public void SetText(CharacterEntity character, PhrasingRef phrase)
-    {
-        if (phrase == null)
+        // AI: TMP needs its active CanvasRenderer before creating the outline material.
+        _textField.outlineColor = new Color32(0, 0, 0, 190);
+        _textField.outlineWidth = .11f;
+        string mint = ColorUtility.ToHtmlStringRGB(HudPanelStyle.Mint);
+        _textField.text = $"<size=90%><color=#{mint}>{speaker.ToUpperInvariant()}</color></size>\n{text}";
+        _lineWidth = 0f;
+        ResizeLine();
+        if (clip && _audioSource)
         {
-            _textField.text = "";
-            return;
-        }
-
-        if (character == null || string.IsNullOrEmpty(character.Name))
-        {
-            _textField.text = phrase.GetText();
-            return;
-        }
-
-        _textField.text = $"<color=#FFADAD>{character.Name}</color>: {phrase.GetText()}";
-        if (_audioSource != null && phrase.GetAudio() != null)
-        {
-            _audioSource.clip = phrase.GetAudio();
+            _audioSource.clip = clip;
             _audioSource.Play();
         }
-
     }
 
-    public void SetText(PhrasingRef phrase)
+    internal void ResizeLine()
     {
-        _textField.text = phrase.GetText();
-    }
-
-    public void SetOptions(List<DialogNodeSO> options, Action<DialogNodeSO> action)
-    {
-        _nodes.Clear();
-        _optionSelectedCallback = action;
-
-        if (options.Count > _optionButtons.Count)
+        float width = Mathf.Min(_width, HudPanelStyle.Place(_rect, _anchor).x);
+        if (Mathf.Approximately(width, _lineWidth))
         {
-            throw new System.Exception("Not enough option buttons to display all options.");
+            return;
         }
 
-        for (int i = 0; i < _optionButtons.Count; i++) 
-        { 
-            if (i+1 > options.Count)
-            {
-                _optionButtons[i].gameObject.SetActive(false);
-            }
-            else
-            {
-                var selectedNode = options[i];
-                _nodes.Add(selectedNode);
-                _optionButtons[i].gameObject.SetActive(true);
-                _optionButtons[i].GetComponentInChildren<TextMeshProUGUI>().text = selectedNode.Title;
-                _optionButtons[i].onClick.RemoveAllListeners();
-                _optionButtons[i].onClick.AddListener(() => action.Invoke(selectedNode));
-            }
+        _lineWidth = width;
+        float height = _textField.GetPreferredValues(_textField.text, Mathf.Max(1f, width - 60f), Mathf.Infinity).y;
+        _rect.sizeDelta = new Vector2(width, Mathf.Ceil(height) + 32f);
+    }
+
+    internal void StopLine()
+    {
+        if (_audioSource)
+        {
+            _audioSource.Stop();
+            _audioSource.clip = null;
         }
+
+        _panel.SetActive(false);
+    }
+
+    internal void ShowReplies(IReadOnlyList<DialogNodeSO> options, Action<int> select)
+    {
+        _replies.Show(string.Empty, options.Count, i => ConversationFlow.Label(options[i].Title), _ => true, select);
+    }
+
+    internal void ProcessReplies()
+    {
+        _replies.ProcessInput();
+    }
+
+    internal void Hide()
+    {
+        StopLine();
+        _replies.Hide();
     }
 }

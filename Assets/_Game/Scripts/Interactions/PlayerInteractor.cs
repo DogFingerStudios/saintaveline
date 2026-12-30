@@ -35,6 +35,46 @@ public class PlayerInteractor : MonoBehaviour
     public Color highlightColor = Color.green;
     public TextMeshProUGUI? helpTextUI;
     private InteractionPanel? _panel;
+    private Camera _camera = null!;
+    private Collider? _focusCollider;
+    private Vector3 _localHit;
+    private Vector2? _screenPoint;
+
+    internal Vector2? PointFor(GameEntity target) => FocusedObject == target.gameObject ? _screenPoint : null;
+
+    private Vector2? Project(Vector3 world)
+    {
+        Vector3 pixel = _camera.WorldToScreenPoint(world);
+        if (pixel.z <= 0f || !_camera.pixelRect.Contains((Vector2)pixel))
+        {
+            return null;
+        }
+
+        return (Vector2)pixel;
+    }
+
+    private void TrackHit(RaycastHit hit)
+    {
+        // AI: Keep the contact on the same part of the object as the camera or target moves.
+        if (_focusCollider != hit.collider)
+        {
+            _focusCollider = hit.collider;
+            _localHit = hit.collider.transform.InverseTransformPoint(hit.point);
+        }
+
+        var contact = hit.collider.transform.TransformPoint(_localHit);
+        var bounds = hit.collider.bounds;
+        var right = transform.right;
+        float radius = Mathf.Abs(right.x) * bounds.extents.x + Mathf.Abs(right.z) * bounds.extents.z;
+
+        // AI: Put the marker near the visible side of compact targets. Keep large surfaces tied to contact.
+        if (radius < .7f)
+        {
+            float lateral = Vector3.Dot(bounds.center - contact, right);
+            contact += right * (lateral + radius * .85f);
+        }
+        _screenPoint = Project(contact) ?? Project(hit.point);
+    }
 #endregion
 
     public GameObject? FocusedObject = null;    
@@ -55,6 +95,7 @@ public class PlayerInteractor : MonoBehaviour
 
     private void Start()
     {
+        _camera = GetComponent<Camera>();
         _movement = _playerEntity!.GetComponent<FPSMovement>();
         _pistolPose = _playerEntity!.GetComponentInChildren<PlayerPistolPose>();
         if (helpTextUI != null)
@@ -117,6 +158,7 @@ public class PlayerInteractor : MonoBehaviour
 
                     FocusedObject = interactable is Component owner ? owner.gameObject : hit.collider.gameObject;
                 }
+                TrackHit(hit);
             }
             else
             {
@@ -171,6 +213,8 @@ public class PlayerInteractor : MonoBehaviour
             crosshairImage.color = defaultColor;
         }
         FocusedObject = null;
+        _screenPoint = null;
+        _focusCollider = null;
     }
 
     private void LateUpdate()
@@ -205,6 +249,7 @@ public class PlayerInteractor : MonoBehaviour
                     _currentFocus = ladder;
                     FocusedObject = ladder.gameObject;
                 }
+                _screenPoint = Project(ladder.InteractionPoint);
             }
             else
             {
@@ -218,7 +263,7 @@ public class PlayerInteractor : MonoBehaviour
             return;
         }
 
-        _panel?.Update(ActiveControl ?? _currentFocus, ActiveControl as TruckEntity);
+        _panel?.Update(ActiveControl ?? _currentFocus, ActiveControl as TruckEntity, point: _screenPoint);
     }
 
     private void OnDisable()

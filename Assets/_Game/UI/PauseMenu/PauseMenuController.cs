@@ -17,6 +17,7 @@ public class PauseMenuController : MonoBehaviour
     private VisualElement _screen;
     private VisualElement _root;
     private VisualElement _overlay;
+    private Button _resume;
     public GameSession Session { get; private set; }
     private SaveFileStorage _storage;
     private SaveFileStorage Storage => _storage ??= new SaveFileStorage();
@@ -38,11 +39,46 @@ public class PauseMenuController : MonoBehaviour
         var load = _root.Q<Button>("btnLoad");
         save.clicked += () => OpenBrowser(save, Session);
         load.clicked += () => OpenBrowser(load);
-        _root.Q<Button>("btnResume").clicked += ResumeGame;
+        _resume = _root.Q<Button>("btnResume");
+        _resume.clicked += ResumeGame;
+        _root.Query<Button>(className: "pm-button").ForEach(ConfigureChoice);
         _root.Q<Button>("btnSettings").clicked += OnSettingsClicked;
         _root.Q<Button>("btnMainMenu").clicked += OnMainMenuClicked;
         _root.Q<Button>("btnExit").clicked += OnExitClicked;
         SetMenuVisible(false);
+    }
+
+    private static void ConfigureChoice(Button button)
+    {
+        var marker = new VisualElement
+        {
+            pickingMode = PickingMode.Ignore
+        };
+        marker.AddToClassList("pm-marker");
+        marker.generateVisualContent += DrawMarker;
+        button.Add(marker);
+
+        // AI: Move native focus only on deliberate motion so a parked pointer cannot override keyboard input.
+        button.RegisterCallback<PointerMoveEvent>(evt =>
+        {
+            if (evt.deltaPosition.sqrMagnitude > 0f && button.focusController?.focusedElement != button)
+            {
+                button.Focus();
+            }
+        });
+    }
+
+    private static void DrawMarker(MeshGenerationContext context)
+    {
+        var bounds = context.visualElement.contentRect;
+        var painter = context.painter2D;
+        painter.fillColor = HudPanelStyle.Ink;
+        painter.BeginPath();
+        painter.MoveTo(bounds.min);
+        painter.LineTo(new Vector2(bounds.xMax, bounds.center.y));
+        painter.LineTo(new Vector2(bounds.xMin, bounds.yMax));
+        painter.ClosePath();
+        painter.Fill();
     }
 
     private void Start()
@@ -134,6 +170,7 @@ public class PauseMenuController : MonoBehaviour
         _capture = null;
         _previewJpeg = SavePreview.Capture();
         SetMenuVisible(true);
+        _resume.Focus();
         Cursor.visible = true;
         Cursor.lockState = CursorLockMode.None;
     }

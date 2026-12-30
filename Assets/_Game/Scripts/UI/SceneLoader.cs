@@ -287,7 +287,7 @@ public class SceneLoader : MonoBehaviour
             {
                 int completed = _navigation.Completed;
                 int total = _navigation.Total;
-                screen.SetNavigationProgress(completed, total, progress.ReportTiles(completed, total));
+                screen.SetProgress(progress.ReportTiles(completed, total));
                 yield return null;
                 _timings.Frame(Time.realtimeSinceStartupAsDouble);
                 if (completed == total)
@@ -308,7 +308,7 @@ public class SceneLoader : MonoBehaviour
         string report = _profile.Report();
         _profile.Dispose();
         _prepareInput();
-screen.SetProgress(100);
+        screen.SetProgress(100);
         yield return null;
         Debug.Log(report);
     }

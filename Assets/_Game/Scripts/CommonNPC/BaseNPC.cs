@@ -78,6 +78,9 @@ public class BaseNPC : CharacterEntity, IHearingSensor
     public virtual void OnDefocus() { }
     public List<InteractionData> Interactions { get; } = new();
 
+    protected virtual string InteractionName => string.IsNullOrWhiteSpace(Name) ? name : Name;
+    public string HoverText => IsAlive ? $"[Q] Interact with {InteractionName}" : $"{InteractionName} is dead";
+
     public virtual void Interact(GameEntity? interactor = null)
     {
         if (!IsAlive || Interactions.Count == 0)
@@ -86,13 +89,11 @@ public class BaseNPC : CharacterEntity, IHearingSensor
         }
 
         var menu = InteractionManager.Instance;
-        InputManager.Instance.SetInputState(InputState.InteractionMenu);
-        menu.OnInteractionAction += DoInteraction;
         var actions = Interactions;
 #if UNITY_EDITOR
         actions = menu.MentalOverlay.MenuFor(this);
 #endif
-        menu.OpenMenu(actions);
+        menu.OpenMenu(this, InteractionName, actions, DoInteraction);
     }
 
 #if UNITY_EDITOR

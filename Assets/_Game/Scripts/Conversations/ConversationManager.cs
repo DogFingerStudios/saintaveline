@@ -1,3 +1,4 @@
+// AI: Traverse dialogue nodes, execute their scripts once and route speech and reply input.
 #nullable enable
 using Miniscript;
 using System;
@@ -54,86 +55,180 @@ public class ConversationManager : MonoBehaviour
 
     [SerializeField] private PanelManager _panelManager = null!;
 
-    private CharacterEntity _currentCharacter = null!;
+    private readonly Scanner _scanner = new();
+    private readonly Parser _parser = new();
+    private readonly MiniscriptImplementation _functions = new();
+    private readonly List<DialogNodeSO> _options = new();
+    private readonly HashSet<DialogNodeSO> _silentNodes = new();
+    private BaseNPC _currentCharacter = null!;
     private CharacterEntity _playerEntity = null!;
     private DialogNodeSO _currentNode = null!;
+    private Action? _process;
+    private int _enteredFrame;
 
-    private Miniscript.Miniscript? _vm;
-
-    public void Awake()
+    private void Awake()
     {
         if (Instance != null && Instance != this)
         {
-            Destroy(this.gameObject);
-        }
-        else
-        {
-            Instance = this;
+            Destroy(gameObject);
+            return;
         }
 
+        Instance = this;
         InputManager.Instance.RegisterInputHandler(InputState.Conversation, ProcessInput);
-        _panelManager.DisableAll();
-
         var player = GameObject.FindGameObjectWithTag("Player");
-        if (player == null)
+        if (!player || !player.TryGetComponent(out _playerEntity))
         {
-            throw new Exception("Player GameObject not found. Make sure the Player has the 'Player' tag.");
+            throw new InvalidOperationException("Conversations require a tagged Player with a CharacterEntity.");
         }
-
-        _playerEntity = player.GetComponent<CharacterEntity>();
-        if (_playerEntity == null)
-        {
-            throw new Exception("CharacterEntity script not found on Player. Make sure the Player has the CharacterEntity component.");
-        }
-
     }
 
     public void StartConversation(BaseNPC character, ConversationSO conversation)
     {
-        InputManager.Instance.SetInputState(InputState.Conversation);
-        UIManager.Instance.SetState(false, CursorLockMode.None, true);
-
         _currentCharacter = character;
-        _currentNode = conversation.RootLine;
-        _panelManager.EnableAll();
-        this.SetNode(_currentNode);
+        InputManager.Instance.SetInputState(InputState.Conversation);
+        UIManager.Instance.SetState(false, CursorLockMode.None, false);
+        EnterNode(conversation.RootLine);
     }
 
-    public void ProcessInput()
+    private void ProcessInput()
     {
-        if (Input.GetKeyDown(KeyCode.Escape))
+        if (!_currentCharacter || !_currentCharacter.isActiveAndEnabled || !_currentCharacter.IsAlive ||
+            Input.GetKeyDown(KeyCode.Escape))
         {
-            _panelManager.DisableAll();
-            InputManager.Instance.SetInputState(InputState.Gameplay);
-            UIManager.Instance.SetState(true, CursorLockMode.Locked, false);
+            EndConversation();
+            return;
+        }
+
+        if (_enteredFrame != Time.frameCount)
+        {
+            _process?.Invoke();
         }
     }
 
-    Miniscript.Scanner _scanner = new Miniscript.Scanner();
-    Miniscript.Parser _parser = new Miniscript.Parser();
-
-    public void SetNode(DialogNodeSO node)
+    private void EnterNode(DialogNodeSO node)
     {
+        if (!node)
+        {
+            EndConversation();
+            return;
+        }
+
+        _enteredFrame = Time.frameCount;
         _currentNode = node;
+        _options.Clear();
+        foreach (var option in node.Options)
+        {
+            if (option)
+            {
+                _options.Add(option);
+            }
+        }
+
+        try
+        {
+            RunScript(node.MiniscriptText);
+        }
+        catch (Exception error)
+        {
+            Debug.LogException(error, node);
+            EndConversation();
+            return;
+        }
+
+        var phrase = node.Line.Count == 0 ? null : node.GetRandomLine();
+        string text = phrase?.GetText() ?? string.Empty;
+        var clip = phrase?.GetAudio();
+        if (clip == null && string.IsNullOrWhiteSpace(text))
+        {
+            // AI: Ignore has no spoken content. Follow silent links at most once per frame.
+            _silentNodes.Add(node);
+            ResolveLine(true);
+            return;
+        }
+
+        _silentNodes.Clear();
+        CharacterEntity speaker = node.IsPlayerSpeaking ? _playerEntity : _currentCharacter;
+        string fallback = node.IsPlayerSpeaking ? "Father" : speaker.name;
+        _panelManager.ShowLine(string.IsNullOrWhiteSpace(speaker.Name) ? fallback : speaker.Name, text, clip);
+        _process = ProcessLine;
+    }
+
+    private void RunScript(string source)
+    {
+        if (string.IsNullOrWhiteSpace(source))
+        {
+            return;
+        }
+
         _scanner.Tokens.Clear();
         _parser.Statements.Clear();
+        using var reader = new StringReader(source);
+        _scanner.Scan(reader);
+        _parser.Parse(_scanner.Tokens);
+        var vm = new Miniscript.Miniscript(_parser.Statements, _functions);
+        vm.SpecialVariables["target"] = _currentCharacter;
+        vm.Run();
+    }
 
-        using (TextReader sr = new StringReader(node.MiniscriptText))
+    private void ProcessLine()
+    {
+        _panelManager.ResizeLine();
+        // AI: Keep the line visible after playback. Mouse clicks select replies only.
+        ResolveLine(ChoicePanel.ConfirmPressed);
+    }
+
+    private void ResolveLine(bool finished)
+    {
+        var outcome = ConversationFlow.Resolve(_options.Count, _currentNode.AutoAdvance, finished);
+        switch (outcome)
         {
-            _scanner.Scan(sr);
+            case LineOutcome.Wait:
+                return;
+            case LineOutcome.End:
+                EndConversation();
+                break;
+            case LineOutcome.Continue:
+                _panelManager.StopLine();
+                _process = ContinueLine;
+                break;
+            case LineOutcome.Choose:
+                _panelManager.StopLine();
+                _silentNodes.Clear();
+                _process = _panelManager.ProcessReplies;
+                _panelManager.ShowReplies(_options, SelectReply);
+                break;
+        }
+    }
+
+    private void ContinueLine()
+    {
+        if (_silentNodes.Contains(_options[0]))
+        {
+            Debug.LogWarning("Conversation stopped at a cycle of empty lines.", _currentNode);
+            EndConversation();
+            return;
         }
 
-        _parser.Parse(_scanner.Tokens);
+        EnterNode(_options[0]);
+    }
 
-        _vm = new(_parser.Statements, new MiniscriptImplementation());
-        _vm.SpecialVariables["target"] = _currentCharacter;
-        _vm.Run();
+    private void SelectReply(int index)
+    {
+        var next = _options[index];
+        _panelManager.Hide();
+        EnterNode(next);
+    }
 
-        var speaker = node.IsPlayerSpeaking ? _playerEntity : _currentCharacter;
-        _panelManager.SetText(speaker, _currentNode.GetRandomLine());
-        _panelManager.SetOptions(_currentNode.Options, (DialogNodeSO node) =>
-        {
-            this.SetNode(node);
-        });
+    private void EndConversation()
+    {
+        _process = null;
+        _options.Clear();
+        _silentNodes.Clear();
+        _currentNode = null!;
+        _currentCharacter = null!;
+        _panelManager.Hide();
+        InputManager.Instance.ReturnToGameplay();
+        UIManager.Instance.SetState(true, CursorLockMode.Locked, false);
     }
 }
