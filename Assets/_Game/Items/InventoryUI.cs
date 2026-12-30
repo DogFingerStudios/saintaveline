@@ -29,8 +29,6 @@ public class InventoryUI : MonoBehaviour
     private readonly HashSet<GameObject> _selection = new HashSet<GameObject>();
     private GameObject? _anchor;
     private TMP_Text _counts = null!;
-    private static readonly Color _cream = new Color32(252, 232, 194, 255);
-    private static readonly Color _amber = new Color32(231, 154, 35, 255);
 
     private List<GameObject> _itemObjects = new List<GameObject>(); // Track instantiated items
 
@@ -65,7 +63,7 @@ public class InventoryUI : MonoBehaviour
         var shield = AddImage(_inventoryDlg.transform, "Modal input", Color.clear);
         shield.SetAsFirstSibling();
         shield.GetComponent<Image>().raycastTarget = true;
-        var divider = AddImage(_scroll.viewport, "Shortcut divider", _ruleColor);
+        var divider = AddImage(_scroll.viewport, "Shortcut divider", HudPanelStyle.Border);
         divider.anchorMax = Vector2.up;
         divider.sizeDelta = new Vector2(2, 0);
         divider.anchoredPosition = new Vector2(70, 0);
@@ -101,17 +99,17 @@ public class InventoryUI : MonoBehaviour
         InputManager.Instance.RegisterInputHandler(InputState.InventoryDlg, this.ProcessInput);
     }
 
-    private static readonly Color _ruleColor = new Color32(160, 141, 114, 255);
-
     private void StylePanel(Transform panel)
     {
+        _title.color = HudPanelStyle.Mint;
+        _counts.color = HudPanelStyle.Ivory;
         AddRule(panel, 0, 1, 0);
         AddRule(panel, 0, 0, 0);
         AddRule(panel, 20, 1, -91);
         AddRule(panel, 20, 0, 85);
         for (int side = 0; side <= 1; side++)
         {
-            var edge = AddImage(panel, "Side border", _cream);
+            var edge = AddImage(panel, "Side border", HudPanelStyle.Border);
             edge.anchorMin = new Vector2(side, 0);
             edge.anchorMax = new Vector2(side, 1);
             edge.pivot = new Vector2(side, 0.5f);
@@ -130,7 +128,7 @@ public class InventoryUI : MonoBehaviour
         close.rectTransform.offsetMin = new Vector2(76, 0);
         close.rectTransform.offsetMax = Vector2.zero;
         close.alignment = TextAlignmentOptions.Left;
-        var key = AddImage(_closeButton.transform, "Escape key", _cream);
+        var key = AddImage(_closeButton.transform, "Escape key", HudPanelStyle.Mint);
         key.anchorMin = key.anchorMax = key.pivot = new Vector2(0, 0.5f);
         key.sizeDelta = new Vector2(60, 40);
         var border = key.GetComponent<Image>();
@@ -148,7 +146,7 @@ public class InventoryUI : MonoBehaviour
 
     private static void AddRule(Transform panel, float inset, float anchor, float offset)
     {
-        var line = AddImage(panel, "Horizontal rule", _cream);
+        var line = AddImage(panel, "Horizontal rule", HudPanelStyle.Border);
         line.anchorMin = new Vector2(0, anchor);
         line.anchorMax = new Vector2(1, anchor);
         line.pivot = new Vector2(0.5f, anchor);
@@ -158,8 +156,8 @@ public class InventoryUI : MonoBehaviour
 
     private static void AddInset(Image border)
     {
-        border.color = _cream;
-        var face = AddImage(border.transform, "Inset", new Color32(20, 19, 18, 255));
+        border.color = HudPanelStyle.Mint;
+        var face = AddImage(border.transform, "Inset", HudPanelStyle.Ink);
         face.SetAsFirstSibling();
         face.sizeDelta = new Vector2(-4, -4);
         var fill = face.GetComponent<Image>();
@@ -287,8 +285,8 @@ public class InventoryUI : MonoBehaviour
             if (helper.ItemEntity != null)
             {
                 bool selected = _selection.Contains(entry);
-                entry.GetComponent<Image>().color = selected ? _amber : _itemPrefab.GetComponent<Image>().color;
-                helper.ItemName.color = helper.ShortcutText.color = selected ? Color.black : _cream;
+                entry.GetComponent<Image>().color = selected ? HudPanelStyle.Mint : _itemPrefab.GetComponent<Image>().color;
+                helper.ItemName.color = helper.ShortcutText.color = selected ? HudPanelStyle.Ink : HudPanelStyle.Ivory;
             }
         }
         SetButtonsState();
@@ -331,7 +329,7 @@ public class InventoryUI : MonoBehaviour
             var row = Instantiate(_itemPrefab, _contentPanel);
             _itemObjects.Add(row);
             var helper = row.GetComponent<InventoryItemHelper>();
-            var rule = AddImage(row.transform, "Separator", _ruleColor);
+            var rule = AddImage(row.transform, "Separator", HudPanelStyle.Border);
             rule.anchorMax = Vector2.right;
             rule.pivot = new Vector2(0.5f, 0);
             rule.sizeDelta = new Vector2(0, 2);
@@ -344,7 +342,7 @@ public class InventoryUI : MonoBehaviour
             if (!filled)
             {
                 helper.ItemName.text = "-";
-                helper.ShortcutText.color = helper.ItemName.color = _cream * 0.75f;
+                helper.ShortcutText.color = helper.ItemName.color = HudPanelStyle.Muted;
                 continue;
             }
 
@@ -356,7 +354,7 @@ public class InventoryUI : MonoBehaviour
                 // AI: Build a flashlight silhouette from the existing UI image without importing art.
                 var icon = helper.Thumbnail.rectTransform;
                 helper.Thumbnail.enabled = true;
-                helper.Thumbnail.color = new Color32(156, 148, 129, 255);
+                helper.Thumbnail.color = HudPanelStyle.Border;
                 icon.sizeDelta = new Vector2(74, 18);
                 var lens = Instantiate(helper.Thumbnail, icon);
                 lens.rectTransform.anchorMin = lens.rectTransform.anchorMax = Vector2.one * 0.5f;
@@ -365,14 +363,14 @@ public class InventoryUI : MonoBehaviour
                 var rim = Instantiate(lens, icon);
                 rim.rectTransform.anchoredPosition = new Vector2(-57, 0);
                 rim.rectTransform.sizeDelta = new Vector2(5, 38);
-                rim.color = _cream;
+                rim.color = HudPanelStyle.Ivory;
             }
 
             var navigation = button.navigation;
             navigation.mode = Navigation.Mode.Explicit;
             button.navigation = navigation;
             var colors = button.colors;
-            colors.selectedColor = new Color(1.65f, 1.45f, 1.25f);
+            colors.selectedColor = new Color(1.4f, 1.65f, 1.5f);
             button.colors = colors;
             button.onClick.AddListener(() => SelectRow(row));
         }
@@ -539,13 +537,13 @@ public class InventoryUI : MonoBehaviour
         SetLabelColor(_useButton);
         SetLabelColor(_dropButton);
         SetLabelColor(_transferButton);
-        _transferDropdown.captionText.color = _transferDropdown.interactable ? _cream : Color.gray;
+        _transferDropdown.captionText.color = _transferDropdown.interactable ? HudPanelStyle.Ivory : HudPanelStyle.Muted;
         _equipButton.GetComponentInChildren<TMP_Text>(true).text =
             single != null && single == _equipment?.EquippedItem ? "Unequip" : "Equip";
     }
 
     private static void SetLabelColor(Button button)
     {
-        button.GetComponentInChildren<TMP_Text>(true).color = button.interactable ? _cream : Color.gray;
+        button.GetComponentInChildren<TMP_Text>(true).color = button.interactable ? HudPanelStyle.Ivory : HudPanelStyle.Muted;
     }
 }
