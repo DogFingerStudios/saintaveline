@@ -74,18 +74,30 @@ namespace SaintAveline.Persistence
 
         public void CaptureVehicle(Rigidbody body, float yaw, float pitch)
         {
-            VehiclePosition = body.position;
-            VehicleRotation = body.rotation;
+            if (Version < 2)
+            {
+                VehiclePosition = body.position;
+                VehicleRotation = body.rotation;
+            }
             LookYaw = yaw;
             LookPitch = pitch;
         }
 
         public void PlaceVehicle(Rigidbody body)
         {
+            // AI: Session 8 places every vehicle before player traversal. Only old saves carry the driver's pose here.
+            if (Version < 2)
+            {
+                PlaceVehicle(body, VehiclePosition, VehicleRotation);
+            }
+        }
+
+        internal static void PlaceVehicle(Rigidbody body, Vector3 position, Quaternion rotation)
+        {
             // AI: Resume stationary. Never replay the throttle or steering held at save time.
-            body.transform.SetPositionAndRotation(VehiclePosition, VehicleRotation.normalized);
-            body.position = VehiclePosition;
-            body.rotation = VehicleRotation.normalized;
+            body.transform.SetPositionAndRotation(position, rotation.normalized);
+            body.position = position;
+            body.rotation = rotation.normalized;
             if (!body.isKinematic)
             {
                 body.linearVelocity = Vector3.zero;
@@ -110,7 +122,7 @@ namespace SaintAveline.Persistence
 
         protected override TraversalSnapshot Capture()
         {
-            var state = new TraversalSnapshot { Version = 1, ThirdPerson = _camera && _camera.ThirdPerson };
+            var state = new TraversalSnapshot { Version = 2, ThirdPerson = _camera && _camera.ThirdPerson };
             _movement.CaptureTraversal(state);
             TraversalTargets.Capture(_movement, state);
             return state;
@@ -118,7 +130,7 @@ namespace SaintAveline.Persistence
 
         protected override void Validate(TraversalSnapshot state)
         {
-            if (state.Version != 1 || (!string.IsNullOrEmpty(state.TargetId) &&
+            if (state.Version is < 1 or > 2 || (!string.IsNullOrEmpty(state.TargetId) &&
                 !Guid.TryParseExact(state.TargetId, "N", out _)) ||
                 !float.IsFinite(state.VehiclePosition.sqrMagnitude) ||
                 !(Mathf.Abs(Quaternion.Dot(state.VehicleRotation, state.VehicleRotation) - 1f) < .001f) ||

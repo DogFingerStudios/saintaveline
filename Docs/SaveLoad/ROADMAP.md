@@ -8,7 +8,7 @@ Use **Load Game → select a slot → Load** from either menu and confirm the sc
 Each new manual save includes a preview of the gameplay frame captured before the pause menu opened.
 The save browser shows a thumbnail and a larger image for the selected slot. Older saves without
 images remain usable and show **No preview available**.
-**Saved gameplay state includes playtime, calendar, weather, player position, orientation, health, inventory, equipment, ammunition, traversal, occupied vehicle, camera perspective, NPC physical state, NPC inventories, equipment, mental state, relationships and changes to NPC personality and recovery rates.**
+**Saved gameplay state includes playtime, calendar, weather, player position, orientation, health, inventory, equipment, ammunition, traversal, parked and occupied vehicles, fuel, damage, cargo, placed world objects, camera perspective, NPC physical state, NPC inventories, equipment, mental state, relationships and changes to NPC personality and recovery rates.**
 Earlier saves without player data use the default spawn and starting health. Saves without inventory data keep the starting items.
 Older slots marked **Playtime only** start with the scene clock and weather defaults.
 Choose **Main Menu → Continue** to load the newest compatible save directly, without a slot picker or confirmation.
@@ -62,7 +62,7 @@ Loading a game leaves the save files unchanged.
 | [x] | 6.4.1 | Inspect live relationships with the keyboard in the Editor mental state overlay. |
 | [x] | 6.5 | Restore the NPC behavior stack, targets, patrol and investigation progress, commands and cooldowns. |
 | [x] | 7.1 | Restore doors, drawers, gates, manual lights, switches, container pickups and damageable props. |
-| [ ] | 7.2 | Restore vehicles, fuel, damage, occupants and cargo. |
+| [x] | 7.2 | Restore parked and occupied trucks and boats, player driver, fuel, health and cargo. Add fuel consumption and cargo transfers. |
 | [ ] | 7.3 | Reconcile spawned, collected and destroyed objects. |
 | [ ] | 8.1 | Restore wildlife populations, groups and individual animals. |
 | [ ] | 8.2 | Restore wildlife routines, habitats, deaths and awareness. |
@@ -389,7 +389,7 @@ a transition the displayed preset is the target. The saved state also retains th
 - **Vehicles.** Restore the occupied truck or boat at its saved position and rotation, at rest.
   Restore the truck's cab or orbit view and zoom, or the helm view. Escape opens Pause.
   Resume returns control to the vehicle. Stop and press Q to exit to the saved on-foot view.
-  Parked vehicles, fuel and damage remain in Phase 7.2.
+  Phase 7.2 extends this to parked vehicles, fuel, damage and cargo.
 - **Scene setup.** Each placed ladder, truck and boat implements `ITraversalTarget`. Assign a unique
   32-digit hexadecimal GUID in **Traversal Id** on each scene instance, including duplicates.
   Keep existing IDs stable. An invalid or duplicate occupied ID prevents saving. If the target
@@ -571,11 +571,38 @@ revision keeps its saved change for a future revision.
   class with its own base class. Keep capture side-effect free and apply saved values
   directly, without invoking the interaction menu.
 
+## Phase 7.2 — Vehicles and cargo
+
+While on foot, aim at the truck or boat helm within interaction range.
+The prompt displays fuel, health, cargo count and the selected item.
+
+| Key | Action |
+| --- | --- |
+| X | Store the equipped item. A full hold leaves the item equipped. |
+| B | Select the next cargo item. Selection wraps to the first item. |
+| Y | Take the selected item into the first free inventory slot. A full inventory leaves cargo unchanged. |
+| Q | Use the existing driver controls. Stow equipment before piloting the boat. |
+
+- **Setup.** Give each placed truck or boat a unique **Traversal Id** (32 hexadecimal
+  digits). Retain existing IDs across edits. Set **Fuel Percent** (default 100),
+  **Minutes Per Tank** (60 minutes at full throttle) and **Cargo Capacity** (12 items
+  by default) on Truck Entity or Boat Driver. Reducing capacity preserves saved cargo.
+- **Fuel and damage.** Forward and reverse consume fuel in proportion to throttle.
+  Pausing and parking stop consumption. Fuel stops at 0%. Driving on empty remains
+  possible until refueling is implemented. Zero health disables propulsion. A seated
+  player can still exit. NPC drivers and passengers are outside this phase.
+- **Persistence.** Session version 8 adds `game.vehicles`. It restores all placed
+  vehicle poses at rest, fuel, health and ordered cargo before `player.traversal`
+  restores the driver and camera. The inventory catalog validates cargo item IDs
+  and properties such as ammunition. Missing vehicles keep their records for a
+  later scene revision. New vehicles use scene defaults. Versions 1–7 keep their
+  previous traversal behavior and gain vehicle records on the next save.
+
 ## Integration contract
 
 - Continue rechecks availability at menu startup, on focus, after closing a dialog and on click. `SessionLoad.PrepareLatest` checks primary slots by descending saved UTC time, then ascending GUID for ties. The save type, display name and file modification time do not affect ordering. Skip any slot that fails normal load validation. The click passes the prepared request to the shared scene loader.
 - Both menus call `SceneLoader.LoadSave`. `SessionLoad` reads the selected GUID once at confirmation, checks the saved scene, timestamp and name, and prepares restoration through the session manager. The only supported gameplay scene is `Game`. Validation must succeed before the asynchronous scene switch starts.
-- `PauseMenuController.Start` consumes the prepared session once before resuming gameplay, or creates a fresh session for a normal start. Gameplay registers `game.session`, `npc.bodies`, `player.body`, `player.inventory`, `player.traversal`, `world.clock`, `world.objects` and `world.weather`. When adding participants that depend on scene objects, separate preflight checks from binding those objects in the destination scene. The session uses scaled Unity time so pausing stops the counter. Tests and simulations can inject their own storage or directory. Run capture and restore synchronously on the main thread with gameplay paused.
+- `PauseMenuController.Start` consumes the prepared session once before resuming gameplay, or creates a fresh session for a normal start. Gameplay registers `game.session`, `game.vehicles`, `npc.bodies`, `player.body`, `player.inventory`, `player.traversal`, `world.clock`, `world.objects` and `world.weather`. When adding participants that depend on scene objects, separate preflight checks from binding those objects in the destination scene. The session uses scaled Unity time so pausing stops the counter. Tests and simulations can inject their own storage or directory. Run capture and restore synchronously on the main thread with gameplay paused.
 - Implement `SaintAveline.Shared.IPersistent` or derive a plain C# adapter from `JsonPersistent<T>` with a serializable state class. Use a permanent ID such as `world.clock`. Use authored or persisted GUIDs for individual objects. Never derive IDs from display names, scene order or runtime instance IDs.
 - Register each participant once and unregister it on teardown. IDs must stay fixed while registered. Group dynamic populations under stable system IDs so a different animal count does not change the set of sections.
 - `GameSession.Save(name, kind)` returns a new slot GUID. `GameSession.Overwrite(slot)` keeps its GUID, name and type while recording the current scene and playtime. The manager rejects empty registries. Capture must be side-effect free. Store data and stable references instead of Unity objects.

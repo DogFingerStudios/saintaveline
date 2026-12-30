@@ -4,7 +4,7 @@ using SaintAveline.Persistence;
 using UnityEngine;
 
 [RequireComponent(typeof(Rigidbody), typeof(CarMotion), typeof(CarAudio))]
-public sealed class TruckEntity : VehicleEntity, ITraversalTarget
+public sealed class TruckEntity : VehicleEntity
 {
     [SerializeField] private Transform _driver;
     [SerializeField] private SkinnedMeshRenderer _driverHead;
@@ -57,21 +57,7 @@ public sealed class TruckEntity : VehicleEntity, ITraversalTarget
         _effects = new TruckEffects(transform, _audio);
     }
 
-    [SerializeField] private string _traversalId;
-    public string TraversalId => _traversalId;
-
-    private void OnEnable()
-    {
-        TraversalTargets.Register(this);
-    }
-
-    protected override void OnDisable()
-    {
-        TraversalTargets.Unregister(this);
-        base.OnDisable();
-    }
-
-    public bool TryCapture(FPSMovement movement, TraversalSnapshot state)
+    public override bool TryCapture(FPSMovement movement, TraversalSnapshot state)
     {
         if (!Occupied)
         {
@@ -83,10 +69,10 @@ public sealed class TruckEntity : VehicleEntity, ITraversalTarget
         return true;
     }
 
-    public bool TryResume(FPSMovement movement, TraversalSnapshot state)
+    public override bool TryResume(FPSMovement movement, TraversalSnapshot state)
     {
         var input = PlayerInteractor.Instance;
-        if (!input || input.Player.transform != movement.transform || !TryEnter(input))
+        if (!input || input.Player.transform != movement.transform || !TryEnter(input, resuming: true))
         {
             return false;
         }
@@ -216,6 +202,7 @@ public sealed class TruckEntity : VehicleEntity, ITraversalTarget
         bool powered = Active && IsAlive;
         bool brake = !powered || _brake;
         float throttle = powered ? _throttle : 0f;
+        ConsumeFuel(throttle, dt);
         _steering = _motion.StepSteering(_steering, powered ? _steerInput : 0f, dt);
         Vector3 forward = Vector3.ProjectOnPlane(_body.rotation * Vector3.forward, Vector3.up).normalized;
         Vector3 velocity = _body.linearVelocity;

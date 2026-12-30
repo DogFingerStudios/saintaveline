@@ -1,4 +1,4 @@
-// AI: Exercise clock, weather, world objects, player waypoints, inventory, traversal and NPC behavior and persistence with isolated saves, plus Editor overlay controls.
+// AI: Exercise clock, weather, world objects, vehicles, player waypoints, inventory, traversal and NPC behavior and persistence with isolated saves, plus Editor overlay controls.
 using System;
 using System.IO;
 using System.Reflection;
@@ -457,7 +457,7 @@ public sealed class WorldPersistenceTests
         var player = CreatePlayer();
         var id = new GameSession(_storage, "Game", () => 0).WithPlayer(player).Save("Phase 5.1");
         var data = _storage.Read(id);
-        data.Sections = Array.FindAll(data.Sections, section => section.Id != "player.inventory" && section.Id != "player.traversal" && section.Id != "npc.bodies" && section.Id != "world.objects");
+        data.Sections = Array.FindAll(data.Sections, section => section.Id != "player.inventory" && section.Id != "player.traversal" && section.Id != "npc.bodies" && section.Id != "world.objects" && section.Id != "game.vehicles");
         Array.Find(data.Sections, section => section.Id == GameSession.SectionId).Json =
             JsonUtility.ToJson(new GameSession.State { Version = 3, PlaytimeSeconds = 70 });
         _storage.Write(id, data);
@@ -467,7 +467,7 @@ public sealed class WorldPersistenceTests
         Assert.AreSame(starter, player.Inventory[0]);
         Assert.AreEqual(4, _storage.Read(id).Sections.Length);
         session.Overwrite(slot);
-        Assert.AreEqual(8, _storage.Read(id).Sections.Length);
+        Assert.AreEqual(9, _storage.Read(id).Sections.Length);
         Assert.AreEqual(4, _storage.Read(id, true).Sections.Length);
     }
 
@@ -694,6 +694,142 @@ public sealed class WorldPersistenceTests
         Assert.AreEqual(spawn, player.transform.position);
     }
 
+    private TruckEntity CreateTruck(string id)
+    {
+        var body = new GameObject("Truck");
+        body.transform.SetParent(_host.transform);
+        body.AddComponent<BoxCollider>();
+        var truck = body.AddComponent<TruckEntity>();
+        var settings = new UnityEditor.SerializedObject(truck);
+        settings.FindProperty("_traversalId").stringValue = id;
+        settings.ApplyModifiedPropertiesWithoutUndo();
+        return truck;
+    }
+
+    [Test]
+    public void ParkedVehiclesRestoreByIdWithFuelDamageAndCargo()
+    {
+        string first = Guid.NewGuid().ToString("N");
+        string second = Guid.NewGuid().ToString("N");
+        var player = CreatePlayer();
+        var truck = CreateTruck(first);
+        CreateTruck(second).TakeDamage(100);
+        var body = truck.GetComponent<Rigidbody>();
+        body.position = new Vector3(74, 1, 13);
+        body.rotation = Quaternion.Euler(0, 68, 0);
+        truck.ConsumeFuel(-.5f, 1800);
+        truck.TakeDamage(31);
+        var light = (FlashlightEntity)Give(player, "Flashlight/PF_Flashlight");
+        light.FlashlightLight.enabled = true;
+        player.SetEquippedItem(light);
+        truck.Store(player);
+        Assert.IsNull(player.EquippedItem);
+        Assert.IsNull(player.Inventory[0]);
+        Assert.IsNull(light.OwnerEntity);
+        new GameSession(_storage, "Game", () => 0).WithPlayer(player).Save("Parked");
+        RemoveWorld();
+        var pending = SessionLoad.PrepareLatest(_storage, "Game", () => 0);
+        CreateWorld();
+        var other = CreateTruck(second);
+        var restored = CreateTruck(first);
+        var destination = CreatePlayer();
+        pending.Complete("Game", destination);
+        Assert.IsFalse(other.IsAlive);
+        Assert.AreEqual(100, other.FuelPercent);
+        Assert.AreEqual(69, restored.Health);
+        Assert.AreEqual(75, restored.FuelPercent, .001f);
+        Assert.AreEqual(new Vector3(74, 1, 13), restored.transform.position);
+        Assert.AreEqual(68, restored.transform.eulerAngles.y, .01f);
+        Assert.AreEqual(1, restored.Cargo.Count);
+        restored.Take(destination);
+        Assert.IsEmpty(restored.Cargo);
+        var taken = (FlashlightEntity)destination.Inventory[0];
+        Assert.AreSame(destination, taken.OwnerEntity);
+        Assert.IsTrue(taken.FlashlightLight.enabled);
+    }
+
+    [Test]
+    public void FullInventoryKeepsSelectedCargoAndEmptyTankDoesNotDamageVehicle()
+    {
+        var player = CreatePlayer();
+        var truck = CreateTruck(Guid.NewGuid().ToString("N"));
+        truck.ConsumeFuel(1, 4000);
+        Assert.AreEqual(0, truck.FuelPercent);
+        Assert.IsTrue(truck.IsAlive);
+        var first = Give(player, "Flashlight/PF_Flashlight");
+        player.SetEquippedItem(first);
+        truck.Store(player);
+        player.SetEquippedItem(Give(player, "Flashlight/PF_Flashlight"));
+        truck.Store(player);
+        truck.SelectNext();
+        for (int i = 0; i < CharacterEntity.MaxInventorySize; i++)
+        {
+            Give(player, "Flashlight/PF_Flashlight");
+        }
+        truck.Take(player);
+        Assert.AreEqual(2, truck.Cargo.Count);
+        player.ClearInventory();
+        truck.Take(player);
+        Assert.AreSame(first, player.Inventory[0]);
+        Assert.AreEqual(1, truck.Cargo.Count);
+    }
+
+    [TestCase(7)]
+    [TestCase(8)]
+    public void VehiclesRequiredFromSessionEight(int version)
+    {
+        var player = CreatePlayer();
+        var slot = new GameSession(_storage, "Game", () => 0).WithPlayer(player).Save("Legacy");
+        var data = _storage.Read(slot);
+        data.Sections = Array.FindAll(data.Sections, item => item.Id != "game.vehicles");
+        Array.Find(data.Sections, item => item.Id == GameSession.SectionId).Json =
+            JsonUtility.ToJson(new GameSession.State { Version = version });
+        _storage.Write(slot, data);
+        var load = SessionLoad.PrepareLatest(_storage, "Game", () => 0);
+        if (version == 8)
+        {
+            Assert.IsNull(load);
+            return;
+        }
+        var session = load.Complete("Game", player);
+        session.Overwrite(_storage.Discover().Latest);
+        Assert.AreEqual(9, _storage.Read(slot).Sections.Length);
+        Assert.AreEqual(8, _storage.Read(slot, true).Sections.Length);
+    }
+
+    [TestCase("fuel")]
+    [TestCase("duplicate")]
+    [TestCase("health")]
+    [TestCase("cargo")]
+    public void BadVehicleDataFailsPreflight(string problem)
+    {
+        var player = CreatePlayer();
+        CreateTruck(Guid.NewGuid().ToString("N"));
+        var id = new GameSession(_storage, "Game", () => 0).WithPlayer(player).Save("Vehicle");
+        var data = _storage.Read(id);
+        var section = Array.Find(data.Sections, item => item.Id == "game.vehicles");
+        var state = JsonUtility.FromJson<VehiclePersistence.State>(section.Json);
+        var entry = state.Vehicles[0];
+        switch (problem)
+        {
+            case "fuel":
+                entry.Fuel = 101;
+                break;
+            case "duplicate":
+                state.Vehicles = new[] { entry, entry };
+                break;
+            case "health":
+                entry.Health = -1;
+                break;
+            case "cargo":
+                entry.Cargo.Items = new[] { new InventoryPersistence.Entry { Slot = 1, Id = "unknown" } };
+                break;
+        }
+        section.Json = JsonUtility.ToJson(state);
+        _storage.Write(id, data);
+        Assert.IsNull(SessionLoad.PrepareLatest(_storage, "Game", () => 0));
+    }
+
     [Test]
     public void VehicleResumesAtSavedPoseWithoutMomentum()
     {
@@ -722,7 +858,7 @@ public sealed class WorldPersistenceTests
         var player = CreatePlayer();
         var id = new GameSession(_storage, "Game", () => 0).WithPlayer(player).Save("Legacy");
         var data = _storage.Read(id);
-        data.Sections = Array.FindAll(data.Sections, item => item.Id != "player.traversal" && item.Id != "npc.bodies" && item.Id != "world.objects");
+        data.Sections = Array.FindAll(data.Sections, item => item.Id != "player.traversal" && item.Id != "npc.bodies" && item.Id != "world.objects" && item.Id != "game.vehicles");
         Array.Find(data.Sections, item => item.Id == GameSession.SectionId).Json =
             JsonUtility.ToJson(new GameSession.State { Version = version, PlaytimeSeconds = 45 });
         _storage.Write(id, data);
@@ -735,7 +871,7 @@ public sealed class WorldPersistenceTests
         var restored = pending.Complete("Game", player);
         Assert.AreEqual(5, _storage.Read(id).Sections.Length);
         restored.Overwrite(_storage.Discover().Latest);
-        Assert.AreEqual(8, _storage.Read(id).Sections.Length);
+        Assert.AreEqual(9, _storage.Read(id).Sections.Length);
     }
 
     private T Placed<T>(string id) where T : MonoBehaviour, IWorldObject
@@ -862,7 +998,7 @@ public sealed class WorldPersistenceTests
         var player = CreatePlayer();
         var id = new GameSession(_storage, "Game", () => 0).WithPlayer(player).Save("Legacy");
         var data = _storage.Read(id);
-        data.Sections = Array.FindAll(data.Sections, item => item.Id != "world.objects");
+        data.Sections = Array.FindAll(data.Sections, item => item.Id != "world.objects" && item.Id != "game.vehicles");
         Array.Find(data.Sections, item => item.Id == GameSession.SectionId).Json =
             JsonUtility.ToJson(new GameSession.State { Version = version, PlaytimeSeconds = 45 });
         _storage.Write(id, data);
@@ -874,7 +1010,7 @@ public sealed class WorldPersistenceTests
         }
         var restored = load.Complete("Game", player);
         restored.Overwrite(_storage.Discover().Latest);
-        Assert.AreEqual(8, _storage.Read(id).Sections.Length);
+        Assert.AreEqual(9, _storage.Read(id).Sections.Length);
         Assert.AreEqual(7, _storage.Read(id, true).Sections.Length);
     }
 
@@ -985,7 +1121,7 @@ public sealed class WorldPersistenceTests
         var player = CreatePlayer();
         var id = new GameSession(_storage, "Game", () => 0).WithPlayer(player).Save("Legacy");
         var data = _storage.Read(id);
-        data.Sections = Array.FindAll(data.Sections, item => item.Id != "npc.bodies" && item.Id != "world.objects");
+        data.Sections = Array.FindAll(data.Sections, item => item.Id != "npc.bodies" && item.Id != "world.objects" && item.Id != "game.vehicles");
         Array.Find(data.Sections, item => item.Id == GameSession.SectionId).Json =
             JsonUtility.ToJson(new GameSession.State { Version = version, PlaytimeSeconds = 45 });
         _storage.Write(id, data);
@@ -999,7 +1135,7 @@ public sealed class WorldPersistenceTests
         var session = pending.Complete("Game", player);
         Assert.AreEqual(72, guard.Health);
         session.Overwrite(_storage.Discover().Latest);
-        Assert.AreEqual(8, _storage.Read(id).Sections.Length);
+        Assert.AreEqual(9, _storage.Read(id).Sections.Length);
         Assert.AreEqual(6, _storage.Read(id, true).Sections.Length);
     }
 

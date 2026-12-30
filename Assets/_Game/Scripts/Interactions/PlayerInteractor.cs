@@ -1,3 +1,4 @@
+// AI: Resolve reachable interaction targets and route player controls, including parked vehicle cargo.
 #nullable enable
 using TMPro;
 using UnityEngine;
@@ -187,6 +188,12 @@ public class PlayerInteractor : MonoBehaviour
             }
             return;
         }
+        if (InputManager.Instance.CurrentState == InputState.BoatDriving)
+        {
+            var boat = Player.GetComponentInParent<PoweredVehicle>();
+            _panel?.Update(null, null, boat ? $"{boat.Status}\nPress [Q] to stop piloting" : null);
+            return;
+        }
         if (ActiveControl == null)
         {
             var ladder = _movement?.AccessibleLadder();
@@ -248,7 +255,27 @@ public class PlayerInteractor : MonoBehaviour
             return;
         }
 
-        // pick an item up and equip it
+        if (_currentFocus is IVehicleAccess access && access.Vehicle)
+        {
+            var vehicle = access.Vehicle;
+            if (Input.GetKeyDown(KeyCode.X))
+            {
+                BottomTypewriter.Instance?.Enqueue(vehicle.Store(Player));
+                return;
+            }
+            if (Input.GetKeyDown(KeyCode.B))
+            {
+                vehicle.SelectNext();
+                return;
+            }
+            if (Input.GetKeyDown(KeyCode.Y))
+            {
+                BottomTypewriter.Instance?.Enqueue(vehicle.Take(Player));
+                return;
+            }
+        }
+
+        // AI: Pick an item up and equip it.
         if (Input.GetKeyDown(KeyCode.R))
         {
             if (_playerEntity!.EquippedItem == null)

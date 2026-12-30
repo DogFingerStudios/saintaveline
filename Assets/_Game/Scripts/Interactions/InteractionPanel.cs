@@ -1,4 +1,4 @@
-// AI: Display interaction hints with a left status stripe and an optional keycap.
+// AI: Display interaction hints and vehicle status with a left status stripe and an optional keycap.
 #nullable enable
 using TMPro;
 using UnityEngine;
@@ -71,6 +71,10 @@ internal sealed class InteractionPanel
     public void Update(IInteractable? target, TruckEntity? truck, string? hint = null)
     {
         string? message = hint ?? target?.HoverText;
+        if (target is IVehicleAccess access && access.Vehicle)
+        {
+            message += "\n" + (truck ? truck.Status : access.Vehicle.CargoHint);
+        }
         if (string.IsNullOrEmpty(message))
         {
             if (_panel.gameObject.activeSelf)

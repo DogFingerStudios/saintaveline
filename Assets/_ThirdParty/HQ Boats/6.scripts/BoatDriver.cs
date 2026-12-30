@@ -9,7 +9,7 @@ using UnityEngine;
 [DefaultExecutionOrder(0)]
 [RequireComponent(typeof(Rigidbody))]
 [RequireComponent(typeof(AudioSource))]
-public class BoatDriver : MonoBehaviour, ITraversalTarget
+public class BoatDriver : PoweredVehicle
 {
     [Header("References")]
     public BoatWaterDetector WaterDetector = null!;
@@ -81,15 +81,7 @@ public class BoatDriver : MonoBehaviour, ITraversalTarget
     private FootstepAudio? _footstepAudio = null!;
     private CharacterController? _characterController = null!;
 
-    [SerializeField] private string _traversalId = "";
-    public string TraversalId => _traversalId;
-
-    private void OnEnable()
-    {
-        TraversalTargets.Register(this);
-    }
-
-    public bool TryCapture(FPSMovement movement, TraversalSnapshot state)
+    public override bool TryCapture(FPSMovement movement, TraversalSnapshot state)
     {
         if (!_isPiloting || movement != _fpsMovement)
         {
@@ -99,7 +91,7 @@ public class BoatDriver : MonoBehaviour, ITraversalTarget
         return true;
     }
 
-    public bool TryResume(FPSMovement movement, TraversalSnapshot state)
+    public override bool TryResume(FPSMovement movement, TraversalSnapshot state)
     {
         if (movement != _fpsMovement || !_dismountPoint1 || !movement.enabled || _isPiloting)
         {
@@ -204,8 +196,9 @@ public class BoatDriver : MonoBehaviour, ITraversalTarget
             1f - Mathf.Exp(-_cameraLerp * Time.deltaTime));
     }
 
-    private void Update()
+    protected override void Update()
     {
+        base.Update();
         // AI: visual wheel turn
         if (_steeringWheelVisual != null)
         {
@@ -216,7 +209,7 @@ public class BoatDriver : MonoBehaviour, ITraversalTarget
         // AI: motor sound control
         if (_motorSound != null)
         {
-            if (_isPiloting)
+            if (_isPiloting && IsAlive)
             {
                 Vector3 vLocal = transform.InverseTransformDirection(_rb.linearVelocity);
                 float speed = Mathf.Abs(vLocal.z);
@@ -284,8 +277,12 @@ public class BoatDriver : MonoBehaviour, ITraversalTarget
         // Apply forces
         if (WaterDetector.IsOnWater)
         {
-            _rb.AddForce(thrustDir * thrust, ForceMode.Force);
-            _rb.AddTorque(Vector3.up * yawTorque, ForceMode.Force);
+            if (IsAlive)
+            {
+                ConsumeFuel(_throttle, Time.fixedDeltaTime);
+                _rb.AddForce(thrustDir * thrust, ForceMode.Force);
+                _rb.AddTorque(Vector3.up * yawTorque, ForceMode.Force);
+            }
             _rb.AddForce(lateralDrag, ForceMode.Force);
             _rb.AddForce(longDrag, ForceMode.Force);
         }
@@ -353,9 +350,9 @@ public class BoatDriver : MonoBehaviour, ITraversalTarget
         this.StartCoolDown();
     }
 
-    private void OnDisable()
+    protected override void OnDisable()
     {
-        TraversalTargets.Unregister(this);
+        base.OnDisable();
         if (_isPiloting && _playerRoot && _dismountPoint1 && InputManager.Instance)
         {
             EndPiloting();

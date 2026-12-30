@@ -1,12 +1,14 @@
+// AI: Expose cargo access and helm interaction at the boat pilot station.
 using System.Collections.Generic;
 using UnityEngine;
 
 [DefaultExecutionOrder(10)]
-public class BoatPilotStation : MonoBehaviour, IInteractable
+public class BoatPilotStation : MonoBehaviour, IInteractable, IVehicleAccess
 {
     [SerializeField] private BoatDriver _boat = null;
 
-    string IInteractable.HoverText => "Press [Q] to start driving the boat";
+    public PoweredVehicle Vehicle => _boat;
+    string IInteractable.HoverText => !_boat || !_boat.IsAlive ? "Boat disabled" : "Press [Q] to start driving the boat";
     List<InteractionData> IInteractable.Interactions { get; } = new();
 
     void IInteractable.OnFocus()
@@ -19,7 +21,7 @@ public class BoatPilotStation : MonoBehaviour, IInteractable
 
     void IInteractable.Interact(GameEntity interactor)
     {
-        if (!_boat || !_boat.isActiveAndEnabled || _boat.IsCoolingDown() || _boat.IsPiloting())
+        if (!_boat || !_boat.IsAlive || !_boat.isActiveAndEnabled || _boat.IsCoolingDown() || _boat.IsPiloting())
         {
             return;
         }

@@ -3,7 +3,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-public abstract class VehicleEntity : GameEntity, IPlayerControl
+public abstract class VehicleEntity : PoweredVehicle, IPlayerControl, IVehicleAccess
 {
     private readonly List<Behaviour> _suspended = new();
     private readonly List<Renderer> _hidden = new();
@@ -13,6 +13,7 @@ public abstract class VehicleEntity : GameEntity, IPlayerControl
     private Vector3 _entryPosition;
     private bool _blocked;
 
+    public PoweredVehicle Vehicle => this;
     protected bool Occupied => _controls != null;
     protected Transform View => _cameras.TruckView;
     protected abstract bool CanPark { get; }
@@ -57,9 +58,9 @@ public abstract class VehicleEntity : GameEntity, IPlayerControl
         TryEnter(input);
     }
 
-    protected bool TryEnter(PlayerInteractor input)
+    protected bool TryEnter(PlayerInteractor input, bool resuming = false)
     {
-        if (Occupied || !IsAlive || !input || input.ActiveControl != null)
+        if (Occupied || (!resuming && !IsAlive) || !input || input.ActiveControl != null)
         {
             return false;
         }
@@ -174,25 +175,12 @@ public abstract class VehicleEntity : GameEntity, IPlayerControl
         _controls = null;
     }
 
-    protected virtual void OnDisable()
+    protected override void OnDisable()
     {
+        base.OnDisable();
         if (Occupied && _controller)
         {
             Release(TryExit(out var position) ? position : _entryPosition);
         }
-    }
-
-    public override float TakeDamage(float amount)
-    {
-        Health = Mathf.Max(0f, Health - Mathf.Max(0f, amount));
-        RaiseOnHealthChanged(Health);
-        return Health;
-    }
-
-    public override float Heal(float amount)
-    {
-        Health = Mathf.Min(MaxHealth, Health + Mathf.Max(0f, amount));
-        RaiseOnHealthChanged(Health);
-        return Health;
     }
 }

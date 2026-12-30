@@ -24,7 +24,7 @@ namespace SaintAveline.Persistence
             }
         }
 
-        internal const int CurrentVersion = 7;
+        internal const int CurrentVersion = 8;
         internal const string InventoryId = "player.inventory";
         public const string SectionId = "game.session";
         public override string PersistenceId => SectionId;
@@ -39,6 +39,7 @@ namespace SaintAveline.Persistence
         private TraversalPersistence _traversal;
         private NPCPersistence _npcs;
         private WorldObjects _objects;
+        private VehiclePersistence _vehicles;
 
         public GameSession(ISaveStorage storage, string scene, Func<double> clock)
         {
@@ -81,6 +82,11 @@ namespace SaintAveline.Persistence
                 _objects = new WorldObjects();
                 Manager.Register(_objects);
             }
+            if (_version < 8 && version >= 8)
+            {
+                _vehicles = new VehiclePersistence();
+                Manager.Register(_vehicles);
+            }
             _version = Math.Max(_version, version);
         }
 
@@ -98,6 +104,7 @@ namespace SaintAveline.Persistence
             _traversal.Bind(player);
             _npcs.Bind(player);
             _objects.Bind(player);
+            _vehicles.Bind(player);
             return this;
         }
 

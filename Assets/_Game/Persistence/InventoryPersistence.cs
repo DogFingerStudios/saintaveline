@@ -1,7 +1,8 @@
-// AI: Save sparse character inventories and restore each item through its own state and equipment hooks.
+// AI: Save character inventories and vehicle cargo and restore each item through its own state and equipment hooks.
 using System;
 using System.Collections.Generic;
 using System.IO;
+using UnityEngine;
 
 namespace SaintAveline.Persistence
 {
@@ -47,10 +48,11 @@ namespace SaintAveline.Persistence
     {
         private readonly InventoryCatalog _catalog = InventoryCatalog.Load();
 
-        internal InventoryPersistence.State Capture(CharacterEntity owner)
+        internal InventoryPersistence.State Capture(CharacterEntity owner) => Capture(owner.Inventory, owner.EquippedItem);
+
+        internal InventoryPersistence.State Capture(IReadOnlyList<ItemEntity> inventory, ItemEntity equipped)
         {
             var entries = new List<InventoryPersistence.Entry>();
-            var inventory = owner.Inventory;
             for (int index = 0; index < inventory.Count; index++)
             {
                 var item = inventory[index];
@@ -62,7 +64,7 @@ namespace SaintAveline.Persistence
                 {
                     Slot = index + 1,
                     Id = _catalog.Identify(item),
-                    Equipped = item == owner.EquippedItem,
+                    Equipped = item == equipped,
                     Properties = item.CaptureProperties()
                 });
             }
@@ -87,6 +89,19 @@ namespace SaintAveline.Persistence
                 }
                 _catalog.Resolve(entry.Id).ValidateProperties(entry.Properties);
                 equipped |= entry.Equipped;
+            }
+        }
+
+        internal IEnumerable<ItemEntity> RestoreCargo(Transform parent, InventoryPersistence.State state)
+        {
+            foreach (var entry in state.Items)
+            {
+                var item = UnityEngine.Object.Instantiate(_catalog.Resolve(entry.Id), parent);
+                item.gameObject.SetActive(true);
+                item.OnRemovePhysics();
+                item.gameObject.SetActive(false);
+                item.RestoreProperties(entry.Properties);
+                yield return item;
             }
         }
 
