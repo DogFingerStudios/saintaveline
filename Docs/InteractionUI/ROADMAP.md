@@ -1,7 +1,7 @@
 <!-- AI: Track the Saint Aveline interaction and conversation UI redesign and its acceptance tests. -->
 # Interaction and conversation UI roadmap
 
-**Target** — Unity 6000.x. Keep the world visible while choosing a command or answering a character. Use the compact panel from conversation concept #2 and the target-relative interaction menu. Phases 1–4 are implemented. Play Mode acceptance checks remain open.
+**Target** — Unity 6000.x. Keep the world visible while choosing a command or answering a character. Use the compact panel from conversation concept #2 and the target-relative interaction menu. Phases 1–5 are implemented. Play Mode and packaged player acceptance checks remain open.
 
 ## Player experience
 
@@ -72,9 +72,19 @@ Use **Q → Converse** on FlavaPop. Press Space or Enter to advance each line. T
 
 ### Phase 5 — Release verification
 
-- [ ] 5.1 Add automated coverage for selection, disabled rows, rebinding and single-dispatch transitions. Test keyboard-only, mouse-only and mixed input in Play Mode.
-- [ ] 5.2 Check 1280×720, 1920×1080 and ultrawide layouts in daylight, at night and against bright water. Verify long names, multiline dialogue and scrolling.
-- [ ] 5.3 Verify a standalone build excludes mental-state diagnostics. Recheck doors, ladders, item actions, vehicle prompts, inventory and Save/Load. Remove superseded scene references after validation.
+- [x] 5.1 Share one confirmation path across mouse and keyboard. Check live availability, reject opening-frame input and consume the callback before dispatch. Cover disabled rows, rebinding, reentrant callbacks and conversation transitions.
+- [x] 5.2 Reserve space for the health bar and test tall command lists against the minimap at 1280×720, 1920×1080 and 3440×1440. Keep wrapped selections visible and show the start of an oversized row.
+- [x] 5.3 Validate prefab links and remove the two inactive menus, old panel frames, unused layout components and obsolete Game scene overrides. Preserve the crosshair and help-text bindings. Check the standalone macOS GameCore assembly for Editor diagnostics.
+
+**Automated results** — All 16 focused NUnit checks passed under Unity Mono. Editor and standalone GameCore compiled. The mental-state overlay, toggle handler, action key and menu label were present only in the Editor assembly. The three new ChoicePanelTests compiled against the production panel and button types. Unity batch startup was blocked by local IPC and licensing initialization.
+
+**Release checks still required**
+
+- [ ] Run ChoicePanelTests in Editor Play Mode. Test physical keyboard, mouse and mixed input on the Son and an item. Verify disabled commands, reuse, scrolling and one action per confirmation.
+- [ ] Converse with FlavaPop. Wait for audio to finish, advance with Space or Enter, click a reply and cancel from both states with Escape. Check that movement and the crosshair return once.
+- [ ] At all three resolutions, inspect long names, multiline speech and scrolling in daylight, at night and against bright water. Check the health bar, minimap and frozen target marker after resizing.
+- [ ] Exercise doors, ladder endpoints, pickup and kick, vehicle and cargo prompts, inventory handoff and Save/Load. Check for stuck input or leftover panels.
+- [ ] Launch a packaged standalone player. Verify that the Son and FlavaPop retain gameplay commands and expose no mental-state command or overlay.
 
 **Done when** — Both panels use the same styling and controls, every existing command remains reachable under its original conditions, and closing either panel leaves the correct screen in control.
 

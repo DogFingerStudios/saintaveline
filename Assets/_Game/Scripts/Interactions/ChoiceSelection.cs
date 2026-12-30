@@ -6,14 +6,32 @@ internal sealed class ChoiceSelection
     private int _count;
     private Func<int, bool> _enabled;
 
+    private Action<int> _confirm;
+    private int _openedFrame;
+
     public int Index { get; private set; } = -1;
 
-    public void Bind(int count, Func<int, bool> enabled)
+    public void Bind(int count, Func<int, bool> enabled, Action<int> confirm = null, int openedFrame = -1)
     {
         _count = count;
         _enabled = enabled;
+        _confirm = confirm;
+        _openedFrame = openedFrame;
         Index = -1;
         Move(1);
+    }
+
+    public void Confirm(int index, int frame)
+    {
+        if (_confirm == null || frame == _openedFrame || !Select(index))
+        {
+            return;
+        }
+
+        // AI: A callback can immediately bind the next menu on this same panel.
+        var confirm = _confirm;
+        _confirm = null;
+        confirm(index);
     }
 
     public bool Select(int index)

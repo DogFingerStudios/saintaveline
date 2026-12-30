@@ -52,4 +52,58 @@ public sealed class ChoiceSelectionTests
         selection.Move(-1);
         Assert.AreEqual(2, selection.Index);
     }
+
+    [Test]
+    public void OpeningInputAndDuplicateConfirmationsAreIgnored()
+    {
+        var selection = new ChoiceSelection();
+        int calls = 0;
+        selection.Bind(2, _ => true, index =>
+        {
+            calls++;
+            Assert.AreEqual(1, index);
+            selection.Confirm(0, 11);
+        }, 10);
+        selection.Confirm(0, 10);
+        selection.Select(1);
+        selection.Confirm(selection.Index, 11);
+        selection.Confirm(0, 11);
+        selection.Confirm(0, 12);
+        Assert.AreEqual(1, calls);
+    }
+
+    [Test]
+    public void ReboundMenuRequiresFreshInput()
+    {
+        var selection = new ChoiceSelection();
+        int reply = -1;
+        selection.Bind(1, _ => true, _ =>
+        {
+            selection.Bind(2, i => true, i => reply = i, 21);
+        }, 20);
+        selection.Confirm(0, 21);
+        selection.Confirm(0, 21);
+        Assert.AreEqual(-1, reply);
+        selection.Confirm(1, 22);
+        Assert.AreEqual(1, reply);
+    }
+
+    [Test]
+    public void DisabledAndClosedRowsCannotDispatch()
+    {
+        var selection = new ChoiceSelection();
+        bool enabled = true;
+        int calls = 0;
+        selection.Bind(2, index => index == 1 || enabled, _ => calls++, 10);
+        enabled = false;
+        selection.Confirm(0, 11);
+        Assert.AreEqual(0, calls);
+        selection.Move(1);
+        selection.Confirm(selection.Index, 12);
+        Assert.AreEqual(1, calls);
+        selection.Bind(1, _ => true, _ => calls++, 13);
+        selection.Bind(0, null);
+        selection.Confirm(0, 14);
+        Assert.AreEqual(1, calls);
+    }
 }

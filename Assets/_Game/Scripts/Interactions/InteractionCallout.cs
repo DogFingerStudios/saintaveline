@@ -47,6 +47,13 @@ internal sealed class InteractionCallout
         return Rect.MinMaxRect(min.x - 24f, min.y - 24f, max.x + 24f, max.y + 24f);
     }
 
+    internal static Rect PanelBounds(Rect safe)
+    {
+        // AI: Leave the top HUD strip clear even when the command list needs scrolling.
+        safe.yMax -= Mathf.Min(56f, safe.height * .2f);
+        return safe;
+    }
+
     public Vector2 Available(RectTransform panel)
     {
         var safe = HudPanelStyle.SafeBounds(_parent);
@@ -57,7 +64,7 @@ internal sealed class InteractionCallout
 
         var point = LocalPoint(safe);
         float room = Mathf.Max(safe.xMax - point.x, point.x - safe.xMin) - _gap;
-        return new Vector2(Mathf.Min(safe.width, Mathf.Max(190f, room)), safe.height);
+        return new Vector2(Mathf.Min(safe.width, Mathf.Max(190f, room)), PanelBounds(safe).height);
     }
 
     private Vector2 LocalPoint(Rect safe)
@@ -105,7 +112,7 @@ internal sealed class InteractionCallout
 
         var safe = HudPanelStyle.SafeBounds(_parent);
         var point = LocalPoint(safe);
-        var box = Position(safe, MapBounds(), point, _panel.rect.size);
+        var box = Position(PanelBounds(safe), MapBounds(), point, _panel.rect.size);
         _panel.anchorMin = _panel.anchorMax = _panel.pivot = new Vector2(.5f, .5f);
         _panel.anchoredPosition = box.center - _parent.rect.center;
         var end = new Vector2(box.center.x > point.x ? box.xMin : box.xMax,

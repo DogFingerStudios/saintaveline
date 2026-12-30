@@ -5,6 +5,8 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
+[assembly: System.Runtime.CompilerServices.InternalsVisibleTo("PlayModeTests")]
+
 internal sealed class ChoicePanel
 {
     private sealed class Row
@@ -45,10 +47,8 @@ internal sealed class ChoicePanel
     private readonly float _minWidth;
     private Vector2 _available;
     private Vector3 _pointer;
-    private Action<int> _confirm;
     private Func<int, bool> _enabled;
     private int _count;
-    private int _openedFrame;
 
     public ChoicePanel(GameObject panel, GameObject prefab, Func<RectTransform, Vector2> place, float maxWidth, float minWidth = 300f, Action afterLayout = null)
     {
@@ -87,8 +87,6 @@ internal sealed class ChoicePanel
     {
         _count = count;
         _enabled = enabled;
-        _confirm = confirm;
-        _openedFrame = Time.frameCount;
         _pointer = Input.mousePosition;
         if (_title != null)
         {
@@ -97,7 +95,7 @@ internal sealed class ChoicePanel
         while (_rows.Count < count)
         {
             int index = _rows.Count;
-            _rows.Add(new Row(_prefab, _content, () => Confirm(index)));
+            _rows.Add(new Row(_prefab, _content, () => _selection.Confirm(index, Time.frameCount)));
         }
 
         for (int i = 0; i < _rows.Count; i++)
@@ -112,16 +110,15 @@ internal sealed class ChoicePanel
         }
 
         _panel.gameObject.SetActive(true);
-        _selection.Bind(count, IsEnabled);
+        _selection.Bind(count, enabled, confirm, Time.frameCount);
         Layout(_place(_panel));
     }
 
     public void Hide()
     {
-        _confirm = null;
         _enabled = null;
         _count = 0;
-        _selection.Bind(0, IsEnabled);
+        _selection.Bind(0, null);
         _panel.gameObject.SetActive(false);
     }
 
@@ -182,22 +179,27 @@ internal sealed class ChoicePanel
         {
             var rect = _rows[_selection.Index].Rect;
             float top = -rect.anchoredPosition.y;
-            float bottom = top + rect.rect.height;
-            _content.anchoredPosition = Vector2.up * Mathf.Clamp(_content.anchoredPosition.y,
-                Mathf.Max(0f, bottom - _viewport.rect.height), top);
+            _content.anchoredPosition = Vector2.up * RevealOffset(_content.anchoredPosition.y,
+                top, rect.rect.height, _viewport.rect.height);
         }
     }
 
-    private void Confirm(int index)
+    internal static float RevealOffset(float offset, float top, float height, float viewport)
     {
-        if (_confirm == null || Time.frameCount == _openedFrame || !_selection.Select(index) || !_enabled(index))
-        {
-            return;
-        }
+        float minimum = top - Mathf.Max(0f, viewport - height);
+        return Mathf.Clamp(offset, Mathf.Max(0f, minimum), top);
+    }
 
-        var confirm = _confirm;
-        _confirm = null;
-        confirm(index);
+    internal void Navigate(int direction)
+    {
+        Cursor.visible = false;
+        _selection.Move(direction);
+        Paint(true);
+    }
+
+    internal void Submit()
+    {
+        _selection.Confirm(_selection.Index, Time.frameCount);
     }
 
     internal static bool ConfirmPressed => Input.GetKeyDown(KeyCode.Return) ||
@@ -222,6 +224,7 @@ internal sealed class ChoicePanel
             }
         }
 
+        int previous = _selection.Index;
         if (changed)
         {
             if (!_selection.Select(_selection.Index))
@@ -238,13 +241,11 @@ internal sealed class ChoicePanel
         bool down = Input.GetKeyDown(KeyCode.DownArrow) || Input.GetKeyDown(KeyCode.S);
         if (up || down)
         {
-            Cursor.visible = false;
-            _selection.Move(up ? -1 : 1);
-            Paint(true);
+            Navigate(up ? -1 : 1);
         }
-        else if (ConfirmPressed)
+        else if (ConfirmPressed && previous == _selection.Index)
         {
-            Confirm(_selection.Index);
+            Submit();
         }
         else if (moved || Input.GetMouseButtonDown(0) || Input.mouseScrollDelta.y != 0f)
         {
