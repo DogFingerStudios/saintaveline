@@ -1,4 +1,4 @@
-// AI: GameSession registers elapsed playtime and optional world, player and NPC state with its own save manager.
+// AI: Register the save participants required by each session version and bind them to the gameplay scene.
 using System;
 using System.IO;
 
@@ -24,7 +24,7 @@ namespace SaintAveline.Persistence
             }
         }
 
-        internal const int CurrentVersion = 6;
+        internal const int CurrentVersion = 7;
         internal const string InventoryId = "player.inventory";
         public const string SectionId = "game.session";
         public override string PersistenceId => SectionId;
@@ -38,6 +38,7 @@ namespace SaintAveline.Persistence
         private InventoryPersistence _inventory;
         private TraversalPersistence _traversal;
         private NPCPersistence _npcs;
+        private WorldObjects _objects;
 
         public GameSession(ISaveStorage storage, string scene, Func<double> clock)
         {
@@ -75,6 +76,11 @@ namespace SaintAveline.Persistence
                 _npcs = new NPCPersistence();
                 Manager.Register(_npcs);
             }
+            if (_version < 7 && version >= 7)
+            {
+                _objects = new WorldObjects();
+                Manager.Register(_objects);
+            }
             _version = Math.Max(_version, version);
         }
 
@@ -91,6 +97,7 @@ namespace SaintAveline.Persistence
             _inventory.Bind(player);
             _traversal.Bind(player);
             _npcs.Bind(player);
+            _objects.Bind(player);
             return this;
         }
 

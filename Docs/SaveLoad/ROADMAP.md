@@ -61,7 +61,7 @@ Loading a game leaves the save files unchanged.
 | [x] | 6.4 | Restore relationships between NPCs and each NPC’s relationship with the player. |
 | [x] | 6.4.1 | Inspect live relationships with the keyboard in the Editor mental state overlay. |
 | [x] | 6.5 | Restore the NPC behavior stack, targets, patrol and investigation progress, commands and cooldowns. |
-| [ ] | 7.1 | Restore doors, lights, switches, containers and destructible objects. |
+| [x] | 7.1 | Restore doors, drawers, gates, manual lights, switches, container pickups and damageable props. |
 | [ ] | 7.2 | Restore vehicles, fuel, damage, occupants and cargo. |
 | [ ] | 7.3 | Reconcile spawned, collected and destroyed objects. |
 | [ ] | 8.1 | Restore wildlife populations, groups and individual animals. |
@@ -535,11 +535,47 @@ saves use scene defaults for behavior and upgrade on the next save.
 To add a behavior, implement its capture and resume hooks and register its stable key
 and constructor in `NPCBehavior`. Keep initial actions such as voice lines in `Enter`.
 
+## Phase 7.1 — Placed world objects
+
+Session version 7 adds `world.objects`. Each save contains only changes from the
+scene defaults captured when the player binds. Previous sessions load the authored
+world. The next save writes the new section. An object missing in a later scene
+revision keeps its saved change for a future revision.
+
+### Scene setup
+
+1. Place controls in the gameplay scene. After adding or duplicating them, run
+   **Tools → Saint Aveline → Assign World Object IDs** and save the scene.
+   Each placed component needs its own permanent GUID, including inactive children
+   and repeated prefab instances. Renaming or moving an object retains its ID.
+   The save system finds supported components automatically. Run the tool once
+   for the whole scene before testing. Missing or duplicate IDs prevent the
+   save session from starting.
+2. For a lootable drawer or cabinet, add `WorldContainer` to the parent of the
+   pickup objects. Check **Items** for the child `ItemEntity` components. Keep their
+   slot order stable and append new slots. The container remembers removed pickups.
+   Player and NPC inventories restore items they own. Free-standing pickups and
+   items dropped elsewhere belong to Phase 7.3.
+3. For a breakable prop, attach `WorldDestructible` to the collider object or its
+   parent and set **Health**. At zero health the prop becomes inactive. Loading
+   restores its remaining health or keeps it inactive without replaying damage.
+
+### Behavior
+
+- Hinged doors, paired leaves, drawers, capsule sliders and the temple gate restore
+  the requested endpoint, even when saved during movement.
+- Office switches restore the rocker, fixtures and housing materials together.
+  Manual lamps restore their switch setting silently. Temporary distance culling,
+  flicker and automatic day/night brightness do not represent player changes.
+- Use `WorldSwitch` for binary controls or implement `IWorldObject` on an existing
+  class with its own base class. Keep capture side-effect free and apply saved values
+  directly, without invoking the interaction menu.
+
 ## Integration contract
 
 - Continue rechecks availability at menu startup, on focus, after closing a dialog and on click. `SessionLoad.PrepareLatest` checks primary slots by descending saved UTC time, then ascending GUID for ties. The save type, display name and file modification time do not affect ordering. Skip any slot that fails normal load validation. The click passes the prepared request to the shared scene loader.
 - Both menus call `SceneLoader.LoadSave`. `SessionLoad` reads the selected GUID once at confirmation, checks the saved scene, timestamp and name, and prepares restoration through the session manager. The only supported gameplay scene is `Game`. Validation must succeed before the asynchronous scene switch starts.
-- `PauseMenuController.Start` consumes the prepared session once before resuming gameplay, or creates a fresh session for a normal start. Gameplay registers `game.session`, `npc.bodies`, `player.body`, `player.inventory`, `player.traversal`, `world.clock` and `world.weather`. When adding participants that depend on scene objects, separate preflight checks from binding those objects in the destination scene. The session uses scaled Unity time so pausing stops the counter. Tests and simulations can inject their own storage or directory. Run capture and restore synchronously on the main thread with gameplay paused.
+- `PauseMenuController.Start` consumes the prepared session once before resuming gameplay, or creates a fresh session for a normal start. Gameplay registers `game.session`, `npc.bodies`, `player.body`, `player.inventory`, `player.traversal`, `world.clock`, `world.objects` and `world.weather`. When adding participants that depend on scene objects, separate preflight checks from binding those objects in the destination scene. The session uses scaled Unity time so pausing stops the counter. Tests and simulations can inject their own storage or directory. Run capture and restore synchronously on the main thread with gameplay paused.
 - Implement `SaintAveline.Shared.IPersistent` or derive a plain C# adapter from `JsonPersistent<T>` with a serializable state class. Use a permanent ID such as `world.clock`. Use authored or persisted GUIDs for individual objects. Never derive IDs from display names, scene order or runtime instance IDs.
 - Register each participant once and unregister it on teardown. IDs must stay fixed while registered. Group dynamic populations under stable system IDs so a different animal count does not change the set of sections.
 - `GameSession.Save(name, kind)` returns a new slot GUID. `GameSession.Overwrite(slot)` keeps its GUID, name and type while recording the current scene and playtime. The manager rejects empty registries. Capture must be side-effect free. Store data and stable references instead of Unity objects.
@@ -555,6 +591,5 @@ and constructor in `NPCBehavior`. Keep initial actions such as voice lines in `E
 Run `SaveManagerTests` and `WorldPersistenceTests` in the Unity Edit Mode Test Runner.
 The storage tests use temporary directories. Also change a volume setting, restart and confirm the saved preference survives.
 
-The Player and Editor assemblies compiled. All 97 persistence, menu and overlay test cases passed when invoked in Unity Edit Mode
-with Unity's JSON serializer. Verify the live overlay in Editor Play Mode. Check NPC relationships, mental state, inventory transfers, equipment, navigation, death, ladders, vehicle controls, camera perspective, inventory, reloading, player placement, movement, the health bar, lighting, weather, save previews and both
+Run the persistence, menu and overlay cases with Unity’s JSON serializer. Verify the live overlay in Editor Play Mode. Check NPC relationships, mental state, inventory transfers, equipment, navigation, death, ladders, vehicle controls, camera perspective, inventory, reloading, player placement, movement, the health bar, lighting, weather, save previews and both
 menu paths in Play Mode and in a standalone build.

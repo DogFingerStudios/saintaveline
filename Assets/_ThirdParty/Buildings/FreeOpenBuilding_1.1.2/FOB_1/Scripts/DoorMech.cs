@@ -1,11 +1,13 @@
-﻿using System.Collections;
+// AI: Animate paired door leaves and restore each leaf directly at its requested rotation.
+using SaintAveline.Persistence;
+using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
 [RequireComponent(typeof(Transform))]
 
 // This is attached to doors, drawers and other things that open and close.
-public class DoorMech : MonoBehaviour, IInteractable
+public class DoorMech : WorldSwitch, IInteractable
 {
     // Cached the transform. Using transform directly always
     // uses GetComponent behind the scenes, so this script was
@@ -24,7 +26,16 @@ public class DoorMech : MonoBehaviour, IInteractable
     void Awake()
     {
         _transform = this.transform;
-        _doorBool = false;
+    }
+
+    protected override bool IsOn => _doorBool;
+    private Quaternion Destination => Quaternion.Euler(_doorBool ? OpenRotation : CloseRotation);
+
+    protected override void RestoreSwitch(bool on)
+    {
+        StopCoroutine(nameof(AnimateDoor));
+        _doorBool = on;
+        transform.localRotation = Destination;
     }
 
     public string HoverText
@@ -71,7 +82,7 @@ public class DoorMech : MonoBehaviour, IInteractable
 
     private IEnumerator AnimateDoor()
     {
-        Quaternion targetRotation = Quaternion.Euler(_doorBool ? OpenRotation : CloseRotation);
+        Quaternion targetRotation = Destination;
         while (Quaternion.Angle(_transform.localRotation, targetRotation) > 0.05f)
         {
             _transform.localRotation = Quaternion.Lerp(_transform.localRotation, targetRotation, rotSpeed * Time.deltaTime);

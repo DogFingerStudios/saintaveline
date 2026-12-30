@@ -1,10 +1,43 @@
+// AI: Restore the manual lamp setting separately from visibility, switch audio and transient flicker.
 #nullable enable
 
+using SaintAveline.Persistence;
 using System.Collections;
 using UnityEngine;
 
-public class LampEntity : ItemEntity
+public class LampEntity : ItemEntity, IWorldObject
 {
+    [SerializeField, HideInInspector] private string _worldId = "";
+    private bool _on;
+    public string WorldId => _worldId;
+    public WorldValue ReadValue() => WorldValue.Toggle(_on);
+
+    public void ApplyValue(WorldValue value)
+    {
+        _on = value.IsOn;
+        if (_on && isActiveAndEnabled)
+        {
+            EnableLightFlicker();
+        }
+        else
+        {
+            DisableLightFlicker();
+        }
+    }
+
+    private void OnEnable()
+    {
+        if (_on)
+        {
+            EnableLightFlicker();
+        }
+    }
+
+    private void OnDisable()
+    {
+        StopAllCoroutines();
+    }
+
     public Light Light = null!;
 
     public override string HoverText
@@ -38,14 +71,7 @@ public class LampEntity : ItemEntity
             return;
         }
 
-        if (!Light.enabled)
-        {
-            EnableLightFlicker();            
-        }
-        else
-        {
-            DisableLightFlicker();
-        }
+        ApplyValue(WorldValue.Toggle(!_on));
 
         AudioSource audioSource = GetComponent<AudioSource>();
         if (lampSwitchSound != null && audioSource != null)

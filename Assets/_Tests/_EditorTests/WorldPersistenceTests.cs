@@ -1,4 +1,4 @@
-// AI: Exercise clock, weather, player waypoints, inventory, traversal and NPC behavior and persistence with isolated saves, plus Editor overlay controls.
+// AI: Exercise clock, weather, world objects, player waypoints, inventory, traversal and NPC behavior and persistence with isolated saves, plus Editor overlay controls.
 using System;
 using System.IO;
 using System.Reflection;
@@ -241,8 +241,9 @@ public sealed class WorldPersistenceTests
         {
             var data = _storage.Read(empty);
             var section = Array.Find(data.Sections, entry => entry.Id == "player.body");
-            section.Json = section.Json.Replace("\"Version\":2,\"Waypoints\":[]", "\"Version\":1");
-            StringAssert.DoesNotContain("Waypoints", section.Json);
+            // AI: Use the original body schema independently of current field order.
+            section.Json = @"{""Version"":1,""Position"":{""x"":0,""y"":0,""z"":0},
+                ""Rotation"":{""x"":0,""y"":0,""z"":0,""w"":1},""LookPitch"":0,""Health"":100,""MaxHealth"":100}";
             _storage.Write(empty, data);
         }
         player.LabeledPoints.Add("Home", Vector3.right);
@@ -456,7 +457,7 @@ public sealed class WorldPersistenceTests
         var player = CreatePlayer();
         var id = new GameSession(_storage, "Game", () => 0).WithPlayer(player).Save("Phase 5.1");
         var data = _storage.Read(id);
-        data.Sections = Array.FindAll(data.Sections, section => section.Id != "player.inventory" && section.Id != "player.traversal" && section.Id != "npc.bodies");
+        data.Sections = Array.FindAll(data.Sections, section => section.Id != "player.inventory" && section.Id != "player.traversal" && section.Id != "npc.bodies" && section.Id != "world.objects");
         Array.Find(data.Sections, section => section.Id == GameSession.SectionId).Json =
             JsonUtility.ToJson(new GameSession.State { Version = 3, PlaytimeSeconds = 70 });
         _storage.Write(id, data);
@@ -466,7 +467,7 @@ public sealed class WorldPersistenceTests
         Assert.AreSame(starter, player.Inventory[0]);
         Assert.AreEqual(4, _storage.Read(id).Sections.Length);
         session.Overwrite(slot);
-        Assert.AreEqual(7, _storage.Read(id).Sections.Length);
+        Assert.AreEqual(8, _storage.Read(id).Sections.Length);
         Assert.AreEqual(4, _storage.Read(id, true).Sections.Length);
     }
 
@@ -721,7 +722,7 @@ public sealed class WorldPersistenceTests
         var player = CreatePlayer();
         var id = new GameSession(_storage, "Game", () => 0).WithPlayer(player).Save("Legacy");
         var data = _storage.Read(id);
-        data.Sections = Array.FindAll(data.Sections, item => item.Id != "player.traversal" && item.Id != "npc.bodies");
+        data.Sections = Array.FindAll(data.Sections, item => item.Id != "player.traversal" && item.Id != "npc.bodies" && item.Id != "world.objects");
         Array.Find(data.Sections, item => item.Id == GameSession.SectionId).Json =
             JsonUtility.ToJson(new GameSession.State { Version = version, PlaytimeSeconds = 45 });
         _storage.Write(id, data);
@@ -734,7 +735,168 @@ public sealed class WorldPersistenceTests
         var restored = pending.Complete("Game", player);
         Assert.AreEqual(5, _storage.Read(id).Sections.Length);
         restored.Overwrite(_storage.Discover().Latest);
-        Assert.AreEqual(7, _storage.Read(id).Sections.Length);
+        Assert.AreEqual(8, _storage.Read(id).Sections.Length);
+    }
+
+    private T Placed<T>(string id) where T : MonoBehaviour, IWorldObject
+    {
+        var obj = new GameObject("Fixture");
+        obj.transform.SetParent(_host.transform);
+        var component = obj.AddComponent<T>();
+        var setup = new UnityEditor.SerializedObject(component);
+        setup.FindProperty("_worldId").stringValue = id;
+        setup.ApplyModifiedPropertiesWithoutUndo();
+        return component;
+    }
+
+    private OfficeLightSwitch Switch(string id)
+    {
+        var control = Placed<OfficeLightSwitch>(id);
+        var bulb = new GameObject("Bulb");
+        bulb.transform.SetParent(control.transform);
+        control.Configure(control.transform, new[]
+        {
+            new OfficeLightSwitch.Fixture
+            {
+                Light = bulb.AddComponent<Light>(),
+                Housing = control.gameObject.AddComponent<MeshRenderer>()
+            }
+        });
+        control.ApplyValue(WorldValue.Toggle(false));
+        return control;
+    }
+
+    [Test]
+    public void WorldSwitchesSaveDifferencesByIdAndRestoreInactiveFixtures()
+    {
+        string a = Guid.NewGuid().ToString("N");
+        string b = Guid.NewGuid().ToString("N");
+        var changed = Switch(a);
+        Switch(b);
+        var session = new GameSession(_storage, "Game", () => 0).WithPlayer(CreatePlayer());
+        changed.Interact();
+        var slot = session.Save("Lights");
+        var data = Array.Find(_storage.Read(slot).Sections, section => section.Id == "world.objects");
+        StringAssert.Contains(a, data.Json);
+        StringAssert.DoesNotContain(b, data.Json);
+        RemoveWorld();
+        CreateWorld();
+        var other = Switch(b);
+        changed = Switch(a);
+        changed.name = "Renamed";
+        changed.gameObject.SetActive(false);
+        var restored = SessionLoad.PrepareLatest(_storage, "Game", () => 0).Complete("Game", CreatePlayer());
+        Assert.IsTrue(changed.ReadValue().IsOn);
+        Assert.IsTrue(changed.transform.GetChild(0).gameObject.activeSelf);
+        Assert.IsFalse(other.ReadValue().IsOn);
+        changed.Interact();
+        restored.Overwrite(_storage.Discover().Latest);
+        StringAssert.Contains("\"Changes\":[]", Array.Find(_storage.Read(slot).Sections, section => section.Id == "world.objects").Json);
+    }
+
+    [TestCase(25f)]
+    [TestCase(100f)]
+    public void WorldDamageSurvivesAbsentSceneRevision(float damage)
+    {
+        string id = Guid.NewGuid().ToString("N");
+        var prop = Placed<WorldDestructible>(id);
+        var session = new GameSession(_storage, "Game", () => 0).WithPlayer(CreatePlayer());
+        prop.TakeDamage(damage);
+        session.Save("Damage");
+        RemoveWorld();
+        CreateWorld();
+        var restored = SessionLoad.PrepareLatest(_storage, "Game", () => 0).Complete("Game", CreatePlayer());
+        restored.Overwrite(_storage.Discover().Latest);
+        RemoveWorld();
+        CreateWorld();
+        prop = Placed<WorldDestructible>(id);
+        SessionLoad.PrepareLatest(_storage, "Game", () => 0).Complete("Game", CreatePlayer());
+        Assert.AreEqual(100f - damage, prop.Health);
+        Assert.AreEqual(damage < 100f, prop.gameObject.activeSelf);
+    }
+
+    [Test]
+    public void TakenContainerItemsStayRemovedAcrossRepeatedSaves()
+    {
+        string id = Guid.NewGuid().ToString("N");
+        WorldContainer CreateContainer()
+        {
+            var container = Placed<WorldContainer>(id);
+            var prefab = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Game/Items/Book001/PF_Book.prefab");
+            var setup = new UnityEditor.SerializedObject(container);
+            var slots = setup.FindProperty("_items");
+            slots.arraySize = 2;
+            for (int i = 0; i < 2; i++)
+            {
+                // AI: The inventory prefab starts hidden. Place visible pickups inside the test container.
+                var pickup = UnityEngine.Object.Instantiate(prefab, container.transform);
+                pickup.SetActive(true);
+                slots.GetArrayElementAtIndex(i).objectReferenceValue = pickup.GetComponent<ItemEntity>();
+            }
+            setup.ApplyModifiedPropertiesWithoutUndo();
+            return container;
+        }
+        var player = CreatePlayer();
+        var source = CreateContainer();
+        var session = new GameSession(_storage, "Game", () => 0).WithPlayer(player);
+        Assert.AreEqual(0, player.AddItemToInventory(source.transform.GetChild(1).GetComponent<ItemEntity>()));
+        session.Save("Books");
+        for (int i = 0; i < 2; i++)
+        {
+            RemoveWorld();
+            CreateWorld();
+            player = CreatePlayer();
+            var restored = CreateContainer();
+            session = SessionLoad.PrepareLatest(_storage, "Game", () => 0).Complete("Game", player);
+            Assert.IsTrue(restored.transform.GetChild(0).gameObject.activeSelf);
+            Assert.IsFalse(restored.transform.GetChild(1).gameObject.activeSelf);
+            Assert.IsTrue(player.Inventory[0]);
+            session.Overwrite(_storage.Discover().Latest);
+        }
+    }
+
+    [TestCase(6)]
+    [TestCase(7)]
+    public void WorldSectionIsRequiredOnlyForNewSessions(int version)
+    {
+        var player = CreatePlayer();
+        var id = new GameSession(_storage, "Game", () => 0).WithPlayer(player).Save("Legacy");
+        var data = _storage.Read(id);
+        data.Sections = Array.FindAll(data.Sections, item => item.Id != "world.objects");
+        Array.Find(data.Sections, item => item.Id == GameSession.SectionId).Json =
+            JsonUtility.ToJson(new GameSession.State { Version = version, PlaytimeSeconds = 45 });
+        _storage.Write(id, data);
+        var load = SessionLoad.PrepareLatest(_storage, "Game", () => 0);
+        if (version == 7)
+        {
+            Assert.IsNull(load);
+            return;
+        }
+        var restored = load.Complete("Game", player);
+        restored.Overwrite(_storage.Discover().Latest);
+        Assert.AreEqual(8, _storage.Read(id).Sections.Length);
+        Assert.AreEqual(7, _storage.Read(id, true).Sections.Length);
+    }
+
+    [TestCase("duplicate")]
+    [TestCase("invalid")]
+    [TestCase("slots")]
+    public void BadWorldObjectChangesFailBeforeSceneChange(string problem)
+    {
+        string key = Guid.NewGuid().ToString("N");
+        var slot = new GameSession(_storage, "Game", () => 0).WithPlayer(CreatePlayer()).Save("Changes");
+        var data = _storage.Read(slot);
+        var section = Array.Find(data.Sections, entry => entry.Id == "world.objects");
+        string record = "{\"Id\":\"" + key + "\",\"Data\":{\"Kind\":1,\"Value\":1}}";
+        string changes = problem switch
+        {
+            "duplicate" => record + "," + record,
+            "slots" => record.Replace("\"Kind\":1,\"Value\":1", "\"Kind\":3,\"Taken\":[1,1]"),
+            _ => record.Replace("\"Value\":1", "\"Value\":2")
+        };
+        section.Json = "{\"Version\":1,\"Changes\":[" + changes + "]}";
+        _storage.Write(slot, data);
+        Assert.IsNull(SessionLoad.PrepareLatest(_storage, "Game", () => 0));
     }
 
     private BaseNPC CreateNPC(string id) => CreateNPC<BaseNPC>(id);
@@ -823,7 +985,7 @@ public sealed class WorldPersistenceTests
         var player = CreatePlayer();
         var id = new GameSession(_storage, "Game", () => 0).WithPlayer(player).Save("Legacy");
         var data = _storage.Read(id);
-        data.Sections = Array.FindAll(data.Sections, item => item.Id != "npc.bodies");
+        data.Sections = Array.FindAll(data.Sections, item => item.Id != "npc.bodies" && item.Id != "world.objects");
         Array.Find(data.Sections, item => item.Id == GameSession.SectionId).Json =
             JsonUtility.ToJson(new GameSession.State { Version = version, PlaytimeSeconds = 45 });
         _storage.Write(id, data);
@@ -837,7 +999,7 @@ public sealed class WorldPersistenceTests
         var session = pending.Complete("Game", player);
         Assert.AreEqual(72, guard.Health);
         session.Overwrite(_storage.Discover().Latest);
-        Assert.AreEqual(7, _storage.Read(id).Sections.Length);
+        Assert.AreEqual(8, _storage.Read(id).Sections.Length);
         Assert.AreEqual(6, _storage.Read(id, true).Sections.Length);
     }
 

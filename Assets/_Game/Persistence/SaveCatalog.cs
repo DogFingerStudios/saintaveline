@@ -79,6 +79,11 @@ namespace SaintAveline.Persistence
                 var npcs = new NPCPersistence();
                 npcs.ReadState(data.SectionJson(npcs.PersistenceId));
             }
+            if (state.Version >= 7)
+            {
+                var objects = new WorldObjects();
+                objects.ReadState(data.SectionJson(objects.PersistenceId));
+            }
             Id = id;
             SavedUtc = new DateTime(data.SavedUtcTicks, DateTimeKind.Utc);
             Metadata = data.Metadata;

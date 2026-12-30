@@ -1,7 +1,9 @@
+// AI: Control office fixtures and restore their rocker and housing materials without replaying an interaction.
+using SaintAveline.Persistence;
 using System.Collections.Generic;
 using UnityEngine;
 
-public sealed class OfficeLightSwitch : MonoBehaviour, IInteractable
+public sealed class OfficeLightSwitch : WorldSwitch, IInteractable
 {
     [System.Serializable]
     public struct Fixture
@@ -29,7 +31,14 @@ public sealed class OfficeLightSwitch : MonoBehaviour, IInteractable
 
     public void Interact(GameEntity interactor = null)
     {
-        _on = !_on;
+        RestoreSwitch(!_on);
+    }
+
+    protected override bool IsOn => _on;
+
+    protected override void RestoreSwitch(bool on)
+    {
+        _on = on;
         _rocker.localRotation = Quaternion.Euler(_on ? -14f : 14f, 0f, 0f);
         foreach (var fixture in _fixtures)
         {

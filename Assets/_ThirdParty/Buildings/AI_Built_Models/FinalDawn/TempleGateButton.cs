@@ -1,8 +1,10 @@
+// AI: Operate the temple gate and restore both its height and push button without running the motor.
+using SaintAveline.Persistence;
 using System.Collections.Generic;
 using UnityEngine;
 
 [RequireComponent(typeof(BoxCollider))]
-public sealed class TempleGateButton : MonoBehaviour, IInteractable
+public sealed class TempleGateButton : WorldSwitch, IInteractable
 {
     [SerializeField] private Rigidbody _gate = null;
     [SerializeField] private Transform _plunger = null;
@@ -18,10 +20,31 @@ public sealed class TempleGateButton : MonoBehaviour, IInteractable
     public string HoverText => _raising ? "Press [Q] to lower gate" : "Press [Q] to raise gate";
     public List<InteractionData> Interactions { get; } = new();
 
-    private void Awake()
+    private bool _initialized;
+
+    private void Awake() => Initialize();
+
+    private void Initialize()
     {
+        if (_initialized)
+        {
+            return;
+        }
+        _initialized = true;
         _closed = _gate.transform.localPosition;
         _rest = _plunger.localPosition;
+        enabled = false;
+    }
+
+    protected override bool IsOn => _raising;
+
+    protected override void RestoreSwitch(bool on)
+    {
+        Initialize();
+        SetDirection(on);
+        _height = on ? _lift : 0f;
+        _gate.transform.localPosition = _closed + Vector3.up * _height;
+        _gate.position = _gate.transform.position;
         enabled = false;
     }
 
