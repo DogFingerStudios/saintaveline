@@ -1,5 +1,6 @@
 // AI: Share fuel use, damage, traversal registration and cargo transfers between road and water vehicles.
 using System.Collections.Generic;
+using System.Linq;
 using SaintAveline.Persistence;
 using UnityEngine;
 
@@ -9,18 +10,57 @@ public interface IVehicleAccess
 }
 
 [RequireComponent(typeof(Rigidbody))]
-public abstract class PoweredVehicle : GameEntity, ITraversalTarget
+public abstract class PoweredVehicle : GameEntity, ITraversalTarget, IStorageContainer
 {
     [SerializeField] private string _traversalId;
     [SerializeField, Range(0, 100)] private float _fuelPercent = 100f;
     [SerializeField, Min(0.1f)] private float _minutesPerTank = 60f;
     [SerializeField, Range(1, CharacterEntity.MaxInventorySize)] private int _cargoCapacity = 12;
-    private readonly List<ItemEntity> _cargo = new();
+    private InventorySlots _slots;
     private int _selected;
+
+    public InventorySlots Slots => _slots ??= new InventorySlots(_cargoCapacity);
+    public virtual Vector3 AccessPosition => transform.position;
+    public bool IsAccessible => this && isActiveAndEnabled;
+    public virtual string TransferName => name;
+    public string InventoryTitle => $"{TransferName} Inventory";
+    public bool Owns(ItemEntity item) => !item.OwnerEntity && Slots.IndexOf(item) >= 0 && item.transform.parent == transform;
+
+    public void SwapInventorySlots(int from, int to)
+    {
+        var selected = Slots[_selected];
+        Slots.Swap(from, to);
+        _selected = selected ? Slots.IndexOf(selected) : 0;
+    }
+
+    void IStorageContainer.ReceiveItem(ItemEntity item, int slot)
+    {
+        item.transform.SetParent(transform, false);
+        Slots[slot] = item;
+        _selected = slot;
+    }
+
+    void IStorageContainer.ReleaseItem(ItemEntity item)
+    {
+        Slots[Slots.IndexOf(item)] = null;
+        if (!Slots[_selected])
+        {
+            SelectNext();
+        }
+    }
+
+    void IStorageContainer.Drop(ItemEntity item)
+    {
+        ((IStorageContainer)this).ReleaseItem(item);
+        item.transform.position = AccessPosition + Vector3.up - transform.forward;
+        item.OnDropped();
+        item.OnRestorePhysics();
+    }
 
     public string TraversalId => _traversalId;
     public float FuelPercent => _fuelPercent;
-    internal IReadOnlyList<ItemEntity> Cargo => _cargo;
+    // AI: Session 8 stores cargo in occupied order without gaps.
+    internal IReadOnlyList<ItemEntity> Cargo => Slots.Where(item => item).ToArray();
     public abstract bool TryCapture(FPSMovement movement, TraversalSnapshot state);
     public abstract bool TryResume(FPSMovement movement, TraversalSnapshot state);
 
@@ -47,20 +87,29 @@ public abstract class PoweredVehicle : GameEntity, ITraversalTarget
     {
         get
         {
-            string hint = $"{Status}\nCargo {_cargo.Count}/{_cargoCapacity}   X Store equipped";
-            if (_cargo.Count == 0)
+            string hint = $"{Status}\nCargo {Slots.Occupied}/{_cargoCapacity}   X Store equipped";
+            if (Slots.Occupied == 0)
             {
                 return hint;
             }
-            return $"{hint}\nB Next   Y Take {_cargo[_selected].ItemData.ItemName}";
+            return $"{hint}\nB Next   Y Take {Slots[_selected].ItemData.ItemName}";
         }
     }
 
     internal void SelectNext()
     {
-        if (_cargo.Count > 0)
+        if (Slots.Occupied == 0)
         {
-            _selected = (_selected + 1) % _cargo.Count;
+            _selected = 0;
+            return;
+        }
+        for (int i = 0; i < Slots.Count; i++)
+        {
+            _selected = (_selected + 1) % Slots.Count;
+            if (Slots[_selected])
+            {
+                return;
+            }
         }
     }
 
@@ -71,40 +120,26 @@ public abstract class PoweredVehicle : GameEntity, ITraversalTarget
         {
             return "Equip an item to store it.";
         }
-        if (_cargo.Count >= _cargoCapacity)
-        {
-            return "Cargo full.";
-        }
-        player.StowEquippedItem();
-        player.RemoveItemFromInventory(item);
-        item.OwnerEntity = null;
-        item.transform.SetParent(transform, false);
-        _cargo.Add(item);
-        _selected = _cargo.Count - 1;
-        return $"Stored {item.ItemData.ItemName}.";
+        return InventoryTransferService.TryTransfer(player, this, new[] { item }, out var error)
+            ? $"Stored {item.ItemData.ItemName}." : error;
     }
 
     internal string Take(CharacterEntity player)
     {
-        if (_cargo.Count == 0)
+        var item = Slots[_selected];
+        if (!item)
         {
             return "Cargo empty.";
         }
-        var item = _cargo[_selected];
-        if (player.AddItemToInventory(item) < 0)
-        {
-            return "Inventory full.";
-        }
-        _cargo.RemoveAt(_selected);
-        _selected = Mathf.Max(0, Mathf.Min(_selected, _cargo.Count - 1));
-        return $"Took {item.ItemData.ItemName}.";
+        return InventoryTransferService.TryTransfer(this, player, new[] { item }, out var error)
+            ? $"Took {item.ItemData.ItemName}." : error;
     }
 
     internal void RestoreSupplies(float fuel, IEnumerable<ItemEntity> items)
     {
         _fuelPercent = fuel;
         _selected = 0;
-        foreach (var item in _cargo)
+        foreach (var item in Cargo)
         {
             if (Application.isPlaying)
             {
@@ -115,8 +150,12 @@ public abstract class PoweredVehicle : GameEntity, ITraversalTarget
                 DestroyImmediate(item.gameObject);
             }
         }
-        _cargo.Clear();
-        _cargo.AddRange(items);
+        var restored = items.ToArray();
+        _slots = new InventorySlots(_cargoCapacity, restored.Length);
+        for (int i = 0; i < restored.Length; i++)
+        {
+            _slots[i] = restored[i];
+        }
     }
 
     public override float TakeDamage(float amount)

@@ -1,4 +1,4 @@
-// AI: InventoryUI manages item selection, equipment and the return to gameplay.
+// AI: Present shared storage slots and enable actions supported by the current inventory owner.
 #nullable enable
 
 using System.Collections.Generic;
@@ -29,7 +29,6 @@ public class InventoryUI : MonoBehaviour
     private readonly HashSet<GameObject> _selection = new HashSet<GameObject>();
     private GameObject? _anchor;
     private TMP_Text _counts = null!;
-    private int _occupied;
     private static readonly Color _cream = new Color32(252, 232, 194, 255);
     private static readonly Color _amber = new Color32(231, 154, 35, 255);
 
@@ -41,11 +40,11 @@ public class InventoryUI : MonoBehaviour
 
     public bool IsActive => _inventoryDlg.enabled;
 
-    private CharacterEntity? _owner = null;
+    private IStorageContainer? _owner;
+    private IEquipmentUser? _equipment;
 
     private int _selectedCount => _selection.Count;
-    private readonly List<CharacterEntity> _transferTargets = new List<CharacterEntity>();
-    private float _maxTransferDistance = 7.5f;
+    private readonly List<IStorageContainer> _transferTargets = new();
 
     private void Awake()
     {
@@ -295,12 +294,12 @@ public class InventoryUI : MonoBehaviour
         SetButtonsState();
     }
 
-    public void ShowInventory(CharacterEntity entity)
+    public void ShowInventory(IStorageContainer entity)
     {
         InputManager.Instance.SetInputState(InputState.InventoryDlg);
-        _title.fontSize = entity is PlayerEntity ? 60 : 46;
-        _title.text = entity is PlayerEntity ? "Inventory" : $"{entity.name}'s Inventory";
-        _title.fontSizeMax = entity is PlayerEntity ? 60 : 46;
+        _title.fontSize = 60;
+        _title.text = entity.InventoryTitle;
+        _title.fontSizeMax = 60;
         _title.fontSizeMin = 16;
         _title.enableAutoSizing = true;
         _title.textWrappingMode = TextWrappingModes.Normal;
@@ -314,27 +313,20 @@ public class InventoryUI : MonoBehaviour
         _itemObjects.Clear();
 
         _owner = entity;
-
+        _equipment = entity as IEquipmentUser;
+        _equipButton.gameObject.SetActive(_equipment != null);
+        _useButton.gameObject.SetActive(_equipment != null);
         _transferTargets.Clear();
         _transferDropdown.ClearOptions();
-        var player = GameObject.FindGameObjectWithTag("Player");
-        foreach (var obj in GameObject.FindGameObjectsWithTag("FriendlyNPC").Append(player))
-        {
-            if (obj != null && obj.TryGetComponent<CharacterEntity>(out var target) && target != entity &&
-                Vector3.Distance(entity.transform.position, target.transform.position) <= _maxTransferDistance)
-            {
-                _transferTargets.Add(target);
-            }
-        }
+        _transferTargets.AddRange(InventoryTransferService.Nearby(entity));
         _transferDropdown.AddOptions(_transferTargets.Count == 0
             ? new List<string> { "Nobody nearby" }
-            : _transferTargets.Select(target => target.gameObject == player ? "Player" : target.name).ToList());
+            : _transferTargets.Select(target => target.TransferName).ToList());
         _transferDropdown.interactable = _transferTargets.Count > 0;
 
         _selection.Clear();
         _anchor = null;
-        _occupied = 0;
-        foreach (var item in entity.Inventory)
+        foreach (var item in entity.Slots)
         {
             var row = Instantiate(_itemPrefab, _contentPanel);
             _itemObjects.Add(row);
@@ -345,6 +337,7 @@ public class InventoryUI : MonoBehaviour
             rule.sizeDelta = new Vector2(0, 2);
             var button = row.GetComponent<Button>();
             helper.UpdateShortcut();
+            helper.ShortcutText.enabled = _equipment != null;
             bool filled = item != null && item.ItemData != null;
             button.enabled = filled;
             helper.Thumbnail!.enabled = filled && item!.ItemData!.Thumbnail != null;
@@ -355,10 +348,9 @@ public class InventoryUI : MonoBehaviour
                 continue;
             }
 
-            _occupied++;
             helper.ItemEntity = item;
             helper.Thumbnail.sprite = item!.ItemData!.Thumbnail;
-            helper.ItemName.text = item.InventoryLabel + (item == entity.EquippedItem ? "   [Equipped]" : "");
+            helper.ItemName.text = item.InventoryLabel + (item == _equipment?.EquippedItem ? "   [Equipped]" : "");
             if (item is FlashlightEntity && !helper.Thumbnail.enabled)
             {
                 // AI: Build a flashlight silhouette from the existing UI image without importing art.
@@ -424,39 +416,40 @@ public class InventoryUI : MonoBehaviour
         }
     }
 
-    private int SlotOf(ItemEntity item)
-    {
-        return _itemObjects.FindIndex(row => row.GetComponent<InventoryItemHelper>().ItemEntity == item);
-    }
-
     private void OnEquipButtonClicked()
     {
-        if (_owner == null || _selectedCount != 1)
+        if (_equipment == null || _owner == null || _selectedCount != 1)
         {
             return;
         }
-
         var item = SelectedItems().Single();
-        bool equipped = item == _owner.EquippedItem;
-        _owner.ToggleEquippedItem(SlotOf(item));
+        if (!_owner.Owns(item) || !_equipment.CanEquip(item))
+        {
+            return;
+        }
+        bool equipped = item == _equipment.EquippedItem;
+        _equipment.ToggleEquippedItem(_owner.Slots.IndexOf(item));
         BottomTypewriter.Instance.Enqueue($"Item '{item.ItemData!.ItemName}' {(equipped ? "unequipped" : "equipped")}.");
         CloseDialog();
     }
 
     private void OnUseButtonClicked()
     {
-        if (_owner != null && _selectedCount == 1 && SelectedItems().Single() is FlashlightEntity light)
+        if (_equipment == null || _owner == null || _selectedCount != 1)
         {
-            if (_owner.EquippedItem != light)
-            {
-                if (_owner.SetEquippedItem(light, autoUnequip: true) == null)
-                {
-                    return;
-                }
-            }
-            light.PrimaryAction();
-            CloseDialog();
+            return;
         }
+        var item = SelectedItems().Single();
+        if (!item.CanUseFromInventory || !_owner.Owns(item) || !_equipment.CanEquip(item))
+        {
+            return;
+        }
+        if (_equipment.EquippedItem != item && !_equipment.SetEquippedItem(item, autoUnequip: true))
+        {
+            return;
+        }
+        item.PrimaryAction();
+        CloseDialog();
     }
 
     private void OnTransferButtonClicked()
@@ -470,30 +463,14 @@ public class InventoryUI : MonoBehaviour
         var entity = _transferTargets[index];
         string targetName = _transferDropdown.options[index].text;
         var itemsToTransfer = SelectedItems().ToList();
-        if (entity == null || !entity.isActiveAndEnabled ||
-            Vector3.Distance(_owner.transform.position, entity.transform.position) > _maxTransferDistance)
+        if (!InventoryTransferService.TryTransfer(_owner, entity, itemsToTransfer, out var error))
         {
-            CloseDialog();
-            BottomTypewriter.Instance.Enqueue($"Cannot transfer to {targetName}: out of reach.");
-            return;
-        }
-
-        if (entity.Inventory.Count(slot => slot == null) < itemsToTransfer.Count)
-        {
-            BottomTypewriter.Instance.Enqueue($"{targetName} does not have enough free slots.");
-            return;
-        }
-
-        foreach (var itemToTransfer in itemsToTransfer)
-        {
-            if (_owner.EquippedItem == itemToTransfer)
+            BottomTypewriter.Instance.Enqueue(error);
+            if (!InventoryTransferService.CanReach(_owner, entity))
             {
-                _owner.ToggleEquippedItem(SlotOf(itemToTransfer));
+                CloseDialog();
             }
-            if (entity.AddItemToInventory(itemToTransfer) >= 0)
-            {
-                _owner.RemoveItemFromInventory(itemToTransfer);
-            }
+            return;
         }
 
         if (itemsToTransfer.Count == 1)
@@ -511,17 +488,13 @@ public class InventoryUI : MonoBehaviour
     private void OnDropButtonClicked()
     {
         var droppedItems = SelectedItems().ToList();
+        if (_owner == null || !_owner.IsAccessible || !droppedItems.All(_owner.Owns))
+        {
+            return;
+        }
         foreach (var item in droppedItems)
         {
-            if (_owner!.EquippedItem == item)
-            {
-                _owner.DropEquippedItem();
-            }
-            else
-            {
-                _owner.DropItem(item);
-                item.OwnerEntity = null;
-            }
+            _owner.Drop(item);
         }
 
         if (droppedItems.Count == 1)
@@ -549,16 +522,17 @@ public class InventoryUI : MonoBehaviour
         }
         _inventoryDlg.enabled = false;
         _owner = null;
+        _equipment = null;
+        _transferTargets.Clear();
     }
 
     private void SetButtonsState()
     {
-        _counts.text = $"{_occupied} / {_itemObjects.Count}     |     {_selectedCount} selected";
+        _counts.text = $"{_owner!.Slots.Occupied} / {_owner.Slots.Capacity}     |     {_selectedCount} selected";
         var single = _selectedCount == 1 ? SelectedItems().Single() : null;
-        bool allowed = single != null && _owner != null &&
-            (!_owner.TryGetComponent<FPSMovement>(out var movement) || movement.CanEquip(single));
+        bool allowed = single != null && _equipment?.CanEquip(single) == true;
         _equipButton.interactable = allowed;
-        _useButton.interactable = allowed && single is FlashlightEntity;
+        _useButton.interactable = allowed && single!.CanUseFromInventory;
         _dropButton.interactable = _selectedCount > 0;
         _transferButton.interactable = _selectedCount > 0 && _transferTargets.Count > 0;
         SetLabelColor(_equipButton);
@@ -566,12 +540,12 @@ public class InventoryUI : MonoBehaviour
         SetLabelColor(_dropButton);
         SetLabelColor(_transferButton);
         _transferDropdown.captionText.color = _transferDropdown.interactable ? _cream : Color.gray;
-        _equipButton.GetComponentInChildren<TMP_Text>().text =
-            single != null && single == _owner!.EquippedItem ? "Unequip" : "Equip";
+        _equipButton.GetComponentInChildren<TMP_Text>(true).text =
+            single != null && single == _equipment?.EquippedItem ? "Unequip" : "Equip";
     }
 
     private static void SetLabelColor(Button button)
     {
-        button.GetComponentInChildren<TMP_Text>().color = button.interactable ? _cream : Color.gray;
+        button.GetComponentInChildren<TMP_Text>(true).color = button.interactable ? _cream : Color.gray;
     }
 }

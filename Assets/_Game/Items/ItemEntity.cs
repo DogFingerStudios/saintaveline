@@ -43,6 +43,7 @@ public class ItemEntity : GameEntity, IInteractable
     public ItemData? ItemData { get => _itemData; }
     
     public CharacterEntity? OwnerEntity { get; set; }
+    public virtual bool CanUseFromInventory => false;
     public virtual string InventoryLabel => _itemData!.ItemName;
 
     internal virtual string CaptureProperties() => string.Empty;

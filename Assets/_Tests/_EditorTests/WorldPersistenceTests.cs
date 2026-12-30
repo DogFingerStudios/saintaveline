@@ -1,4 +1,4 @@
-// AI: Exercise clock, weather, world objects, vehicles, player waypoints, inventory, traversal and NPC behavior and persistence with isolated saves, plus Editor overlay controls.
+// AI: Exercise clock, weather, world objects, vehicles, player waypoints, inventory transfers, traversal and NPC behavior and persistence with isolated saves, plus Editor overlay controls.
 using System;
 using System.IO;
 using System.Reflection;
@@ -707,6 +707,106 @@ public sealed class WorldPersistenceTests
     }
 
     [Test]
+    public void TransferMovesTheSelectionInOrderAndStowsEquipment()
+    {
+        var player = CreatePlayer();
+        var npc = _host.AddComponent<CharacterEntity>();
+        npc.EquippedItemPos = _host.transform;
+        npc.transform.position = Vector3.zero;
+        player.transform.position = Vector3.right * 7.5f;
+        var kept = Give(npc, "Flashlight/PF_Flashlight");
+        npc.SwapInventorySlots(0, 1);
+        var light = Give(player, "Flashlight/PF_Flashlight");
+        var gun = (Pistol1Entity)Give(player, "Pistol1/PF_Pistol1");
+        gun.Ammunition.TryConsumeRound();
+        player.SetEquippedItem(light);
+        Assert.IsTrue(InventoryTransferService.TryTransfer(player, npc, new[] { gun, light }, out var error), error);
+        Assert.IsNull(player.EquippedItem);
+        Assert.IsNull(player.Inventory[0]);
+        Assert.IsNull(player.Inventory[1]);
+        Assert.AreSame(gun, npc.Inventory[0]);
+        Assert.AreSame(kept, npc.Inventory[1]);
+        Assert.AreSame(light, npc.Inventory[2]);
+        Assert.AreSame(npc, light.OwnerEntity);
+        Assert.IsFalse(light.gameObject.activeSelf);
+        Assert.AreEqual(11, gun.LoadedRounds);
+        Assert.IsTrue(InventoryTransferService.TryTransfer(npc, player, new[] { gun }, out error), error);
+        Assert.AreSame(player, gun.OwnerEntity);
+        Assert.AreEqual(11, gun.LoadedRounds);
+    }
+
+    [TestCase("full")]
+    [TestCase("duplicate")]
+    [TestCase("foreign")]
+    [TestCase("distant")]
+    [TestCase("disabled")]
+    [TestCase("self")]
+    public void RejectedTransferLeavesAllItemsAndEquipmentIntact(string reason)
+    {
+        var player = CreatePlayer();
+        var truck = CreateTruck(Guid.NewGuid().ToString("N"));
+        var light = Give(player, "Flashlight/PF_Flashlight");
+        var other = Give(player, "Flashlight/PF_Flashlight");
+        player.SetEquippedItem(light);
+        var selection = new[] { light, other };
+        IStorageContainer target = truck;
+        switch (reason)
+        {
+            case "full":
+                var settings = new UnityEditor.SerializedObject(truck);
+                settings.FindProperty("_cargoCapacity").intValue = 1;
+                settings.ApplyModifiedPropertiesWithoutUndo();
+                break;
+            case "duplicate":
+                selection[1] = light;
+                break;
+            case "foreign":
+                selection[1] = Give(CreatePlayer(), "Flashlight/PF_Flashlight");
+                break;
+            case "distant":
+                truck.transform.position = Vector3.forward * 7.51f;
+                break;
+            case "disabled":
+                truck.enabled = false;
+                break;
+            case "self":
+                target = player;
+                break;
+        }
+        Assert.IsFalse(InventoryTransferService.TryTransfer(player, target, selection, out var error));
+        Assert.IsNotEmpty(error);
+        Assert.AreSame(light, player.EquippedItem);
+        Assert.AreSame(light, player.Inventory[0]);
+        Assert.AreSame(other, player.Inventory[1]);
+        Assert.AreSame(player, light.OwnerEntity);
+        Assert.IsEmpty(truck.Cargo);
+    }
+
+    [Test]
+    public void CargoSharesSlotsAndTransfersWithoutEquipmentControls()
+    {
+        var player = CreatePlayer();
+        var truck = CreateTruck(Guid.NewGuid().ToString("N"));
+        IStorageContainer container = truck;
+        Assert.IsNull(container as IEquipmentUser);
+        Assert.AreEqual(12, container.Slots.Count);
+        var light = Give(player, "Flashlight/PF_Flashlight");
+        var gun = Give(player, "Pistol1/PF_Pistol1");
+        Assert.IsTrue(light.CanUseFromInventory);
+        Assert.IsFalse(gun.CanUseFromInventory);
+        Assert.IsTrue(InventoryTransferService.TryTransfer(player, truck, new[] { light, gun }, out var error), error);
+        container.SwapInventorySlots(1, 11);
+        Assert.AreSame(gun, container.Slots[11]);
+        Assert.IsNull(container.Slots[1]);
+        Assert.IsTrue(container.Owns(gun));
+        truck.Take(player);
+        Assert.AreSame(gun, player.Inventory[0]);
+        Assert.IsTrue(InventoryTransferService.TryTransfer(truck, player, new[] { light }, out error), error);
+        Assert.AreSame(light, player.Inventory[1]);
+        Assert.IsEmpty(truck.Cargo);
+    }
+
+    [Test]
     public void ParkedVehiclesRestoreByIdWithFuelDamageAndCargo()
     {
         string first = Guid.NewGuid().ToString("N");
@@ -722,6 +822,7 @@ public sealed class WorldPersistenceTests
         var light = (FlashlightEntity)Give(player, "Flashlight/PF_Flashlight");
         light.FlashlightLight.enabled = true;
         player.SetEquippedItem(light);
+        player.transform.position = truck.AccessPosition;
         truck.Store(player);
         Assert.IsNull(player.EquippedItem);
         Assert.IsNull(player.Inventory[0]);
@@ -741,6 +842,7 @@ public sealed class WorldPersistenceTests
         Assert.AreEqual(new Vector3(74, 1, 13), restored.transform.position);
         Assert.AreEqual(68, restored.transform.eulerAngles.y, .01f);
         Assert.AreEqual(1, restored.Cargo.Count);
+        destination.transform.position = restored.AccessPosition;
         restored.Take(destination);
         Assert.IsEmpty(restored.Cargo);
         var taken = (FlashlightEntity)destination.Inventory[0];

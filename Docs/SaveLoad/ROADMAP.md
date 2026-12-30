@@ -63,6 +63,12 @@ Loading a game leaves the save files unchanged.
 | [x] | 6.5 | Restore the NPC behavior stack, targets, patrol and investigation progress, commands and cooldowns. |
 | [x] | 7.1 | Restore doors, drawers, gates, manual lights, switches, container pickups and damageable props. |
 | [x] | 7.2 | Restore parked and occupied trucks and boats, player driver, fuel, health and cargo. Add fuel consumption and cargo transfers. |
+| [x] | 7.2.1 | Share inventory slots, storage and access contracts across characters and vehicles. Separate equipment actions from storage. |
+| [x] | 7.2.2 | Validate range, availability, ownership and capacity for the entire transfer before moving items. |
+| [x] | 7.2.3 | Reuse the inventory dialog for any storage owner. Show equipment controls only when supported. |
+| [ ] | 7.2.4 | Open truck inventory with Q at the rear. Keep cab entry separate and allow cargo access on damaged trucks. Retire truck cargo shortcuts once rear access works. |
+| [ ] | 7.2.5 | Discover nearby trucks from player and friendly NPC dialogs. Measure reach from the cargo access point and verify transfers in both directions. |
+| [ ] | 7.2.6 | Persist exact cargo slot positions, migrate existing ordered cargo and verify item state, ammunition and ownership across saves. |
 | [ ] | 7.3 | Reconcile spawned, collected and destroyed objects. |
 | [ ] | 8.1 | Restore wildlife populations, groups and individual animals. |
 | [ ] | 8.2 | Restore wildlife routines, habitats, deaths and awareness. |
@@ -597,6 +603,26 @@ The prompt displays fuel, health, cargo count and the selected item.
   and properties such as ammunition. Missing vehicles keep their records for a
   later scene revision. New vehicles use scene defaults. Versions 1–7 keep their
   previous traversal behavior and gain vehicle records on the next save.
+
+### Phases 7.2.1–7.2.3 — Shared inventory dialog and transfers
+
+- **Open inventory.** Press **I** for the player or choose **View Inventory** from
+  a friendly NPC's interaction menu. The existing layout supports drag-and-drop,
+  Shift selection and Ctrl or Command selection. Use **Transfer** to move the
+  selection to a nearby character. The dropdown still lists the player and
+  friendly NPCs only. Trucks and boats retain **X**, **B** and **Y** for now.
+- **Storage.** `IStorageContainer` exposes `InventorySlots` and delegates item
+  handling to the owner. `IInventoryAccess` supplies labels, availability and
+  the position used for reach. `InventoryUI.ShowInventory` accepts a storage
+  owner. Only `IEquipmentUser` owners show equipment controls and shortcuts.
+  Items opt into **Use** through `CanUseFromInventory`, currently the flashlight.
+- **Transfer rules.** `InventoryTransferService` checks the 7.5 m limit again
+  on confirmation. It rejects self-transfers, disabled owners, duplicate or
+  stale items and insufficient space before changing equipment or ownership.
+  Items move in selection list order into the first available slots.
+- **Save compatibility.** Session version 8 is unchanged. Character inventories
+  retain empty slots. Vehicle cargo saves occupied items in order and reloads
+  them without gaps until Phase 7.2.6. No drawer inventory is enabled.
 
 ## Integration contract
 

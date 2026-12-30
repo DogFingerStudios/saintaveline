@@ -5,7 +5,6 @@ using SaintAveline.Combat;
 using UnityEngine;
 using System;
 using System.Collections.Generic;
-using System.Linq;
 
 using Assert = UnityEngine.Assertions.Assert;
 using UnityEngine.AI;
@@ -14,7 +13,7 @@ using UnityEngine.AI;
 // character, the class `PlayerEntity` inherits from this class, and is attached
 // to the root player GameObject.
 // For NPCs, the class BaseNPC inherits from this class.
-public class CharacterEntity : GameEntity, IAimProvider
+public class CharacterEntity : GameEntity, IAimProvider, IStorageContainer, IEquipmentUser
 {
     [SerializeField] public string Name = null!;
 
@@ -28,8 +27,41 @@ public class CharacterEntity : GameEntity, IAimProvider
 
     [SerializeField] public Transform EquippedItemPos = null!; // the positio where equipped items are held
 
-    private readonly List<ItemEntity?> _inventory = Enumerable.Repeat<ItemEntity?>(null, MaxInventorySize).ToList();
-    public IReadOnlyList<ItemEntity?> Inventory => _inventory.AsReadOnly();
+    private readonly InventorySlots _inventory = new(MaxInventorySize);
+    public IReadOnlyList<ItemEntity?> Inventory => _inventory;
+    public InventorySlots Slots => _inventory;
+    public virtual string InventoryTitle => $"{name}'s Inventory";
+    public virtual string TransferName => name;
+    public Vector3 AccessPosition => transform.position;
+    public bool IsAccessible => this && isActiveAndEnabled && EquippedItemPos;
+
+    public bool Owns(ItemEntity item) => item.OwnerEntity == this && _inventory.IndexOf(item) >= 0;
+
+    void IStorageContainer.ReleaseItem(ItemEntity item)
+    {
+        if (item == EquippedItem)
+        {
+            StowEquippedItem();
+        }
+        RemoveItemFromInventory(item);
+        item.OwnerEntity = null;
+    }
+
+    void IStorageContainer.ReceiveItem(ItemEntity item, int slot) => StoreItem(item, slot);
+
+    void IStorageContainer.Drop(ItemEntity item)
+    {
+        if (item == EquippedItem)
+        {
+            DropEquippedItem();
+            return;
+        }
+        DropItem(item);
+        item.OwnerEntity = null;
+    }
+
+    public bool CanEquip(ItemEntity item) =>
+        !TryGetComponent<FPSMovement>(out var movement) || movement.CanEquip(item);
 
     [SerializeField] private List<GameObject> _initialInventory = new List<GameObject>();
 
@@ -118,7 +150,7 @@ public class CharacterEntity : GameEntity, IAimProvider
         InventoryInitialized = true;
         foreach (var itemObj in _initialInventory)
         {
-            CreateInventoryItem(itemObj, FirstFreeSlot());
+            CreateInventoryItem(itemObj, _inventory.FirstFreeSlot());
         }
 
         if (_initialEquippedItemIndex != -1)
@@ -177,7 +209,7 @@ public class CharacterEntity : GameEntity, IAimProvider
             return;
         }
 
-        (_inventory[from], _inventory[to]) = (_inventory[to], _inventory[from]);
+        _inventory.Swap(from, to);
         if (_equippedItemIndex == from)
         {
             _equippedItemIndex = to;
@@ -188,21 +220,15 @@ public class CharacterEntity : GameEntity, IAimProvider
         }
     }
 
-    private int FirstFreeSlot()
-    {
-        for (int idx = 0; idx < _inventory.Count; idx++)
-        {
-            if (_inventory[idx] == null) return idx;
-        }
-
-        return -1;
-    }
-
     public int AddItemToInventory(ItemEntity item)
     {
-        if (_inventory.Contains(item)) return _inventory.IndexOf(item);
+        int existing = _inventory.IndexOf(item);
+        if (existing >= 0)
+        {
+            return existing;
+        }
 
-        var freeSlot = FirstFreeSlot();
+        var freeSlot = _inventory.FirstFreeSlot();
         if (freeSlot == -1) return -1;
 
         StoreItem(item, freeSlot);
@@ -234,7 +260,7 @@ public class CharacterEntity : GameEntity, IAimProvider
     public ItemEntity? SetEquippedItem(ItemEntity item, bool autoUnequip = false)
     {
         // AI: Reject an incompatible slot before disturbing the item already in hand.
-        if (TryGetComponent<FPSMovement>(out var movement) && !movement.CanEquip(item))
+        if (!CanEquip(item))
         {
             return null;
         }
