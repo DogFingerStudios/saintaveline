@@ -1,5 +1,6 @@
 %YAML 1.1
 %TAG !u! tag:unity3d.com,2011:
+# AI: Use the tailgate trigger for inventory and the chassis collider for driving.
 --- !u!1 &917089287
 GameObject:
   m_ObjectHideFlags: 0
@@ -631,6 +632,7 @@ GameObject:
   - component: {fileID: 431041154971942191}
   - component: {fileID: 7183385924590970820}
   - component: {fileID: 6016988864290832915}
+  - component: {fileID: 784310520031270726}
   m_Layer: 0
   m_Name: Truck_Zil130_TrailerDoor
   m_TagString: Untagged
@@ -725,12 +727,24 @@ BoxCollider:
     serializedVersion: 2
     m_Bits: 0
   m_LayerOverridePriority: 0
-  m_IsTrigger: 0
+  m_IsTrigger: 1
   m_ProvidesContacts: 0
-  m_Enabled: 0
+  m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 2.2549171, y: 0.7630225, z: 0.06758711}
-  m_Center: {x: 0, y: 0.38153437, z: -0.033811912}
+  m_Size: {x: 2.2549171, y: 2, z: 0.12}
+  m_Center: {x: 0, y: 0.55, z: -0.033811912}
+--- !u!114 &784310520031270726
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3237343769719362146}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 231c70eacf5d4eecaf520b41644abcbe, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: GameCore::InventoryAccessPoint
 --- !u!1 &3379647798256003136
 GameObject:
   m_ObjectHideFlags: 0
@@ -1465,6 +1479,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: GameCore::TruckEntity
   Health: 100
   MaxHealth: 100
+  _cargoAccess: {fileID: 784310520031270726}
+  _cargoName: Truck
   _driver: {fileID: 784310520031270002}
   _driverHead: {fileID: 784310520031270003}
   _mapIcon: {fileID: 21300000, guid: 095031a9a16e4ef8bc897619694c49e7, type: 3}

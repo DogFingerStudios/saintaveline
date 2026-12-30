@@ -1,6 +1,5 @@
 // AI: Share fuel use, damage, traversal registration and cargo transfers between road and water vehicles.
 using System.Collections.Generic;
-using System.Linq;
 using SaintAveline.Persistence;
 using UnityEngine;
 
@@ -21,7 +20,7 @@ public abstract class PoweredVehicle : GameEntity, ITraversalTarget, IStorageCon
 
     public InventorySlots Slots => _slots ??= new InventorySlots(_cargoCapacity);
     public virtual Vector3 AccessPosition => transform.position;
-    public bool IsAccessible => this && isActiveAndEnabled;
+    public virtual bool IsAccessible => this && isActiveAndEnabled;
     public virtual string TransferName => name;
     public string InventoryTitle => $"{TransferName} Inventory";
     public bool Owns(ItemEntity item) => !item.OwnerEntity && Slots.IndexOf(item) >= 0 && item.transform.parent == transform;
@@ -59,8 +58,6 @@ public abstract class PoweredVehicle : GameEntity, ITraversalTarget, IStorageCon
 
     public string TraversalId => _traversalId;
     public float FuelPercent => _fuelPercent;
-    // AI: Session 8 stores cargo in occupied order without gaps.
-    internal IReadOnlyList<ItemEntity> Cargo => Slots.Where(item => item).ToArray();
     public abstract bool TryCapture(FPSMovement movement, TraversalSnapshot state);
     public abstract bool TryResume(FPSMovement movement, TraversalSnapshot state);
 
@@ -135,12 +132,16 @@ public abstract class PoweredVehicle : GameEntity, ITraversalTarget, IStorageCon
             ? $"Took {item.ItemData.ItemName}." : error;
     }
 
-    internal void RestoreSupplies(float fuel, IEnumerable<ItemEntity> items)
+    internal void RestoreSupplies(float fuel, IEnumerable<(int Slot, ItemEntity Item)> items)
     {
         _fuelPercent = fuel;
         _selected = 0;
-        foreach (var item in Cargo)
+        foreach (var item in Slots)
         {
+            if (!item)
+            {
+                continue;
+            }
             if (Application.isPlaying)
             {
                 Destroy(item.gameObject);
@@ -150,11 +151,17 @@ public abstract class PoweredVehicle : GameEntity, ITraversalTarget, IStorageCon
                 DestroyImmediate(item.gameObject);
             }
         }
-        var restored = items.ToArray();
-        _slots = new InventorySlots(_cargoCapacity, restored.Length);
-        for (int i = 0; i < restored.Length; i++)
+        // AI: Preserve overflow slots when a designer reduces the authored capacity.
+        var restored = new List<(int Slot, ItemEntity Item)>(items);
+        int extent = restored.Count == 0 ? 0 : restored[restored.Count - 1].Slot + 1;
+        _slots = new InventorySlots(_cargoCapacity, extent);
+        foreach (var entry in restored)
         {
-            _slots[i] = restored[i];
+            Slots[entry.Slot] = entry.Item;
+        }
+        if (restored.Count > 0)
+        {
+            _selected = restored[0].Slot;
         }
     }
 

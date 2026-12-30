@@ -1,9 +1,9 @@
-// AI: Share normal and restored driver entry, movement suspension and safe exit.
+// AI: Keep cab controls separate from the parked vehicle inventory access point.
 #nullable enable
 using System.Collections.Generic;
 using UnityEngine;
 
-public abstract class VehicleEntity : PoweredVehicle, IPlayerControl, IVehicleAccess
+public abstract class VehicleEntity : PoweredVehicle, IPlayerControl
 {
     private readonly List<Behaviour> _suspended = new();
     private readonly List<Renderer> _hidden = new();
@@ -13,7 +13,13 @@ public abstract class VehicleEntity : PoweredVehicle, IPlayerControl, IVehicleAc
     private Vector3 _entryPosition;
     private bool _blocked;
 
-    public PoweredVehicle Vehicle => this;
+    [SerializeField] private InventoryAccessPoint? _cargoAccess;
+    [SerializeField] private string _cargoName = "Truck";
+    public override string TransferName => _cargoName;
+    public override Vector3 AccessPosition => _cargoAccess ? _cargoAccess!.Position : base.AccessPosition;
+    public override bool IsAccessible => base.IsAccessible && !Occupied &&
+        (_cargoAccess == null || _cargoAccess.Available);
+
     protected bool Occupied => _controls != null;
     protected Transform View => _cameras.TruckView;
     protected abstract bool CanPark { get; }
@@ -22,7 +28,8 @@ public abstract class VehicleEntity : PoweredVehicle, IPlayerControl, IVehicleAc
 
     public List<InteractionData> Interactions { get; } = new();
     internal bool InteractionBlocked => Occupied ? !CanPark || _blocked : !IsAlive;
-    public string HoverText => !Occupied
+    public string HoverText => $"{DrivingHint}\n{Status}";
+    private string DrivingHint => !Occupied
         ? (IsAlive ? "Press [Q] to enter truck" : "Truck disabled")
         : !CanPark ? "Stop to exit" : _blocked ? "Exit blocked — move the truck" : "Press [Q] to exit truck";
 

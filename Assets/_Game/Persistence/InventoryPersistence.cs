@@ -92,7 +92,7 @@ namespace SaintAveline.Persistence
             }
         }
 
-        internal IEnumerable<ItemEntity> RestoreCargo(Transform parent, InventoryPersistence.State state)
+        internal IEnumerable<(int Slot, ItemEntity Item)> RestoreCargo(Transform parent, InventoryPersistence.State state)
         {
             foreach (var entry in state.Items)
             {
@@ -101,7 +101,7 @@ namespace SaintAveline.Persistence
                 item.OnRemovePhysics();
                 item.gameObject.SetActive(false);
                 item.RestoreProperties(entry.Properties);
-                yield return item;
+                yield return (entry.Slot - 1, item);
             }
         }
 

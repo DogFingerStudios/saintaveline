@@ -66,9 +66,9 @@ Loading a game leaves the save files unchanged.
 | [x] | 7.2.1 | Share inventory slots, storage and access contracts across characters and vehicles. Separate equipment actions from storage. |
 | [x] | 7.2.2 | Validate range, availability, ownership and capacity for the entire transfer before moving items. |
 | [x] | 7.2.3 | Reuse the inventory dialog for any storage owner. Show equipment controls only when supported. |
-| [ ] | 7.2.4 | Open truck inventory with Q at the rear. Keep cab entry separate and allow cargo access on damaged trucks. Retire truck cargo shortcuts once rear access works. |
-| [ ] | 7.2.5 | Discover nearby trucks from player and friendly NPC dialogs. Measure reach from the cargo access point and verify transfers in both directions. |
-| [ ] | 7.2.6 | Persist exact cargo slot positions, migrate existing ordered cargo and verify item state, ammunition and ownership across saves. |
+| [x] | 7.2.4 | Open truck inventory with Q at the rear. Keep cab entry separate and allow cargo access on damaged trucks. Retire truck cargo shortcuts once rear access works. |
+| [x] | 7.2.5 | Discover nearby trucks from player and friendly NPC dialogs. Measure reach from the cargo access point and verify transfers in both directions. |
+| [x] | 7.2.6 | Persist exact cargo slot positions, migrate existing ordered cargo and verify item state, ammunition and ownership across saves. |
 | [ ] | 7.3 | Reconcile spawned, collected and destroyed objects. |
 | [ ] | 8.1 | Restore wildlife populations, groups and individual animals. |
 | [ ] | 8.2 | Restore wildlife routines, habitats, deaths and awareness. |
@@ -579,15 +579,17 @@ revision keeps its saved change for a future revision.
 
 ## Phase 7.2 — Vehicles and cargo
 
-While on foot, aim at the truck or boat helm within interaction range.
-The prompt displays fuel, health, cargo count and the selected item.
+While on foot, aim within interaction range. The cab and helm show fuel and
+health. The tailgate shows cargo occupancy.
 
-| Key | Action |
-| --- | --- |
-| X | Store the equipped item. A full hold leaves the item equipped. |
-| B | Select the next cargo item. Selection wraps to the first item. |
-| Y | Take the selected item into the first free inventory slot. A full inventory leaves cargo unchanged. |
-| Q | Use the existing driver controls. Stow equipment before piloting the boat. |
+| Target | Key | Action |
+| --- | --- | --- |
+| Truck cab | Q | Enter the truck. Stop before exiting. |
+| Truck tailgate | Q | Open Truck Inventory, even at zero health. |
+| Boat helm | Q | Start piloting with empty hands. |
+| Boat helm | X | Store the equipped item. A full hold leaves the item equipped. |
+| Boat helm | B | Select the next cargo item, skipping empty slots. |
+| Boat helm | Y | Take the selected item into the first free inventory slot. A full inventory leaves cargo unchanged. |
 
 - **Setup.** Give each placed truck or boat a unique **Traversal Id** (32 hexadecimal
   digits). Retain existing IDs across edits. Set **Fuel Percent** (default 100),
@@ -609,8 +611,7 @@ The prompt displays fuel, health, cargo count and the selected item.
 - **Open inventory.** Press **I** for the player or choose **View Inventory** from
   a friendly NPC's interaction menu. The existing layout supports drag-and-drop,
   Shift selection and Ctrl or Command selection. Use **Transfer** to move the
-  selection to a nearby character. The dropdown still lists the player and
-  friendly NPCs only. Trucks and boats retain **X**, **B** and **Y** for now.
+  selection to a nearby player, friendly NPC or parked truck.
 - **Storage.** `IStorageContainer` exposes `InventorySlots` and delegates item
   handling to the owner. `IInventoryAccess` supplies labels, availability and
   the position used for reach. `InventoryUI.ShowInventory` accepts a storage
@@ -620,9 +621,27 @@ The prompt displays fuel, health, cargo count and the selected item.
   on confirmation. It rejects self-transfers, disabled owners, duplicate or
   stale items and insufficient space before changing equipment or ownership.
   Items move in selection list order into the first available slots.
-- **Save compatibility.** Session version 8 is unchanged. Character inventories
-  retain empty slots. Vehicle cargo saves occupied items in order and reloads
-  them without gaps until Phase 7.2.6. No drawer inventory is enabled.
+
+### Phases 7.2.4–7.2.6 — Truck inventory and cargo slots
+
+- **Rear access.** The ZIL130_Cover prefab uses the existing box collider on
+  Truck_Zil130_TrailerDoor as a trigger. Its `InventoryAccessPoint` opens the
+  shared inventory dialog. The chassis retains driver entry and exit. The truck
+  no longer uses **X**, **B** or **Y**. The boat retains those shortcuts.
+- **Transfers.** In the player or friendly NPC inventory, select one or more items,
+  choose **Truck** and press **Transfer**. Open the tailgate inventory to transfer
+  items back. The 7.5 m limit runs from the character to the tailgate trigger
+  center. The truck must be unoccupied. Drag items to reorder them or use **Drop**
+  to place them behind the truck. Equipment actions are hidden for cargo.
+- **Scene setup.** The existing prefab already links **Cargo Access** to the
+  tailgate. Give additional trucks distinct **Cargo Name** labels and unique
+  **Traversal Id** values. Access points register when enabled and unregister
+  when disabled. Drawers remain outside this inventory system.
+- **Persistence.** Session version 8 now writes version 2 of `game.vehicles`.
+  Each occupied slot retains its one-based index and item properties, including
+  ammunition and flashlight state. Version 1 loads its original consecutive slots
+  and upgrades on the next save. Reducing capacity keeps high occupied slots
+  accessible and blocks new transfers while the hold is full.
 
 ## Integration contract
 

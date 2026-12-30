@@ -1,4 +1,4 @@
-// AI: Restore placed vehicles by traversal ID before the player resumes driving.
+// AI: Restore placed vehicles and their exact cargo slots before the player resumes driving.
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -64,15 +64,15 @@ namespace SaintAveline.Persistence
                     Fuel = vehicle.FuelPercent,
                     Health = vehicle.Health,
                     MaxHealth = vehicle.MaxHealth,
-                    Cargo = _inventory.Capture(vehicle.Cargo, null)
+                    Cargo = _inventory.Capture(vehicle.Slots, null)
                 });
             }
-            return new State { Version = 1, Vehicles = records.ToArray() };
+            return new State { Version = 2, Vehicles = records.ToArray() };
         }
 
         protected override void Validate(State state)
         {
-            if (state.Version != 1 || state.Vehicles == null)
+            if (state.Version is < 1 or > 2 || state.Vehicles == null)
             {
                 throw new InvalidDataException("Invalid vehicle section.");
             }
@@ -88,13 +88,15 @@ namespace SaintAveline.Persistence
                     throw new InvalidDataException("Invalid vehicle ID, pose, fuel or health.");
                 }
                 _inventory.Validate(entry.Cargo);
-                for (int i = 0; i < entry.Cargo.Items.Length; i++)
+                // AI: Version 1 stored consecutive slots. Version 2 permits gaps in ascending order.
+                int previous = 0;
+                foreach (var item in entry.Cargo.Items)
                 {
-                    var item = entry.Cargo.Items[i];
-                    if (item.Equipped || item.Slot != i + 1)
+                    if (item.Equipped || item.Slot <= previous || (state.Version == 1 && item.Slot != previous + 1))
                     {
-                        throw new InvalidDataException("Cargo must be stored in order without equipped items.");
+                        throw new InvalidDataException("Invalid cargo slot order or equipped cargo.");
                     }
+                    previous = item.Slot;
                 }
             }
         }

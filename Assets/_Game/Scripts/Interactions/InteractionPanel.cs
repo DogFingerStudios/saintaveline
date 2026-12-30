@@ -73,7 +73,7 @@ internal sealed class InteractionPanel
         string? message = hint ?? target?.HoverText;
         if (target is IVehicleAccess access && access.Vehicle)
         {
-            message += "\n" + (truck ? truck.Status : access.Vehicle.CargoHint);
+            message += "\n" + access.Vehicle.CargoHint;
         }
         if (string.IsNullOrEmpty(message))
         {

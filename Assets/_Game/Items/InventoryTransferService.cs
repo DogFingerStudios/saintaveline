@@ -6,6 +6,10 @@ using UnityEngine;
 public static class InventoryTransferService
 {
     private const float _reach = 7.5f;
+    private static readonly HashSet<IStorageContainer> _containers = new();
+
+    internal static void Register(IStorageContainer container) => _containers.Add(container);
+    internal static void Unregister(IStorageContainer container) => _containers.Remove(container);
 
     public static IEnumerable<IStorageContainer> Nearby(IStorageContainer source)
     {
@@ -20,6 +24,13 @@ public static class InventoryTransferService
         if (player && player.TryGetComponent<IStorageContainer>(out var recipient) && CanReach(source, recipient))
         {
             yield return recipient;
+        }
+        foreach (var container in _containers)
+        {
+            if (CanReach(source, container))
+            {
+                yield return container;
+            }
         }
     }
 

@@ -1,4 +1,4 @@
-// AI: Exercise clock, weather, world objects, vehicles, player waypoints, inventory transfers, traversal and NPC behavior and persistence with isolated saves, plus Editor overlay controls.
+// AI: Exercise clock, weather, world objects, vehicle cargo, player waypoints, inventory transfers, traversal and NPC behavior and persistence with isolated saves, plus Editor overlay controls.
 using System;
 using System.IO;
 using System.Reflection;
@@ -779,7 +779,7 @@ public sealed class WorldPersistenceTests
         Assert.AreSame(light, player.Inventory[0]);
         Assert.AreSame(other, player.Inventory[1]);
         Assert.AreSame(player, light.OwnerEntity);
-        Assert.IsEmpty(truck.Cargo);
+        Assert.AreEqual(0, truck.Slots.Occupied);
     }
 
     [Test]
@@ -803,7 +803,151 @@ public sealed class WorldPersistenceTests
         Assert.AreSame(gun, player.Inventory[0]);
         Assert.IsTrue(InventoryTransferService.TryTransfer(truck, player, new[] { light }, out error), error);
         Assert.AreSame(light, player.Inventory[1]);
-        Assert.IsEmpty(truck.Cargo);
+        Assert.AreEqual(0, truck.Slots.Occupied);
+    }
+
+    [Test]
+    public void TruckPrefabSeparatesRearInventoryFromCabAndMeasuresReachAtTailgate()
+    {
+        var prefab = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>(
+            "Assets/_Game/Vehicles/ZIL130_MilitaryTruck/Prefabs/ZIL130_Cover.prefab");
+        var truck = UnityEngine.Object.Instantiate(prefab, _host.transform).GetComponent<TruckEntity>();
+        truck.transform.localScale = Vector3.one;
+        truck.transform.rotation = Quaternion.Euler(0, 75, 0);
+        var access = truck.GetComponentInChildren<InventoryAccessPoint>();
+        var trigger = access.GetComponent<BoxCollider>();
+        var chassis = truck.GetComponent<BoxCollider>();
+        Assert.IsTrue(trigger.enabled && trigger.isTrigger);
+        Assert.IsTrue(chassis.enabled && !chassis.isTrigger);
+        Assert.AreSame(truck, chassis.GetComponent<IInteractable>());
+        Assert.AreSame(access, trigger.GetComponent<IInteractable>());
+        Assert.IsNull(truck.GetComponent<IVehicleAccess>());
+        Assert.AreEqual(access.Position, truck.AccessPosition);
+        Assert.Less(truck.transform.InverseTransformPoint(access.Position).z, chassis.center.z - chassis.size.z / 2);
+        StringAssert.Contains("enter truck", truck.HoverText);
+
+        var player = CreatePlayer();
+        var npc = CreateNPC(Guid.NewGuid().ToString("N"));
+        var flags = BindingFlags.Instance | BindingFlags.NonPublic;
+        typeof(InventoryAccessPoint).GetMethod("OnEnable", flags).Invoke(access, null);
+        try
+        {
+            player.transform.position = access.Position - truck.transform.forward * 7f;
+            npc.transform.position = access.Position + Vector3.right;
+            Assert.Greater(Vector3.Distance(player.transform.position, truck.transform.position), 7.5f);
+            Assert.Contains(truck, new System.Collections.Generic.List<IStorageContainer>(InventoryTransferService.Nearby(player)));
+            Assert.Contains(truck, new System.Collections.Generic.List<IStorageContainer>(InventoryTransferService.Nearby(npc)));
+            truck.TakeDamage(truck.Health);
+            StringAssert.Contains("disabled", truck.HoverText);
+            StringAssert.Contains("view inventory", access.HoverText);
+            var item = Give(player, "Flashlight/PF_Flashlight");
+            Assert.IsTrue(InventoryTransferService.TryTransfer(player, truck, new[] { item }, out _));
+            Assert.IsTrue(InventoryTransferService.TryTransfer(truck, npc, new[] { item }, out _));
+            Assert.IsTrue(InventoryTransferService.TryTransfer(npc, truck, new[] { item }, out _));
+            player.transform.position = access.Position + Vector3.right * 8f;
+            Assert.IsFalse(InventoryTransferService.TryTransfer(truck, player, new[] { item }, out _));
+            Assert.IsTrue(truck.Owns(item));
+            player.transform.position = access.Position;
+            Assert.IsTrue(InventoryTransferService.TryTransfer(truck, player, new[] { item }, out _));
+            trigger.enabled = false;
+            Assert.IsFalse(InventoryTransferService.CanReach(player, truck));
+        }
+        finally
+        {
+            typeof(InventoryAccessPoint).GetMethod("OnDisable", flags).Invoke(access, null);
+        }
+        trigger.enabled = true;
+        CollectionAssert.DoesNotContain(InventoryTransferService.Nearby(player), truck);
+    }
+
+    [TestCase(1)]
+    [TestCase(2)]
+    public void OrderedAndSparseCargoKeepOwnershipAndItemStateAcrossTwoLoads(int version)
+    {
+        string key = Guid.NewGuid().ToString("N");
+        var player = CreatePlayer();
+        var truck = CreateTruck(key);
+        var pistol = (Pistol1Entity)Give(player, "Pistol1/PF_Pistol1");
+        Assert.IsTrue(pistol.Ammunition.TryConsumeRound());
+        var light = (FlashlightEntity)Give(player, "Flashlight/PF_Flashlight");
+        light.FlashlightLight.enabled = true;
+        Assert.IsTrue(InventoryTransferService.TryTransfer(player, truck, new ItemEntity[] { pistol, light }, out _));
+        int gunSlot = version == 1 ? 0 : 5;
+        int lightSlot = version == 1 ? 1 : 11;
+        truck.SwapInventorySlots(0, gunSlot);
+        truck.SwapInventorySlots(1, lightSlot);
+        var slot = new GameSession(_storage, "Game", () => 0).WithPlayer(player).Save("Cargo");
+        var data = _storage.Read(slot);
+        var section = Array.Find(data.Sections, entry => entry.Id == "game.vehicles");
+        var state = JsonUtility.FromJson<VehiclePersistence.State>(section.Json);
+        Assert.AreEqual(2, state.Version);
+        state.Version = version;
+        section.Json = JsonUtility.ToJson(state);
+        _storage.Write(slot, data);
+        for (int pass = 0; pass < 2; pass++)
+        {
+            RemoveWorld();
+            var pending = SessionLoad.PrepareLatest(_storage, "Game", () => 0);
+            CreateWorld();
+            player = CreatePlayer();
+            truck = CreateTruck(key);
+            var settings = new UnityEditor.SerializedObject(truck);
+            settings.FindProperty("_cargoCapacity").intValue = 2;
+            settings.ApplyModifiedPropertiesWithoutUndo();
+            var session = pending.Complete("Game", player);
+            Assert.AreEqual(2, truck.Slots.Occupied);
+            Assert.AreEqual(0, player.Slots.Occupied);
+            pistol = (Pistol1Entity)truck.Slots[gunSlot];
+            light = (FlashlightEntity)truck.Slots[lightSlot];
+            Assert.IsTrue(truck.Owns(light));
+            Assert.IsTrue(truck.Owns(pistol));
+            Assert.AreEqual(11, pistol.LoadedRounds);
+            Assert.AreEqual(36, pistol.SpareRounds);
+            Assert.IsTrue(light.FlashlightLight.enabled);
+            StringAssert.Contains(pistol.ItemData.ItemName, truck.CargoHint);
+            session.Overwrite(_storage.Discover().Latest);
+        }
+        Assert.IsTrue(InventoryTransferService.TryTransfer(truck, player, new ItemEntity[] { light, pistol }, out _));
+        Assert.AreEqual(0, truck.Slots.Occupied);
+        Assert.AreSame(player, pistol.OwnerEntity);
+        Assert.AreEqual(11, pistol.LoadedRounds);
+    }
+
+    [TestCase("duplicate")]
+    [TestCase("equipped")]
+    [TestCase("legacy gap")]
+    [TestCase("invalid slot")]
+    public void InvalidCargoSlotsFailBeforeSceneChange(string problem)
+    {
+        var truck = CreateTruck(Guid.NewGuid().ToString("N"));
+        var player = CreatePlayer();
+        var item = Give(player, "Flashlight/PF_Flashlight");
+        Assert.IsTrue(InventoryTransferService.TryTransfer(player, truck, new[] { item }, out _));
+        var slot = new GameSession(_storage, "Game", () => 0).WithPlayer(player).Save("Cargo");
+        var data = _storage.Read(slot);
+        var section = Array.Find(data.Sections, entry => entry.Id == "game.vehicles");
+        var state = JsonUtility.FromJson<VehiclePersistence.State>(section.Json);
+        var cargo = state.Vehicles[0].Cargo;
+        var entry = cargo.Items[0];
+        switch (problem)
+        {
+            case "duplicate":
+                cargo.Items = new[] { entry, entry };
+                break;
+            case "equipped":
+                entry.Equipped = true;
+                break;
+            case "legacy gap":
+                state.Version = 1;
+                entry.Slot = 3;
+                break;
+            case "invalid slot":
+                entry.Slot = CharacterEntity.MaxInventorySize + 1;
+                break;
+        }
+        section.Json = JsonUtility.ToJson(state);
+        _storage.Write(slot, data);
+        Assert.IsNull(SessionLoad.PrepareLatest(_storage, "Game", () => 0));
     }
 
     [Test]
@@ -841,10 +985,10 @@ public sealed class WorldPersistenceTests
         Assert.AreEqual(75, restored.FuelPercent, .001f);
         Assert.AreEqual(new Vector3(74, 1, 13), restored.transform.position);
         Assert.AreEqual(68, restored.transform.eulerAngles.y, .01f);
-        Assert.AreEqual(1, restored.Cargo.Count);
+        Assert.AreEqual(1, restored.Slots.Occupied);
         destination.transform.position = restored.AccessPosition;
         restored.Take(destination);
-        Assert.IsEmpty(restored.Cargo);
+        Assert.AreEqual(0, restored.Slots.Occupied);
         var taken = (FlashlightEntity)destination.Inventory[0];
         Assert.AreSame(destination, taken.OwnerEntity);
         Assert.IsTrue(taken.FlashlightLight.enabled);
@@ -869,11 +1013,11 @@ public sealed class WorldPersistenceTests
             Give(player, "Flashlight/PF_Flashlight");
         }
         truck.Take(player);
-        Assert.AreEqual(2, truck.Cargo.Count);
+        Assert.AreEqual(2, truck.Slots.Occupied);
         player.ClearInventory();
         truck.Take(player);
         Assert.AreSame(first, player.Inventory[0]);
-        Assert.AreEqual(1, truck.Cargo.Count);
+        Assert.AreEqual(1, truck.Slots.Occupied);
     }
 
     [TestCase(7)]
