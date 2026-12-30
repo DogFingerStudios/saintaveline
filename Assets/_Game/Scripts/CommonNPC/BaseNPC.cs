@@ -1,4 +1,4 @@
-// AI: Manage common NPC movement, hearing, composure and muzzle-relative aim. Wildlife calls give location cues only.
+// AI: Manage NPC movement, hearing, composure and aim. Resume saved behavior after movement initializes.
 #nullable enable
 using SaintAveline.Combat;
 
@@ -11,6 +11,10 @@ using UnityEngine.Assertions;
 
 public class BaseNPC : CharacterEntity, IHearingSensor
 {
+    [SerializeField, Tooltip("Unique 32-digit hexadecimal save ID for this scene instance.")]
+    private string _persistentId = string.Empty;
+    public string PersistentId => _persistentId;
+
     private static WaitForSeconds _waitForSeconds0_4 = new WaitForSeconds(0.4f);
 
     // TODO: Come back in here and clean up these ugly variable names
@@ -20,7 +24,7 @@ public class BaseNPC : CharacterEntity, IHearingSensor
     public AudioSource AudioSource { get => _audioSource; }
 
     [SerializeField]
-    EntityProfile _entityProfile = null!;
+    private EntityProfile _entityProfile = new();
     public EntityProfile Profile
     {
         get => _entityProfile;
@@ -72,7 +76,32 @@ public class BaseNPC : CharacterEntity, IHearingSensor
     public virtual string HelpText => $"{this.name}";
     public virtual void OnFocus() { }
     public virtual void OnDefocus() { }
-    public virtual void Interact(GameEntity? interactor = null) { }
+    public List<InteractionData> Interactions { get; } = new();
+
+    public virtual void Interact(GameEntity? interactor = null)
+    {
+        if (!IsAlive || Interactions.Count == 0)
+        {
+            return;
+        }
+
+        var menu = InteractionManager.Instance;
+        InputManager.Instance.SetInputState(InputState.InteractionMenu);
+        menu.OnInteractionAction += DoInteraction;
+        var actions = Interactions;
+#if UNITY_EDITOR
+        actions = menu.MentalOverlay.MenuFor(this);
+#endif
+        menu.OpenMenu(actions);
+    }
+
+#if UNITY_EDITOR
+    [ItemAction(NPCMentalOverlay.ActionKey)]
+    private void ToggleMentalState()
+    {
+        InteractionManager.Instance.MentalOverlay.Toggle(this);
+    }
+#endif
 
 #endregion
 
@@ -159,6 +188,7 @@ public class BaseNPC : CharacterEntity, IHearingSensor
             _walking = new NPCWalkingState(this, agent);
             _movement.SetState(_walking);
         }
+        stateMachine.Resume();
     }
 
     public void Panic()
@@ -185,6 +215,11 @@ public class BaseNPC : CharacterEntity, IHearingSensor
 
     protected override void Update()
     {
+        // AI: Unity still calls Update while the loading screen or pause menu holds time.
+        if (Time.timeScale == 0f)
+        {
+            return;
+        }
         _entityProfile.MentalState.Tick();
         _movement.Update();
         stateMachine.Update();
@@ -200,6 +235,10 @@ public class BaseNPC : CharacterEntity, IHearingSensor
         if (_walking != null && IsAlive)
         {
             _movement.SetState(_walking);
+        }
+        if (didStart)
+        {
+            stateMachine.Resume();
         }
         StimulusBus.Register(this);
         StimulusBus.OnSoundEmitted += HandleSound;
@@ -219,7 +258,7 @@ public class BaseNPC : CharacterEntity, IHearingSensor
         {
             return;
         }
-        this.Profile.MentalState.Composure = Mathf.Min(0f, this.Profile.MentalState.Composure - 0.2f);
+        Profile.MentalState.Agitate();
     }
 
     public override ShotAim Aim(Vector3 muzzle, float range)

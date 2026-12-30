@@ -1,3 +1,4 @@
+// AI: Enable inventory use and restore the flashlight switch without playing the interaction sound.
 using UnityEngine;
 
 [System.Serializable]
@@ -6,6 +7,22 @@ public class FlashlightEntity : ItemEntity
     [SerializeField] public Light FlashlightLight;
 
     private AudioSource _click;
+
+    public override bool CanUseFromInventory => true;
+    internal override string CaptureProperties() => FlashlightLight.enabled ? "on" : "off";
+
+    internal override void ValidateProperties(string properties)
+    {
+        if (!FlashlightLight || (properties != "on" && properties != "off"))
+        {
+            throw new System.IO.InvalidDataException("Invalid flashlight state.");
+        }
+    }
+
+    internal override void RestoreProperties(string properties)
+    {
+        FlashlightLight.enabled = properties == "on";
+    }
 
     protected override void Awake()
     {

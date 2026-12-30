@@ -1,19 +1,33 @@
+// AI: Resume tracking without replaying the warning or resetting the saved deadline.
 #nullable enable
+using SaintAveline.Persistence;
 using System;
 using UnityEngine;
 
-[NPCStateTag("EnemyFollow")]
+[NPCStateTag(EnemyFollowState.Key)]
 public class EnemyFollowState : NPCTrackingState
 {
+    internal const string Key = "EnemyFollow";
+    internal const string Warning = "getbackinside";
+
+    internal override NPCBehavior Capture(NPCRelationships actors)
+    {
+        var frame = CaptureTracking(Key, actors);
+        frame.FollowFor = NPCBehavior.Remaining(_followStopTime);
+        return frame;
+    }
+
+    internal EnemyFollowState(BaseNPC npc, GameEntity target, NPCBehavior frame) : this(npc, target)
+    {
+        RestoreTracking(frame);
+        _followStopTime = Time.time + frame.FollowFor;
+    }
+
     private AudioClip? _getBackInsideSound;
 
     private readonly GameEntity _targetEntity;
 
-    // TODO: this is a poor man's way to stop chasing, eventually we will want to be a 
-    // little smarter -- for example, if the NPC cannot "see" the Target, then the NPC could
-    // go to the last position it saw the Target, and if the Target is not in range or
-    // not visible, then the NPC could return to previous state
-    private float _detectionRange;
+
 
     /// <summary>
     ///  how long we've been following the target
@@ -24,17 +38,14 @@ public class EnemyFollowState : NPCTrackingState
     /// <param name="npc">The NPC to which this state is attached.</param>
     /// <param name="target">The Target Transform that the NPC will pursue.</param>
     public EnemyFollowState(BaseNPC npc, GameEntity target)
-        : base(npc)
+        : base(npc, target.transform)
     {
-        // TODO: CHANGE ME!!
-        this.NPC!.Target = target.transform;
-
         if (this.NPC is not EnemyNPC)
         {
             throw new System.Exception("BaseNPC is not an EnemyNPC. Cannot enter pursue state.");
         }
 
-        _targetEntity = this.NPC!.Target!.GetComponent<GameEntity>();
+        _targetEntity = target;
         _getBackInsideSound = Resources.Load<AudioClip>("Sounds/GetBackInside");
     }
 
@@ -45,21 +56,16 @@ public class EnemyFollowState : NPCTrackingState
             throw new System.Exception("NavMeshAgent component is missing on the NPC.");
         }
 
-        _detectionRange = this.NPC.DetectionDistance;
+        base.Enter();
         _followStopTime = Time.time + FollowTimeout;
 
-        this.NPC!.Group.TakeAction(new GroupAction { ID = "getbackinside", 
+        this.NPC!.Group.TakeAction(new GroupAction { ID = Warning,
             Action = () => this.NPC!.AudioSource.PlayOneShot(_getBackInsideSound), Cooldown = 5, Initiator = this.NPC! });
-    }
-
-    public override void Exit()
-    {
-        // nothing to do
     }
 
     protected override NPCStateReturnValue? UpdateOnGround()
     {
-        if (!_targetEntity!.IsAlive)
+        if (!_targetEntity || !_targetEntity.IsAlive)
         {
             // Target is dead, go back to idle state
             NPC!.Movement!.Stop();

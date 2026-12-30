@@ -1,4 +1,4 @@
-// AI: Track the player for wildlife proximity and handle player death and provide camera-based weapon aim.
+// AI: Provide player inventory labels and track health, wildlife proximity and camera-based weapon aim.
 using SaintAveline.Combat;
 using System.Collections.Generic;
 using UnityEngine;
@@ -6,6 +6,11 @@ using UnityEngine.SceneManagement;
 
 public class PlayerEntity : CharacterEntity
 {
+    public override string InventoryTitle => "Inventory";
+    public override string TransferName => "Player";
+
+    internal override IAmmunition AmmunitionFor(IAmmunition magazine) => magazine;
+
     private Dictionary<string, Vector3> _labeledPoints = new Dictionary<string, Vector3>();
     public Dictionary<string, Vector3> LabeledPoints { get => _labeledPoints; set => _labeledPoints = value; }
 

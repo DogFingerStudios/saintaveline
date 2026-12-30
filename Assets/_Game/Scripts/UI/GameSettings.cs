@@ -1,3 +1,5 @@
+// AI: GameSettings loads, validates and atomically saves player preferences.
+using SaintAveline.Persistence;
 using System;
 using System.IO;
 using UnityEngine;
@@ -79,19 +81,9 @@ namespace SaintAveline
             var next = values.Copy();
             ClampVolumes(next);
             string path = FilePath;
-            string temporary = path + ".tmp";
             try
             {
-                Directory.CreateDirectory(Application.persistentDataPath);
-                File.WriteAllText(temporary, JsonUtility.ToJson(next, true));
-                if (File.Exists(path))
-                {
-                    File.Replace(temporary, path, null);
-                }
-                else
-                {
-                    File.Move(temporary, path);
-                }
+                AtomicFile.Write(path, JsonUtility.ToJson(next, true));
                 _current = next;
                 error = null;
                 return true;

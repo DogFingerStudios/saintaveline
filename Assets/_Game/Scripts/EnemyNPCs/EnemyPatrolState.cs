@@ -1,13 +1,31 @@
-// AI: EnemyPatrolState handles nearby gunshots and wildlife alarms during enemy behavior.
+// AI: Resume the patrol waypoint and scan timer, including queued investigations.
 #nullable enable
+using SaintAveline.Persistence;
 
 using UnityEngine;
 using UnityEngine.AI;
 using System.Linq;
 
-[NPCStateTag("EnemyPatrol")]
+[NPCStateTag(EnemyPatrolState.Key)]
 public class EnemyPatrolState : NPCState
 {
+    internal const string Key = "EnemyPatrol";
+
+    internal override NPCState? Pending => _nextState;
+
+    internal override NPCBehavior Capture(NPCRelationships actors) => new()
+    {
+        Kind = Key,
+        Waypoint = _currentIndex,
+        ScanElapsed = _timer
+    };
+
+    internal EnemyPatrolState(EnemyNPC npc, NPCBehavior frame) : this(npc)
+    {
+        _currentIndex = frame.Waypoint;
+        _timer = frame.ScanElapsed;
+    }
+
     private NavMeshAgent _agent;
     private readonly EnemyNPC _enemyNPC;
 
@@ -46,25 +64,21 @@ public class EnemyPatrolState : NPCState
 
     public override void Enter()
     {
-        try
+        if (_currentIndex >= _enemyNPC.PatrolPoints.Length || !_enemyNPC.PatrolPoints[_currentIndex])
         {
-            if (_enemyNPC.PatrolPoints.Length == 0)
-            {
-                throw new System.Exception("EnemyNPC has no patrol points assigned. Cannot enter patrol state.");
-            }
-
-            _agent.SetDestination(_enemyNPC.PatrolPoints[_currentIndex].position);
+            NPC!.setState(new EnemyIdleState(_enemyNPC));
+            return;
         }
-        catch 
-        {
-            _nextState = new EnemyIdleState(_enemyNPC);
-        }
+        _agent.isStopped = false;
+        _agent.SetDestination(_enemyNPC.PatrolPoints[_currentIndex].position);
     }
 
     public override NPCStateReturnValue? Update()
     {
         if (_nextState != null)
         {
+            // AI: Push once when the transition commits, even if several sounds arrived.
+            NPC!.PushState(this);
             return new NPCStateReturnValue(
                 NPCStateReturnValue.ActionType.ChangeState,
                 _nextState
@@ -109,7 +123,6 @@ public class EnemyPatrolState : NPCState
 
         if (stim.PromptsInvestigation)
         {
-            this.NPC!.PushState(this);
             _nextState = new EnemyInvestigateState(_enemyNPC, stim.Position);
         }
     }

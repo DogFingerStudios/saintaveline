@@ -12,6 +12,7 @@ using UnityEngine.SceneManagement;
 
 internal sealed class GameNavigationMenu : EditorWindow
 {
+    private const string _navigationRoot = "Assets/_Game/Scenes/Game/Navigation";
     private const string _scene = "Assets/_Game/Scenes/Game.unity";
     [NonSerialized] private GroundProfile[] _profiles;
     [NonSerialized] private NavigationZone[] _zones;
@@ -257,6 +258,10 @@ internal sealed class GameNavigationMenu : EditorWindow
                 Run(true);
             }
         }
+        if (GUILayout.Button("Bake All Crossings Only"))
+        {
+            BakeAllCrossings();
+        }
         using (new EditorGUI.DisabledScope(_agents.Count == 0))
         {
             if (GUILayout.Button("Check Downtown Crossings"))
@@ -268,6 +273,90 @@ internal sealed class GameNavigationMenu : EditorWindow
             }
         }
         EditorGUILayout.EndScrollView();
+    }
+
+    private static ZoneCrossingBake GetCrossings(GroundProfile profile)
+    {
+        if (profile.Crossings)
+        {
+            return profile.Crossings;
+        }
+        string path = $"{_navigationRoot}/{profile.name.Replace(" ", "")}Crossings.asset";
+        var bake = AssetDatabase.LoadAssetAtPath<ZoneCrossingBake>(path);
+        if (!bake)
+        {
+            bake = CreateInstance<ZoneCrossingBake>();
+            AssetDatabase.CreateAsset(bake, path);
+        }
+        profile.AssignCrossings(bake);
+        EditorUtility.SetDirty(profile);
+        AssetDatabase.SaveAssetIfDirty(profile);
+        return bake;
+    }
+
+    private static void SaveCrossings(ZoneCrossingBake bake)
+    {
+        EditorUtility.SetDirty(bake);
+        AssetDatabase.SaveAssetIfDirty(bake);
+    }
+
+    private static Terrain[] IslandTerrains(Scene scene)
+    {
+        // AI: Use the same terrain order as runtime sampling, including prefab instances.
+        var terrains = Terrain.activeTerrains
+            .Where(terrain => terrain.gameObject.scene == scene && terrain.isActiveAndEnabled && terrain.terrainData)
+            .ToArray();
+        if (terrains.Length == 0)
+        {
+            throw new InvalidOperationException("Enable the island terrain before baking crossings.");
+        }
+        return terrains;
+    }
+
+    private void BakeAllCrossings()
+    {
+        var terrains = IslandTerrains(_zones[0].gameObject.scene);
+        var tiles = _zones.SelectMany(zone => zone.GetComponentsInChildren<GroundNavigationSurface>()).ToArray();
+        foreach (var profile in _profiles)
+        {
+            var group = tiles.Where(tile => tile.Profile == profile).ToArray();
+            if (group.Length != _zones.Length || group.Any(tile => !tile.isActiveAndEnabled ||
+                !tile.Surface.isActiveAndEnabled || !tile.Surface.navMeshData || tile.Surface.agentTypeID != profile.AgentTypeID))
+            {
+                throw new InvalidOperationException($"Check all active tiles and saved bakes for {profile.name}.");
+            }
+
+            // AI: Reconnect in grid order so each pair is sampled once, including edges without links.
+            var candidate = CreateInstance<ZoneCrossingBake>();
+            try
+            {
+                foreach (var tile in group)
+                {
+                    tile.Disconnect();
+                }
+                foreach (var tile in group)
+                {
+                    tile.RefreshLinks(candidate, terrains);
+                }
+                if (candidate.Count != 60)
+                {
+                    throw new InvalidOperationException($"Expected 60 boundaries for {profile.name}, found {candidate.Count}. Check the zone grid.");
+                }
+                var bake = GetCrossings(profile);
+                candidate.name = bake.name;
+                EditorUtility.CopySerialized(candidate, bake);
+                SaveCrossings(bake);
+                Debug.Log($"[Navigation] Baked {bake.Count} boundaries for {profile.name}.", bake);
+            }
+            finally
+            {
+                DestroyImmediate(candidate);
+                foreach (var tile in group)
+                {
+                    tile.EnsureConnected();
+                }
+            }
+        }
     }
 
     private void Run(bool changedOnly)
@@ -401,6 +490,9 @@ internal sealed class GameNavigationMenu : EditorWindow
     {
         var surface = owner.Surface;
         var saved = surface.navMeshData;
+        var terrains = IslandTerrains(owner.gameObject.scene);
+        var crossings = GetCrossings(owner.Profile);
+        bool committed = false;
         owner.Disconnect();
         surface.RemoveData();
         try
@@ -424,19 +516,20 @@ internal sealed class GameNavigationMenu : EditorWindow
             }
             else
             {
-                const string root = "Assets/_Game/Scenes/Game/Navigation";
                 string cell = _candidate.name.Substring(0, _candidate.name.LastIndexOf('_'));
-                if (!AssetDatabase.IsValidFolder($"{root}/{cell}"))
+                if (!AssetDatabase.IsValidFolder($"{_navigationRoot}/{cell}"))
                 {
-                    AssetDatabase.CreateFolder(root, cell);
+                    AssetDatabase.CreateFolder(_navigationRoot, cell);
                 }
-                string path = AssetDatabase.GenerateUniqueAssetPath($"{root}/{cell}/{_candidate.name}.asset");
+                string path = AssetDatabase.GenerateUniqueAssetPath($"{_navigationRoot}/{cell}/{_candidate.name}.asset");
                 AssetDatabase.CreateAsset(_candidate, path);
                 saved = _candidate;
                 EditorUtility.SetDirty(surface);
                 EditorSceneManager.MarkSceneDirty(surface.gameObject.scene);
             }
             _candidate = null;
+            committed = true;
+            crossings.Invalidate(saved);
         }
         finally
         {
@@ -444,8 +537,9 @@ internal sealed class GameNavigationMenu : EditorWindow
             surface.RemoveData();
             surface.navMeshData = saved;
             surface.AddData();
-            owner.RefreshLinks();
+            owner.RefreshLinks(committed ? crossings : null, terrains);
         }
+        SaveCrossings(crossings);
         Debug.Log($"[Navigation] Saved {zone.name} / {owner.Profile.name} and refreshed its crossings.", owner);
     }
 

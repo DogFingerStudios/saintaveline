@@ -1,8 +1,9 @@
+// AI: Keep cab controls separate from the parked vehicle inventory access point.
 #nullable enable
 using System.Collections.Generic;
 using UnityEngine;
 
-public abstract class VehicleEntity : GameEntity, IPlayerControl
+public abstract class VehicleEntity : PoweredVehicle, IPlayerControl
 {
     private readonly List<Behaviour> _suspended = new();
     private readonly List<Renderer> _hidden = new();
@@ -12,6 +13,13 @@ public abstract class VehicleEntity : GameEntity, IPlayerControl
     private Vector3 _entryPosition;
     private bool _blocked;
 
+    [SerializeField] private InventoryAccessPoint? _cargoAccess;
+    [SerializeField] private string _cargoName = "Truck";
+    public override string TransferName => _cargoName;
+    public override Vector3 AccessPosition => _cargoAccess ? _cargoAccess!.Position : base.AccessPosition;
+    public override bool IsAccessible => base.IsAccessible && !Occupied &&
+        (_cargoAccess == null || _cargoAccess.Available);
+
     protected bool Occupied => _controls != null;
     protected Transform View => _cameras.TruckView;
     protected abstract bool CanPark { get; }
@@ -20,7 +28,8 @@ public abstract class VehicleEntity : GameEntity, IPlayerControl
 
     public List<InteractionData> Interactions { get; } = new();
     internal bool InteractionBlocked => Occupied ? !CanPark || _blocked : !IsAlive;
-    public string HoverText => !Occupied
+    public string HoverText => $"{DrivingHint}\n{Status}";
+    private string DrivingHint => !Occupied
         ? (IsAlive ? "Press [Q] to enter truck" : "Truck disabled")
         : !CanPark ? "Stop to exit" : _blocked ? "Exit blocked — move the truck" : "Press [Q] to exit truck";
 
@@ -48,22 +57,31 @@ public abstract class VehicleEntity : GameEntity, IPlayerControl
         }
 
         var input = PlayerInteractor.Instance;
-        if (!IsAlive || input == null || input.ActiveControl != null || input.FocusedObject != gameObject)
+        if (input == null || input.FocusedObject != gameObject)
         {
             return;
         }
 
+        TryEnter(input);
+    }
+
+    protected bool TryEnter(PlayerInteractor input, bool resuming = false)
+    {
+        if (Occupied || (!resuming && !IsAlive) || !input || input.ActiveControl != null)
+        {
+            return false;
+        }
         var player = input.Player;
         _controller = player.GetComponent<CharacterController>();
         var movement = player.GetComponent<FPSMovement>();
         if (!_controller || !_controller.enabled || !movement || !movement.enabled)
         {
-            return;
+            return false;
         }
 
         if (!player.TryGetComponent(out _cameras) || !_cameras.isActiveAndEnabled || !_cameras.OnFoot)
         {
-            return;
+            return false;
         }
 
         _controls = input;
@@ -85,6 +103,7 @@ public abstract class VehicleEntity : GameEntity, IPlayerControl
         input.SetControl(this);
         _blocked = false;
         SetDriving(true);
+        return true;
     }
 
     private void Suspend(Behaviour component)
@@ -163,25 +182,12 @@ public abstract class VehicleEntity : GameEntity, IPlayerControl
         _controls = null;
     }
 
-    protected virtual void OnDisable()
+    protected override void OnDisable()
     {
+        base.OnDisable();
         if (Occupied && _controller)
         {
             Release(TryExit(out var position) ? position : _entryPosition);
         }
-    }
-
-    public override float TakeDamage(float amount)
-    {
-        Health = Mathf.Max(0f, Health - Mathf.Max(0f, amount));
-        RaiseOnHealthChanged(Health);
-        return Health;
-    }
-
-    public override float Heal(float amount)
-    {
-        Health = Mathf.Min(MaxHealth, Health + Mathf.Max(0f, amount));
-        RaiseOnHealthChanged(Health);
-        return Health;
     }
 }

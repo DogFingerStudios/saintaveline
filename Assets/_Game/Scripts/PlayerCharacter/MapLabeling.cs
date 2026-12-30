@@ -1,10 +1,9 @@
+// AI: Name player waypoints and display a world marker for each confirmed or restored position.
+using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
-// this script is attached to the `Player` character and contains the 
-// functionality to marking and naming points on the map
-//[DefaultExecutionOrder(-1)]
 public class MapLabeler : MonoBehaviour
 {
     public static MapLabeler Instance { get; private set; }
@@ -22,6 +21,8 @@ public class MapLabeler : MonoBehaviour
     [SerializeField] private Canvas _uiCanvas;
     [SerializeField] private GameObject _crossHair;
 
+    private static readonly Vector3 _markerScale = new(2f, 1.5f, 2f);
+    private readonly List<GameObject> _markers = new();
     private GameObject _circleInstance;
     private GameObject _dialogInstance;
 
@@ -88,7 +89,7 @@ public class MapLabeler : MonoBehaviour
         {
             if (Vector3.Distance(hitInfo.point, _lastHitPoint) > 0.02f)
             {
-                _circleInstance.transform.localScale = new Vector3(2f, 1.5f, 2f);
+                _circleInstance.transform.localScale = _markerScale;
                 _circleInstance.transform.position = hitInfo.point;
                 _circleInstance.transform.position += Vector3.up * 0.01f;
                 _lastHitPoint = hitInfo.point;
@@ -127,12 +128,48 @@ public class MapLabeler : MonoBehaviour
         RestoreUI();
         CleanupInstances();
 
-        // create a permanent merker at the saved position
-        var marker = Instantiate(_circlePrefab);
-        marker.transform.position = _savedPosition;
-        marker.transform.localScale = new Vector3(2f, 1.5f, 2f);
-
         _playerStats.LabeledPoints[labelName] = _savedPosition;
+        SyncMarkers(_playerStats.LabeledPoints);
+    }
+
+    // AI: Markers are identical. Reuse them by index and keep them in the player's scene, independent of player movement.
+    internal void SyncMarkers(IReadOnlyDictionary<string, Vector3> points)
+    {
+        if (!_circlePrefab && points.Count > 0)
+        {
+            Debug.LogWarning("No waypoint marker prefab assigned. Named destinations remain available.", this);
+            return;
+        }
+
+        int index = 0;
+        foreach (var point in points.Values)
+        {
+            if (index == _markers.Count)
+            {
+                _markers.Add(null);
+            }
+            if (!_markers[index])
+            {
+                var marker = (GameObject)Instantiate(_circlePrefab, gameObject.scene);
+                marker.transform.localScale = _markerScale;
+                _markers[index] = marker;
+            }
+            _markers[index].transform.position = point;
+            index++;
+        }
+        while (_markers.Count > index)
+        {
+            var marker = _markers[^1];
+            _markers.RemoveAt(_markers.Count - 1);
+            if (Application.isPlaying)
+            {
+                Destroy(marker);
+            }
+            else
+            {
+                DestroyImmediate(marker);
+            }
+        }
     }
 
     private void CancelButtonClicked()

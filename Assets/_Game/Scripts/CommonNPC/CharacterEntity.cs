@@ -5,7 +5,6 @@ using SaintAveline.Combat;
 using UnityEngine;
 using System;
 using System.Collections.Generic;
-using System.Linq;
 
 using Assert = UnityEngine.Assertions.Assert;
 using UnityEngine.AI;
@@ -14,7 +13,7 @@ using UnityEngine.AI;
 // character, the class `PlayerEntity` inherits from this class, and is attached
 // to the root player GameObject.
 // For NPCs, the class BaseNPC inherits from this class.
-public class CharacterEntity : GameEntity, IAimProvider
+public class CharacterEntity : GameEntity, IAimProvider, IStorageContainer, IEquipmentUser
 {
     [SerializeField] public string Name = null!;
 
@@ -28,12 +27,46 @@ public class CharacterEntity : GameEntity, IAimProvider
 
     [SerializeField] public Transform EquippedItemPos = null!; // the positio where equipped items are held
 
-    private readonly List<ItemEntity?> _inventory = Enumerable.Repeat<ItemEntity?>(null, MaxInventorySize).ToList();
-    public IReadOnlyList<ItemEntity?> Inventory => _inventory.AsReadOnly();
+    private readonly InventorySlots _inventory = new(MaxInventorySize);
+    public IReadOnlyList<ItemEntity?> Inventory => _inventory;
+    public InventorySlots Slots => _inventory;
+    public virtual string InventoryTitle => $"{name}'s Inventory";
+    public virtual string TransferName => name;
+    public Vector3 AccessPosition => transform.position;
+    public bool IsAccessible => this && isActiveAndEnabled && EquippedItemPos;
+
+    public bool Owns(ItemEntity item) => item.OwnerEntity == this && _inventory.IndexOf(item) >= 0;
+
+    void IStorageContainer.ReleaseItem(ItemEntity item)
+    {
+        if (item == EquippedItem)
+        {
+            StowEquippedItem();
+        }
+        RemoveItemFromInventory(item);
+        item.OwnerEntity = null;
+    }
+
+    void IStorageContainer.ReceiveItem(ItemEntity item, int slot) => StoreItem(item, slot);
+
+    void IStorageContainer.Drop(ItemEntity item)
+    {
+        if (item == EquippedItem)
+        {
+            DropEquippedItem();
+            return;
+        }
+        DropItem(item);
+        item.OwnerEntity = null;
+    }
+
+    public bool CanEquip(ItemEntity item) =>
+        !TryGetComponent<FPSMovement>(out var movement) || movement.CanEquip(item);
 
     [SerializeField] private List<GameObject> _initialInventory = new List<GameObject>();
 
     [SerializeField] private int _initialEquippedItemIndex = -1;
+    internal bool InventoryInitialized { get; private set; }
     private int _equippedItemIndex = -1; // the item the player is carrying
     public ItemEntity? EquippedItem
     {
@@ -69,6 +102,7 @@ public class CharacterEntity : GameEntity, IAimProvider
 
     protected override void Awake()
     {
+        using var startup = SaintAveline.Shared.StartupProfile.Measure("CharacterEntity.Awake");
         base.Awake();
 
         if (SpawnLocation != null)
@@ -108,17 +142,15 @@ public class CharacterEntity : GameEntity, IAimProvider
         }
 
 
+        // AI: An inactive character can receive a saved inventory before its first Awake.
+        if (InventoryInitialized)
+        {
+            return;
+        }
+        InventoryInitialized = true;
         foreach (var itemObj in _initialInventory)
         {
-            GameObject newItem = Instantiate(itemObj);
-            var item = newItem.GetComponent<ItemEntity>();
-            if (!newItem.activeSelf)
-            {
-                newItem.SetActive(true);
-                newItem.SetActive(false);
-            }
-
-            this.AddItemToInventory(item);
+            CreateInventoryItem(itemObj, _inventory.FirstFreeSlot());
         }
 
         if (_initialEquippedItemIndex != -1)
@@ -131,6 +163,45 @@ public class CharacterEntity : GameEntity, IAimProvider
         }
     }
 
+    internal virtual IAmmunition AmmunitionFor(IAmmunition magazine) => UnlimitedAmmunition.Instance;
+
+    internal ItemEntity CreateInventoryItem(GameObject prefab, int slot)
+    {
+        if (slot < 0 || slot >= _inventory.Count || _inventory[slot])
+        {
+            throw new InvalidOperationException($"Cannot populate inventory slot {slot}.");
+        }
+        var item = Instantiate(prefab).GetComponent<ItemEntity>();
+        // AI: Some pickup prefabs start inactive. Run Awake before stowing the item.
+        item.gameObject.SetActive(true);
+        StoreItem(item, slot);
+        return item;
+    }
+
+    internal void ClearInventory()
+    {
+        InventoryInitialized = true;
+        StowEquippedItem();
+        for (int slot = 0; slot < _inventory.Count; slot++)
+        {
+            var item = _inventory[slot];
+            _inventory[slot] = null;
+            if (!item)
+            {
+                continue;
+            }
+            item!.OwnerEntity = null;
+            if (Application.isPlaying)
+            {
+                Destroy(item.gameObject);
+            }
+            else
+            {
+                DestroyImmediate(item.gameObject);
+            }
+        }
+    }
+
     public void SwapInventorySlots(int from, int to)
     {
         if (from == to)
@@ -138,7 +209,7 @@ public class CharacterEntity : GameEntity, IAimProvider
             return;
         }
 
-        (_inventory[from], _inventory[to]) = (_inventory[to], _inventory[from]);
+        _inventory.Swap(from, to);
         if (_equippedItemIndex == from)
         {
             _equippedItemIndex = to;
@@ -149,30 +220,29 @@ public class CharacterEntity : GameEntity, IAimProvider
         }
     }
 
-    private int FirstFreeSlot()
-    {
-        for (int idx = 0; idx < _inventory.Count; idx++)
-        {
-            if (_inventory[idx] == null) return idx;
-        }
-
-        return -1;
-    }
-
     public int AddItemToInventory(ItemEntity item)
     {
-        if (_inventory.Contains(item)) return _inventory.IndexOf(item);
+        int existing = _inventory.IndexOf(item);
+        if (existing >= 0)
+        {
+            return existing;
+        }
 
-        var freeSlot = FirstFreeSlot();
+        var freeSlot = _inventory.FirstFreeSlot();
         if (freeSlot == -1) return -1;
 
-        item.OnRemovePhysics();
-        item.OnPickedUp(EquippedItemPos); // set the item's position to the character's equipped item pos
-        item.gameObject.SetActive(false);
-        _inventory[freeSlot] = item;
-        item.OwnerEntity = this;
-
+        StoreItem(item, freeSlot);
         return freeSlot;
+    }
+
+    private void StoreItem(ItemEntity item, int slot)
+    {
+        item.OnRemovePhysics();
+        item.OnPickedUp(EquippedItemPos);
+        item.gameObject.SetActive(false);
+        InventoryInitialized = true;
+        _inventory[slot] = item;
+        item.OwnerEntity = this;
     }
 
     // used when transferring items between characters
@@ -190,7 +260,7 @@ public class CharacterEntity : GameEntity, IAimProvider
     public ItemEntity? SetEquippedItem(ItemEntity item, bool autoUnequip = false)
     {
         // AI: Reject an incompatible slot before disturbing the item already in hand.
-        if (TryGetComponent<FPSMovement>(out var movement) && !movement.CanEquip(item))
+        if (!CanEquip(item))
         {
             return null;
         }

@@ -1,13 +1,32 @@
+// AI: Persist both legs of a sound investigation and its scan progress.
 #nullable enable
+using SaintAveline.Persistence;
 
 using UnityEngine;
 using UnityEngine.AI;
 using System.Linq;
-using System.Collections.Generic;
 
-[NPCStateTag("EnemyInvestigateState")]
+[NPCStateTag(EnemyInvestigateState.Key)]
 public class EnemyInvestigateState : NPCState
 {
+    internal const string Key = "EnemyInvestigateState";
+
+    internal override NPCBehavior Capture(NPCRelationships actors) => new()
+    {
+        Kind = Key,
+        Origin = _originalPosition,
+        Point = _investigationPoint,
+        Returning = _returning,
+        ScanElapsed = _timer
+    };
+
+    internal EnemyInvestigateState(EnemyNPC npc, NPCBehavior frame) : this(npc, frame.Point)
+    {
+        _originalPosition = frame.Origin;
+        _returning = frame.Returning;
+        _timer = frame.ScanElapsed;
+    }
+
     private NavMeshAgent _agent;
     private readonly EnemyNPC _enemyNPC;
     private readonly Vector3 _investigationPoint;
@@ -20,7 +39,7 @@ public class EnemyInvestigateState : NPCState
     private readonly int _targetMask = LayerMask.GetMask("Player", "FriendlyNPC");
     private readonly int _obstacleMask = LayerMask.GetMask("Default");
 
-    private Stack<Vector3> _patrolPoints = new Stack<Vector3>();
+    private bool _returning;
 
     public EnemyInvestigateState(EnemyNPC enemyNPC, Vector3 investigationPoint) 
         : base(enemyNPC)
@@ -33,8 +52,8 @@ public class EnemyInvestigateState : NPCState
         _enemyNPC = enemyNPC;
         _agent = this.NPC!.GetComponent<NavMeshAgent>();
 
-        _patrolPoints.Push(enemyNPC.transform.position);
-        _patrolPoints.Push(investigationPoint);
+        _originalPosition = enemyNPC.transform.position;
+        _investigationPoint = investigationPoint;
 
         _entityScanner = new EntityScanner
         {
@@ -49,7 +68,8 @@ public class EnemyInvestigateState : NPCState
 
     public override void Enter()
     {
-        _agent.SetDestination(_patrolPoints.Pop());
+        _agent.isStopped = false;
+        _agent.SetDestination(_returning ? _originalPosition : _investigationPoint);
     }
 
     public override void Exit()
@@ -61,9 +81,10 @@ public class EnemyInvestigateState : NPCState
     {
         if (!_agent.pathPending && _agent.remainingDistance < _enemyNPC.ArrivalThreshold)
         {
-            if (_patrolPoints.Count > 0)
+            if (!_returning)
             {
-                _agent.SetDestination(_patrolPoints.Pop());
+                _returning = true;
+                _agent.SetDestination(_originalPosition);
             }
             else
             {

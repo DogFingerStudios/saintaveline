@@ -21,6 +21,16 @@ namespace SaintAveline.Wildlife
     public sealed class GroundProfile : ScriptableObject
     {
         [SerializeField] private int _agentTypeID;
+        [SerializeField] private ZoneCrossingBake _crossings;
+        public ZoneCrossingBake Crossings => _crossings;
+
+#if UNITY_EDITOR
+        public void AssignCrossings(ZoneCrossingBake bake)
+        {
+            _crossings = bake;
+        }
+#endif
+
         public int AgentTypeID => _agentTypeID;
         public NavMeshBuildSettings Settings => NavMesh.GetSettingsByID(_agentTypeID);
 

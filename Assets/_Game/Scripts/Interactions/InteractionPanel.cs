@@ -1,3 +1,4 @@
+// AI: Display interaction hints and vehicle status with a left status stripe and an optional keycap.
 #nullable enable
 using TMPro;
 using UnityEngine;
@@ -30,10 +31,10 @@ internal sealed class InteractionPanel
 
         _accent = CreateImage("Status", _panel, _ivory);
         var stripe = _accent.rectTransform;
-        stripe.anchorMin = Vector2.right;
-        stripe.anchorMax = Vector2.one;
-        stripe.offsetMin = new Vector2(-8f, 4f);
-        stripe.offsetMax = new Vector2(-3f, -4f);
+        stripe.anchorMin = Vector2.zero;
+        stripe.anchorMax = Vector2.up;
+        stripe.offsetMin = new Vector2(3f, 4f);
+        stripe.offsetMax = new Vector2(8f, -4f);
         _key = CreateImage("Keycap", _panel, _ivory);
         _key.rectTransform.sizeDelta = new Vector2(24f, 24f);
 
@@ -41,8 +42,8 @@ internal sealed class InteractionPanel
         rect.SetParent(_panel, false);
         rect.anchorMin = Vector2.zero;
         rect.anchorMax = Vector2.one;
-        rect.offsetMin = new Vector2(16f, 9f);
-        rect.offsetMax = new Vector2(-21f, -9f);
+        rect.offsetMin = new Vector2(21f, 9f);
+        rect.offsetMax = new Vector2(-16f, -9f);
         label.raycastTarget = false;
         label.richText = true;
         label.fontSize = 20f;
@@ -70,6 +71,10 @@ internal sealed class InteractionPanel
     public void Update(IInteractable? target, TruckEntity? truck, string? hint = null)
     {
         string? message = hint ?? target?.HoverText;
+        if (target is IVehicleAccess access && access.Vehicle)
+        {
+            message += "\n" + access.Vehicle.CargoHint;
+        }
         if (string.IsNullOrEmpty(message))
         {
             if (_panel.gameObject.activeSelf)

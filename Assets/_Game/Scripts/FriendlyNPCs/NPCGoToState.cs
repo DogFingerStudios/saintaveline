@@ -1,9 +1,15 @@
+// AI: Move to the commanded world position and retain the objective across saves.
 #nullable enable
+using SaintAveline.Persistence;
 
 using UnityEngine;
 
 public class NPCGoToState : NPCState
 {
+    internal const string Key = "FriendlyGoTo";
+
+    internal override NPCBehavior Capture(NPCRelationships actors) => new() { Kind = Key, Point = _targetPosition };
+
     private UnityEngine.AI.NavMeshAgent? _agent;
     private Vector3 _targetPosition;
 

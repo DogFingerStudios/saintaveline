@@ -13,6 +13,12 @@
 
 For example, to update only the southwest goat zone, check only **Medium Quadruped**, click **Clear**, select **0,0** and click **Bake Selected**. The expected output is `Assets/_Game/Scenes/Game/Navigation/Zone_0_0/Zone_0_0_MediumQuadruped.asset`.
 
+### Bake crossings without rebuilding tiles
+
+Open **Game** alone in Edit Mode with the island terrain enabled. Select **Tools → Saint Aveline → Rebake Game Navigation → Bake All Crossings Only**. This button ignores the zone and profile selection. Check for four Console messages reporting 60 boundaries each. Each profile has a separate `*Crossings.asset` under `Assets/_Game/Scenes/Game/Navigation`. Commit the generated assets, their metadata and the profile references.
+
+Both normal bake commands update the shared edges of each tile they save, including edges with unselected neighbors. Skipped tiles retain their existing data. Use **Bake All Crossings Only** after changing the crossing algorithm or replacing tile data outside Island Navigation. A change to walkable geometry still requires a tile bake.
+
 Use **All Zones** and all four profiles for a complete rebuild of the existing grid. This queues 144 jobs and can take a long time. The standard NavMesh Surface Bake button bypasses the island classification and crossing checks. A player build uses the saved assets. It does not require a runtime bake.
 
 ## Select visible tiles
@@ -23,7 +29,9 @@ The camera checks the 3D bounds of each 1 km cell. Partly visible cells and cell
 
 ## Scene and assets
 
-The empty **AI Navigation** GameObject owns 36 zone markers. Each marker has four children, one each for Humanoid, Small Quadruped, Medium Quadruped and Large Quadruped. Each child has a NavMeshSurface, a GroundNavigationSurface and its own saved NavMeshData. Active zones load together. Splitting the files reduces the scope of a rebake. It does not stream zones or reduce total geometry.
+The **AI Navigation** GameObject owns 36 zone markers. Each marker has four children, one each for Humanoid, Small Quadruped, Medium Quadruped and Large Quadruped. Each child has a NavMeshSurface, a GroundNavigationSurface and its own saved NavMeshData. All enabled tiles are registered before gameplay starts. Splitting the files reduces the scope of a rebake. It does not stream zones or reduce total geometry.
+
+**Runtime loading.** The root has a `NavigationStartup` component. Menu and saved-game transitions register the existing bakes in batches. **Tiles Per Frame** defaults to 4. **Frame Budget Ms** defaults to 8. A batch ends after either limit. One tile and its crossings must finish before the loader can yield, so a frame can exceed the budget. Ladders, herds and agents resume after the final tile. Direct Play Mode entry and Edit Mode use normal Unity registration. Changing these limits requires no rebake.
 
 | Downtown marker | Grid cell | Position |
 | --- | --- | --- |
@@ -77,9 +85,11 @@ The menu refreshes the live selector only. Update this reference table separatel
 
 ## Crossing a boundary
 
-When neighboring surfaces for the same profile load, [GroundNavigationSurface](../Assets/_Game/Environment/Wildlife/Movement/Ground/GroundNavigationSurface.cs) registers bidirectional ground links. Disabling the zone removes its links. A successful rebake refreshes the affected connections. Links do not add objects to the Hierarchy.
+When neighboring surfaces for the same profile load, [GroundNavigationSurface](../Assets/_Game/Environment/Wildlife/Movement/Ground/GroundNavigationSurface.cs) registers bidirectional ground links. Disabling the zone removes its links. The first of the two tiles to load waits for its neighbor. The second installs each saved link once. A successful rebake refreshes the affected connections. Links do not add objects to the Hierarchy.
 
-[ZoneCrossings](../Assets/_Game/Environment/Wildlife/Movement/Ground/ZoneCrossings.cs) samples terrain at 1 m intervals. It checks walkable landings, height differences and paths to the edge. It keeps one level strip per interval of samples, up to 64 links per shared edge. The 60 internal edges across four profiles can use at most 15,360 generated links. Unity also uses links for other traversal.
+During baking, [ZoneCrossings](../Assets/_Game/Environment/Wildlife/Movement/Ground/ZoneCrossings.cs) samples terrain at 1 m intervals. It checks walkable landings, height differences and paths to the edge. It keeps one level strip per interval of samples, up to 64 links per shared edge. The 60 internal edges across four profiles can use at most 15,360 generated links. Unity also uses links for other traversal.
+
+The bake records both NavMesh assets, bounds, agent type, radius and climb limit. An empty result means the edge is blocked. If an entry is missing or its inputs no longer match, the loader samples that edge as before. The startup profile reports this work under `ZoneCrossings.SampleEdge`. A fully cached load should show only `ZoneCrossings.ConnectEdge` for the crossings.
 
 A continuous path can cross several zones. Narrow passages, elevated decks, submerged terrain and disconnected islands may require a designed route. See the [NPC traversal roadmap](TRAVERSAL_ROADMAP.md) for doors, ladders and boats.
 

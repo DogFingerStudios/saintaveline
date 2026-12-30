@@ -1,4 +1,4 @@
-// AI: GroundNavigationSurface owns one zone and agent pair. It connects loaded neighbors and removes stale links.
+// AI: GroundNavigationSurface owns one zone and agent pair. It profiles registration, connects loaded neighbors and removes stale links.
 using System.Collections.Generic;
 using Unity.AI.Navigation;
 using UnityEngine;
@@ -18,13 +18,47 @@ namespace SaintAveline.Wildlife
         public NavMeshSurface Surface => _surface ? _surface : _surface = GetComponent<NavMeshSurface>();
         public Bounds WorldBounds => new Bounds(transform.TransformPoint(Surface.center), Surface.size);
 
+        // AI: Leave the authored bake intact. Unity owns data registration and removal through Surface.enabled.
+        public bool DeferRegistration()
+        {
+            if (!Surface.enabled)
+            {
+                return false;
+            }
+            Surface.enabled = false;
+            return true;
+        }
+
+        public void RegisterTile()
+        {
+            if (!gameObject.activeInHierarchy || !Surface.navMeshData || !_profile ||
+                Surface.agentTypeID != _profile.AgentTypeID)
+            {
+                throw new System.InvalidOperationException($"Invalid navigation tile {name}. Check its bake and ground profile.");
+            }
+            var zone = GetComponentInParent<NavigationZone>();
+            using var startup = SaintAveline.Shared.StartupProfile.Measure(
+                "Navigation.RegisterTile", zone ? zone.name : name, _profile.name);
+            Surface.enabled = true;
+            if (!NavMeshSurface.activeSurfaces.Contains(Surface))
+            {
+                throw new System.InvalidOperationException($"Could not register navigation tile {name}.");
+            }
+            if (isActiveAndEnabled)
+            {
+                RefreshLinks();
+            }
+        }
+
         private void OnEnable()
         {
+            using var startup = SaintAveline.Shared.StartupProfile.Measure("GroundNavigationSurface.OnEnable");
             RefreshLinks();
         }
 
         private void OnDisable()
         {
+            using var startup = SaintAveline.Shared.StartupProfile.Measure("GroundNavigationSurface.OnDisable");
             Disconnect();
         }
 
@@ -45,7 +79,15 @@ namespace SaintAveline.Wildlife
             _links.Clear();
         }
 
-        public void RefreshLinks()
+        public void EnsureConnected()
+        {
+            if (!_loaded.Contains(this))
+            {
+                RefreshLinks();
+            }
+        }
+
+        public void RefreshLinks(ZoneCrossingBake destination = null, Terrain[] terrains = null)
         {
             Disconnect();
             if (!isActiveAndEnabled || !_profile || !Surface.isActiveAndEnabled || !Surface.navMeshData)
@@ -59,7 +101,7 @@ namespace SaintAveline.Wildlife
                 {
                     continue;
                 }
-                var links = ZoneCrossings.Connect(this, neighbor);
+                var links = ZoneCrossings.Connect(this, neighbor, destination, terrains);
                 if (links != null)
                 {
                     _links.Add(neighbor, links);

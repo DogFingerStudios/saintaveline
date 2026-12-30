@@ -1,72 +1,50 @@
-﻿using System.Collections;
+// AI: Slide a drawer toward its latest requested position and restore saved endpoints immediately.
+using SaintAveline.Persistence;
+using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
-[RequireComponent(typeof(Transform))]
-public class DrawerMech : MonoBehaviour, IInteractable
+public class DrawerMech : WorldSwitch, IInteractable
 {
-    private Transform _transform;
-
     public Vector3 OpenPosition, ClosePosition;
-
-    float _moveSpeed;
-    float _lerpTimer;
     public bool _drawerBool;
 
-    private readonly WaitForSeconds _drawerAnimationDelay = new(0.01f);
+    protected override bool IsOn => _drawerBool;
+    private Vector3 Destination => IsOn ? OpenPosition : ClosePosition;
 
-    void Start()
+    protected override void RestoreSwitch(bool on)
     {
-        _transform = GetComponent<Transform>();
-        _drawerBool = false;
+        StopAllCoroutines();
+        _drawerBool = on;
+        transform.localPosition = Destination;
     }
 
-    private void StartOpenDrawer()
+    void IInteractable.Interact(GameEntity interactor)
     {
-        StopCoroutine(nameof(OpenDrawer));
-        StartCoroutine(nameof(OpenDrawer));
+        StopAllCoroutines();
+        _drawerBool = !IsOn;
+        StartCoroutine(Slide());
     }
 
-    private void StartCloseDrawer()
+    private IEnumerator Slide()
     {
-        StopCoroutine(nameof(CloseDrawer));
-        StartCoroutine(nameof(CloseDrawer));
-    }
-
-    private IEnumerator OpenDrawer()
-    {
-        while (_transform.localPosition != OpenPosition)
+        var drawer = transform;
+        var target = Destination;
+        float speed = Vector3.Distance(ClosePosition, OpenPosition);
+        while (speed > 0f && drawer.localPosition != target)
         {
-            _moveSpeed = +1f;
-            _lerpTimer = Mathf.Clamp(_lerpTimer + Time.deltaTime * _moveSpeed, 0f, 1f);
-            transform.localPosition = Vector3.Lerp(ClosePosition, OpenPosition, _lerpTimer);
-            yield return _drawerAnimationDelay;
+            drawer.localPosition = Vector3.MoveTowards(drawer.localPosition, target, speed * Time.deltaTime);
+            yield return null;
         }
+        drawer.localPosition = target;
     }
 
-    private IEnumerator CloseDrawer()
+    private void OnDisable()
     {
-        while (_transform.localPosition != ClosePosition)
-        {
-            _moveSpeed = -1f;
-            _lerpTimer = Mathf.Clamp(_lerpTimer + Time.deltaTime * _moveSpeed, 0f, 1f);
-            transform.localPosition = Vector3.Lerp(ClosePosition, OpenPosition, _lerpTimer);
-            yield return _drawerAnimationDelay;
-        }
+        RestoreSwitch(IsOn);
     }
 
-    string IInteractable.HoverText
-    {
-        get
-        {
-            if (_drawerBool)
-            {
-                return "Press [Q] to close";
-            }
-
-            return "Press [Q] to open";
-        }
-    }
+    string IInteractable.HoverText => IsOn ? "Press [Q] to close" : "Press [Q] to open";
     List<InteractionData> IInteractable.Interactions => new List<InteractionData>();
 
     void IInteractable.OnFocus()
@@ -76,18 +54,4 @@ public class DrawerMech : MonoBehaviour, IInteractable
     void IInteractable.OnDefocus()
     {
     }
-
-    void IInteractable.Interact(GameEntity interactor)
-    {
-        _drawerBool = !_drawerBool;
-        if (_drawerBool)
-        {
-            StartOpenDrawer();
-        }
-        else
-        {
-            StartCloseDrawer();
-        }
-    }
 }
-

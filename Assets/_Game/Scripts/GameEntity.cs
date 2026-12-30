@@ -29,6 +29,13 @@ public abstract class GameEntity : MonoBehaviour, IDamageable
         return TakeDamage(amount);
     }
 
+    internal void RestoreHealth(float health, float maxHealth)
+    {
+        MaxHealth = maxHealth;
+        Health = health;
+        RaiseOnHealthChanged(Health);
+    }
+
     public abstract float TakeDamage(float amount);
     public abstract float Heal(float amount);
     public virtual bool IsAlive { get => Health > 0; }

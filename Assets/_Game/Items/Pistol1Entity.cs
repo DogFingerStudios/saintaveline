@@ -37,7 +37,7 @@ public class Pistol1Entity : GunEntity
 
     public void BeginReload()
     {
-        if (!_canFire || Reloading || !_magazine)
+        if (!_canFire || Reloading || !_magazine || !Ammunition.CanReload)
         {
             return;
         }
@@ -59,6 +59,7 @@ public class Pistol1Entity : GunEntity
         _magazine.localPosition = _magazineRest + Vector3.down * (0.215f * (pull - insert));
         if (ReloadProgress >= 1f)
         {
+            Ammunition.FinishReload();
             CancelReload();
         }
     }
@@ -172,7 +173,7 @@ public class Pistol1Entity : GunEntity
 
     public override void Attack()
     {
-        if (!_canFire || Reloading)
+        if (!_canFire || Reloading || !Ammunition.TryConsumeRound())
         {
             return;
         }

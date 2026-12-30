@@ -1,30 +1,40 @@
+// AI: Resume tracking without replaying the warning or resetting the saved deadline.
 #nullable enable
+using SaintAveline.Persistence;
 
 using UnityEngine;
 
-[NPCStateTag("EnemyPursue")]
+[NPCStateTag(EnemyPursueState.Key)]
 public class EnemyPursueState : NPCTrackingState
 {
+    internal const string Key = "EnemyPursue";
+
+    internal override NPCBehavior Capture(NPCRelationships actors)
+    {
+        var frame = CaptureTracking(Key, actors);
+        frame.FireIn = NPCBehavior.Remaining(_nextFireTime);
+        return frame;
+    }
+
+    internal EnemyPursueState(BaseNPC npc, GameEntity target, NPCBehavior frame) : this(npc, target)
+    {
+        RestoreTracking(frame);
+        _nextFireTime = Time.time + frame.FireIn;
+    }
+
     private AudioClip? _warningSound;
     private AudioClip? _willFindYouSound;
     private float _nextFireTime = 0f;
 
     private readonly GameEntity _targetEntity;
     
-    // TODO: this is a poor man's way to stop chasing, eventually we will want to be a 
-    // little smarter -- for example, if the NPC cannot "see" the Target, then the NPC could
-    // go to the last position it saw the Target, and if the Target is not in range or
-    // not visible, then the NPC could return to previous state
-    private float _detectionRange;
+
 
     /// <param name="npc">The NPC to which this state is attached.</param>
     /// <param name="target">The Target Transform that the NPC will pursue.</param>
     public EnemyPursueState(BaseNPC npc, GameEntity target)
-        : base(npc)
+        : base(npc, target.transform)
     {
-        // TODO: CHANGE ME!!
-        this.NPC!.Target = target.transform;
-
         if (this.NPC is not EnemyNPC)
         {
             throw new System.Exception("BaseNPC is not an EnemyNPC. Cannot enter pursue state.");
@@ -33,7 +43,7 @@ public class EnemyPursueState : NPCTrackingState
         _warningSound = Resources.Load<AudioClip>("Sounds/Freeze");
         _willFindYouSound = Resources.Load<AudioClip>("Sounds/IWillFindYou");
 
-        _targetEntity = this.NPC!.Target!.GetComponent<GameEntity>();
+        _targetEntity = target;
 
     }
 
@@ -44,20 +54,15 @@ public class EnemyPursueState : NPCTrackingState
             throw new System.Exception("NavMeshAgent component is missing on the NPC.");
         }
 
-        _detectionRange = this.NPC.DetectionDistance;
+        base.Enter();
         this.NPC!.AudioSource.dopplerLevel = 0f;
         this.NPC!.AudioSource.spatialBlend = 1f;
         this.NPC!.AudioSource.PlayOneShot(_warningSound);
     }
 
-    public override void Exit()
-    {
-        // nothing to do
-    }
-
     protected override NPCStateReturnValue? UpdateOnGround()
     {
-        if (!_targetEntity!.IsAlive)
+        if (!_targetEntity || !_targetEntity.IsAlive)
         {
             // Target is dead, go back to idle state
             NPC!.Movement!.Stop();

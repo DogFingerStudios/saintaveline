@@ -1,9 +1,11 @@
+// AI: Store capsule sliding controls and lamp intent independently of distance-based light culling.
 #nullable enable
+using SaintAveline.Persistence;
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
-public sealed class CapsuleControl : MonoBehaviour, IInteractable
+public sealed class CapsuleControl : WorldSwitch, IInteractable
 {
     [SerializeField] private string _label = "";
     [SerializeField] private Vector3 _travel;
@@ -18,17 +20,51 @@ public sealed class CapsuleControl : MonoBehaviour, IInteractable
     public string HoverText => $"[Q] {_label}";
     public List<InteractionData> Interactions { get; } = new();
 
-    private void Awake()
+    private bool _initialized;
+
+    private void Awake() => Initialize();
+
+    private void Initialize()
     {
+        if (_initialized)
+        {
+            return;
+        }
+        _initialized = true;
+        _open = _lamp && _lamp.enabled;
         _closedPosition = transform.localPosition;
         _closedScale = transform.localScale;
+    }
+
+    protected override bool IsOn => _initialized ? _open : _lamp && _lamp.enabled;
+
+    protected override void RestoreSwitch(bool on)
+    {
+        Initialize();
+        _open = on;
+        if (_lamp)
+        {
+            _lamp!.enabled = on;
+            return;
+        }
+        StopAllCoroutines();
+        _motion = null;
+        SetProgress(on ? 1f : 0f);
+    }
+
+    private void SetProgress(float progress)
+    {
+        _progress = progress;
+        float fraction = Mathf.SmoothStep(0f, 1f, progress);
+        transform.localPosition = _closedPosition + fraction * _travel;
+        transform.localScale = Vector3.Lerp(_closedScale, _openScale, fraction);
     }
 
     public void Interact(GameEntity? interactor = null)
     {
         if (_lamp != null)
         {
-            _lamp.enabled = !_lamp.enabled;
+            RestoreSwitch(!_open);
             return;
         }
 
@@ -44,10 +80,7 @@ public sealed class CapsuleControl : MonoBehaviour, IInteractable
     {
         while (_progress != target)
         {
-            _progress = Mathf.MoveTowards(_progress, target, Time.deltaTime * 1.8f);
-            float fraction = Mathf.SmoothStep(0f, 1f, _progress);
-            transform.localPosition = _closedPosition + fraction * _travel;
-            transform.localScale = Vector3.Lerp(_closedScale, _openScale, fraction);
+            SetProgress(Mathf.MoveTowards(_progress, target, Time.deltaTime * 1.8f));
             yield return null;
         }
         _motion = null;

@@ -1,0 +1,1869 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7db06172ba9b434bb1063b8586f59c5a, type: 3}
+  m_Name: SmallQuadrupedCrossings
+  m_EditorClassIdentifier: SaintAveline.Wildlife::SaintAveline.Wildlife.ZoneCrossingBake
+  _edges:
+  - First: {fileID: 23800000, guid: 2339cd91928a5c3dbe5d480698c4de21, type: 2}
+    Second: {fileID: 23800000, guid: 58ac2d976bed523295e33a97b0a39821, type: 2}
+    FirstBounds:
+      m_Center: {x: 936.4, y: 225, z: 3694.2002}
+      m_Extent: {x: 486.4, y: 230, z: 512}
+    SecondBounds:
+      m_Center: {x: -36.399994, y: 225, z: 3694.2002}
+      m_Extent: {x: 486.4, y: 230, z: 512}
+    Agent: 151602914
+    Radius: 0.2
+    Climb: 0.25
+    Strips: []
+  - First: {fileID: 23800000, guid: d6da7591dc9b5cf79910e67a9f526ed0, type: 2}
+    Second: {fileID: 23800000, guid: 2339cd91928a5c3dbe5d480698c4de21, type: 2}
+    FirstBounds:
+      m_Center: {x: 1934.8, y: 225, z: 3694.2002}
+      m_Extent: {x: 512, y: 230, z: 512}
+    SecondBounds:
+      m_Center: {x: 936.4, y: 225, z: 3694.2002}
+      m_Extent: {x: 486.4, y: 230, z: 512}
+    Agent: 151602914
+    Radius: 0.2
+    Climb: 0.25
+    Strips: []
+  - First: {fileID: 23800000, guid: ae2b6c04c97055759e3b38a792bf7034, type: 2}
+    Second: {fileID: 23800000, guid: d6da7591dc9b5cf79910e67a9f526ed0, type: 2}
+    FirstBounds:
+      m_Center: {x: 2933.2, y: 225, z: 3694.2002}
+      m_Extent: {x: 486.4, y: 230, z: 512}
+    SecondBounds:
+      m_Center: {x: 1934.8, y: 225, z: 3694.2002}
+      m_Extent: {x: 512, y: 230, z: 512}
+    Agent: 151602914
+    Radius: 0.2
+    Climb: 0.25
+    Strips: []
+  - First: {fileID: 23800000, guid: d0996a7dee0c5cbaa5570c35965ec535, type: 2}
+    Second: {fileID: 23800000, guid: ae2b6c04c97055759e3b38a792bf7034, type: 2}
+    FirstBounds:
+      m_Center: {x: 3931.6, y: 225, z: 3694.2002}
+      m_Extent: {x: 512, y: 230, z: 512}
+    SecondBounds:
+      m_Center: {x: 2933.2, y: 225, z: 3694.2002}
+      m_Extent: {x: 486.4, y: 230, z: 512}
+    Agent: 151602914
+    Radius: 0.2
+    Climb: 0.25
+    Strips: []
+  - First: {fileID: 23800000, guid: 2ce23c5114e85a028b01b7774f9761ac, type: 2}
+    Second: {fileID: 23800000, guid: d0996a7dee0c5cbaa5570c35965ec535, type: 2}
+    FirstBounds:
+      m_Center: {x: 4955.6, y: 225, z: 3694.2002}
+      m_Extent: {x: 512, y: 230, z: 512}
+    SecondBounds:
+      m_Center: {x: 3931.6, y: 225, z: 3694.2002}
+      m_Extent: {x: 512, y: 230, z: 512}
+    Agent: 151602914
+    Radius: 0.2
+    Climb: 0.25
+    Strips: []
+  - First: {fileID: 23800000, guid: 38f9a2f24f6e5935b94428443e6e5e41, type: 2}
+    Second: {fileID: 23800000, guid: 58ac2d976bed523295e33a97b0a39821, type: 2}
+    FirstBounds:
+      m_Center: {x: -36.399994, y: 225, z: 2670.2}
+      m_Extent: {x: 486.4, y: 230, z: 512}
+    SecondBounds:
+      m_Center: {x: -36.399994, y: 225, z: 3694.2002}
+      m_Extent: {x: 486.4, y: 230, z: 512}
+    Agent: 151602914
+    Radius: 0.2
+    Climb: 0.25
+    Strips: []
+  - First: {fileID: 23800000, guid: 39c89300073857d385701bbf65841178, type: 2}
+    Second: {fileID: 23800000, guid: 2339cd91928a5c3dbe5d480698c4de21, type: 2}
+    FirstBounds:
+      m_Center: {x: 936.4, y: 225, z: 2670.2}
+      m_Extent: {x: 486.4, y: 230, z: 512}
+    SecondBounds:
+      m_Center: {x: 936.4, y: 225, z: 3694.2002}
+      m_Extent: {x: 486.4, y: 230, z: 512}
+    Agent: 151602914
+    Radius: 0.2
+    Climb: 0.25
+    Strips: []
+  - First: {fileID: 23800000, guid: 39c89300073857d385701bbf65841178, type: 2}
+    Second: {fileID: 23800000, guid: 38f9a2f24f6e5935b94428443e6e5e41, type: 2}
+    FirstBounds:
+      m_Center: {x: 936.4, y: 225, z: 2670.2}
+      m_Extent: {x: 486.4, y: 230, z: 512}
+    SecondBounds:
+      m_Center: {x: -36.399994, y: 225, z: 2670.2}
+      m_Extent: {x: 486.4, y: 230, z: 512}
+    Agent: 151602914
+    Radius: 0.2
+    Climb: 0.25
+    Strips: []
+  - First: {fileID: 23800000, guid: d382da1faa655fa1ac26a3e8d46a08da, type: 2}
+    Second: {fileID: 23800000, guid: d6da7591dc9b5cf79910e67a9f526ed0, type: 2}
+    FirstBounds:
+      m_Center: {x: 1934.8, y: 225, z: 2670.2}
+      m_Extent: {x: 512, y: 230, z: 512}
+    SecondBounds:
+      m_Center: {x: 1934.8, y: 225, z: 3694.2002}
+      m_Extent: {x: 512, y: 230, z: 512}
+    Agent: 151602914
+    Radius: 0.2
+    Climb: 0.25
+    Strips: []
+  - First: {fileID: 23800000, guid: d382da1faa655fa1ac26a3e8d46a08da, type: 2}
+    Second: {fileID: 23800000, guid: 39c89300073857d385701bbf65841178, type: 2}
+    FirstBounds:
+      m_Center: {x: 1934.8, y: 225, z: 2670.2}
+      m_Extent: {x: 512, y: 230, z: 512}
+    SecondBounds:
+      m_Center: {x: 936.4, y: 225, z: 2670.2}
+      m_Extent: {x: 486.4, y: 230, z: 512}
+    Agent: 151602914
+    Radius: 0.2
+    Climb: 0.25
+    Strips: []
+  - First: {fileID: 23800000, guid: c6f09e7c2ff658b7a82fda513e62ccb7, type: 2}
+    Second: {fileID: 23800000, guid: ae2b6c04c97055759e3b38a792bf7034, type: 2}
+    FirstBounds:
+      m_Center: {x: 2933.2, y: 225, z: 2670.2}
+      m_Extent: {x: 486.4, y: 230, z: 512}
+    SecondBounds:
+      m_Center: {x: 2933.2, y: 225, z: 3694.2002}
+      m_Extent: {x: 486.4, y: 230, z: 512}
+    Agent: 151602914
+    Radius: 0.2
+    Climb: 0.25
+    Strips: []
+  - First: {fileID: 23800000, guid: c6f09e7c2ff658b7a82fda513e62ccb7, type: 2}
+    Second: {fileID: 23800000, guid: d382da1faa655fa1ac26a3e8d46a08da, type: 2}
+    FirstBounds:
+      m_Center: {x: 2933.2, y: 225, z: 2670.2}
+      m_Extent: {x: 486.4, y: 230, z: 512}
+    SecondBounds:
+      m_Center: {x: 1934.8, y: 225, z: 2670.2}
+      m_Extent: {x: 512, y: 230, z: 512}
+    Agent: 151602914
+    Radius: 0.2
+    Climb: 0.25
+    Strips: []
+  - First: {fileID: 23800000, guid: 52728f58a7ba59f9b2be86481faec193, type: 2}
+    Second: {fileID: 23800000, guid: d0996a7dee0c5cbaa5570c35965ec535, type: 2}
+    FirstBounds:
+      m_Center: {x: 3931.6, y: 225, z: 2670.2}
+      m_Extent: {x: 512, y: 230, z: 512}
+    SecondBounds:
+      m_Center: {x: 3931.6, y: 225, z: 3694.2002}
+      m_Extent: {x: 512, y: 230, z: 512}
+    Agent: 151602914
+    Radius: 0.2
+    Climb: 0.25
+    Strips: []
+  - First: {fileID: 23800000, guid: 52728f58a7ba59f9b2be86481faec193, type: 2}
+    Second: {fileID: 23800000, guid: c6f09e7c2ff658b7a82fda513e62ccb7, type: 2}
+    FirstBounds:
+      m_Center: {x: 3931.6, y: 225, z: 2670.2}
+      m_Extent: {x: 512, y: 230, z: 512}
+    SecondBounds:
+      m_Center: {x: 2933.2, y: 225, z: 2670.2}
+      m_Extent: {x: 486.4, y: 230, z: 512}
+    Agent: 151602914
+    Radius: 0.2
+    Climb: 0.25
+    Strips: []
+  - First: {fileID: 23800000, guid: 5d4336db52255659b7a940dba5304176, type: 2}
+    Second: {fileID: 23800000, guid: 2ce23c5114e85a028b01b7774f9761ac, type: 2}
+    FirstBounds:
+      m_Center: {x: 4955.6, y: 225, z: 2670.2}
+      m_Extent: {x: 512, y: 230, z: 512}
+    SecondBounds:
+      m_Center: {x: 4955.6, y: 225, z: 3694.2002}
+      m_Extent: {x: 512, y: 230, z: 512}
+    Agent: 151602914
+    Radius: 0.2
+    Climb: 0.25
+    Strips: []
+  - First: {fileID: 23800000, guid: 5d4336db52255659b7a940dba5304176, type: 2}
+    Second: {fileID: 23800000, guid: 52728f58a7ba59f9b2be86481faec193, type: 2}
+    FirstBounds:
+      m_Center: {x: 4955.6, y: 225, z: 2670.2}
+      m_Extent: {x: 512, y: 230, z: 512}
+    SecondBounds:
+      m_Center: {x: 3931.6, y: 225, z: 2670.2}
+      m_Extent: {x: 512, y: 230, z: 512}
+    Agent: 151602914
+    Radius: 0.2
+    Climb: 0.25
+    Strips: []
+  - First: {fileID: 23800000, guid: 87e4f3d7218d58328cb42772dfa2164f, type: 2}
+    Second: {fileID: 23800000, guid: 38f9a2f24f6e5935b94428443e6e5e41, type: 2}
+    FirstBounds:
+      m_Center: {x: -36.399994, y: 225, z: 1671.8}
+      m_Extent: {x: 486.4, y: 230, z: 486.4}
+    SecondBounds:
+      m_Center: {x: -36.399994, y: 225, z: 2670.2}
+      m_Extent: {x: 486.4, y: 230, z: 512}
+    Agent: 151602914
+    Radius: 0.2
+    Climb: 0.25
+    Strips: []
+  - First: {fileID: 23800000, guid: 6e9edb0203a65d7eb433a82dd0bf8082, type: 2}
+    Second: {fileID: 23800000, guid: 39c89300073857d385701bbf65841178, type: 2}
+    FirstBounds:
+      m_Center: {x: 936.4, y: 225, z: 1671.8}
+      m_Extent: {x: 486.4, y: 230, z: 486.4}
+    SecondBounds:
+      m_Center: {x: 936.4, y: 225, z: 2670.2}
+      m_Extent: {x: 486.4, y: 230, z: 512}
+    Agent: 151602914
+    Radius: 0.2
+    Climb: 0.25
+    Strips: []
+  - First: {fileID: 23800000, guid: 6e9edb0203a65d7eb433a82dd0bf8082, type: 2}
+    Second: {fileID: 23800000, guid: 87e4f3d7218d58328cb42772dfa2164f, type: 2}
+    FirstBounds:
+      m_Center: {x: 936.4, y: 225, z: 1671.8}
+      m_Extent: {x: 486.4, y: 230, z: 486.4}
+    SecondBounds:
+      m_Center: {x: -36.399994, y: 225, z: 1671.8}
+      m_Extent: {x: 486.4, y: 230, z: 486.4}
+    Agent: 151602914
+    Radius: 0.2
+    Climb: 0.25
+    Strips: []
+  - First: {fileID: 23800000, guid: 1ed7c63059a85e158a29723ae09d59f2, type: 2}
+    Second: {fileID: 23800000, guid: d382da1faa655fa1ac26a3e8d46a08da, type: 2}
+    FirstBounds:
+      m_Center: {x: 1934.8, y: 225, z: 1671.8}
+      m_Extent: {x: 512, y: 230, z: 486.4}
+    SecondBounds:
+      m_Center: {x: 1934.8, y: 225, z: 2670.2}
+      m_Extent: {x: 512, y: 230, z: 512}
+    Agent: 151602914
+    Radius: 0.2
+    Climb: 0.25
+    Strips: []
+  - First: {fileID: 23800000, guid: 1ed7c63059a85e158a29723ae09d59f2, type: 2}
+    Second: {fileID: 23800000, guid: 6e9edb0203a65d7eb433a82dd0bf8082, type: 2}
+    FirstBounds:
+      m_Center: {x: 1934.8, y: 225, z: 1671.8}
+      m_Extent: {x: 512, y: 230, z: 486.4}
+    SecondBounds:
+      m_Center: {x: 936.4, y: 225, z: 1671.8}
+      m_Extent: {x: 486.4, y: 230, z: 486.4}
+    Agent: 151602914
+    Radius: 0.2
+    Climb: 0.25
+    Strips: []
+  - First: {fileID: 23800000, guid: bb6e356f88675baeb3f2055f5fa4ab78, type: 2}
+    Second: {fileID: 23800000, guid: c6f09e7c2ff658b7a82fda513e62ccb7, type: 2}
+    FirstBounds:
+      m_Center: {x: 2933.2, y: 225, z: 1671.8}
+      m_Extent: {x: 486.4, y: 230, z: 486.4}
+    SecondBounds:
+      m_Center: {x: 2933.2, y: 225, z: 2670.2}
+      m_Extent: {x: 486.4, y: 230, z: 512}
+    Agent: 151602914
+    Radius: 0.2
+    Climb: 0.25
+    Strips: []
+  - First: {fileID: 23800000, guid: bb6e356f88675baeb3f2055f5fa4ab78, type: 2}
+    Second: {fileID: 23800000, guid: 1ed7c63059a85e158a29723ae09d59f2, type: 2}
+    FirstBounds:
+      m_Center: {x: 2933.2, y: 225, z: 1671.8}
+      m_Extent: {x: 486.4, y: 230, z: 486.4}
+    SecondBounds:
+      m_Center: {x: 1934.8, y: 225, z: 1671.8}
+      m_Extent: {x: 512, y: 230, z: 486.4}
+    Agent: 151602914
+    Radius: 0.2
+    Climb: 0.25
+    Strips: []
+  - First: {fileID: 23800000, guid: 7870e6c9b6b6554cbf2e985daecf57d7, type: 2}
+    Second: {fileID: 23800000, guid: 52728f58a7ba59f9b2be86481faec193, type: 2}
+    FirstBounds:
+      m_Center: {x: 3931.6, y: 225, z: 1671.8}
+      m_Extent: {x: 512, y: 230, z: 486.4}
+    SecondBounds:
+      m_Center: {x: 3931.6, y: 225, z: 2670.2}
+      m_Extent: {x: 512, y: 230, z: 512}
+    Agent: 151602914
+    Radius: 0.2
+    Climb: 0.25
+    Strips: []
+  - First: {fileID: 23800000, guid: 7870e6c9b6b6554cbf2e985daecf57d7, type: 2}
+    Second: {fileID: 23800000, guid: bb6e356f88675baeb3f2055f5fa4ab78, type: 2}
+    FirstBounds:
+      m_Center: {x: 3931.6, y: 225, z: 1671.8}
+      m_Extent: {x: 512, y: 230, z: 486.4}
+    SecondBounds:
+      m_Center: {x: 2933.2, y: 225, z: 1671.8}
+      m_Extent: {x: 486.4, y: 230, z: 486.4}
+    Agent: 151602914
+    Radius: 0.2
+    Climb: 0.25
+    Strips: []
+  - First: {fileID: 23800000, guid: cd0a0f2f3e0f5ac295a96bb37647ba0b, type: 2}
+    Second: {fileID: 23800000, guid: 5d4336db52255659b7a940dba5304176, type: 2}
+    FirstBounds:
+      m_Center: {x: 4955.6, y: 225, z: 1671.8}
+      m_Extent: {x: 512, y: 230, z: 486.4}
+    SecondBounds:
+      m_Center: {x: 4955.6, y: 225, z: 2670.2}
+      m_Extent: {x: 512, y: 230, z: 512}
+    Agent: 151602914
+    Radius: 0.2
+    Climb: 0.25
+    Strips: []
+  - First: {fileID: 23800000, guid: cd0a0f2f3e0f5ac295a96bb37647ba0b, type: 2}
+    Second: {fileID: 23800000, guid: 7870e6c9b6b6554cbf2e985daecf57d7, type: 2}
+    FirstBounds:
+      m_Center: {x: 4955.6, y: 225, z: 1671.8}
+      m_Extent: {x: 512, y: 230, z: 486.4}
+    SecondBounds:
+      m_Center: {x: 3931.6, y: 225, z: 1671.8}
+      m_Extent: {x: 512, y: 230, z: 486.4}
+    Agent: 151602914
+    Radius: 0.2
+    Climb: 0.25
+    Strips: []
+  - First: {fileID: 23800000, guid: 548c9c2ab98c583aaf361ddae4c4d336, type: 2}
+    Second: {fileID: 23800000, guid: 87e4f3d7218d58328cb42772dfa2164f, type: 2}
+    FirstBounds:
+      m_Center: {x: -36.399994, y: 225, z: 673.4}
+      m_Extent: {x: 486.4, y: 230, z: 512}
+    SecondBounds:
+      m_Center: {x: -36.399994, y: 225, z: 1671.8}
+      m_Extent: {x: 486.4, y: 230, z: 486.4}
+    Agent: 151602914
+    Radius: 0.2
+    Climb: 0.25
+    Strips: []
+  - First: {fileID: 23800000, guid: 59c9621398dd5d0187000b416fcf2f7a, type: 2}
+    Second: {fileID: 23800000, guid: 6e9edb0203a65d7eb433a82dd0bf8082, type: 2}
+    FirstBounds:
+      m_Center: {x: 936.4, y: 225, z: 673.4}
+      m_Extent: {x: 486.4, y: 230, z: 512}
+    SecondBounds:
+      m_Center: {x: 936.4, y: 225, z: 1671.8}
+      m_Extent: {x: 486.4, y: 230, z: 486.4}
+    Agent: 151602914
+    Radius: 0.2
+    Climb: 0.25
+    Strips: []
+  - First: {fileID: 23800000, guid: 59c9621398dd5d0187000b416fcf2f7a, type: 2}
+    Second: {fileID: 23800000, guid: 548c9c2ab98c583aaf361ddae4c4d336, type: 2}
+    FirstBounds:
+      m_Center: {x: 936.4, y: 225, z: 673.4}
+      m_Extent: {x: 486.4, y: 230, z: 512}
+    SecondBounds:
+      m_Center: {x: -36.399994, y: 225, z: 673.4}
+      m_Extent: {x: 486.4, y: 230, z: 512}
+    Agent: 151602914
+    Radius: 0.2
+    Climb: 0.25
+    Strips:
+    - Start: {x: 449.65002, y: 98.94908, z: 170.40002}
+      End: {x: 450.35004, y: 99.029915, z: 170.40002}
+      Width: 1
+    - Start: {x: 449.65002, y: 99.45008, z: 179.90002}
+      End: {x: 450.35004, y: 99.51552, z: 179.90002}
+      Width: 4
+    - Start: {x: 449.65002, y: 102.75484, z: 203.90002}
+      End: {x: 450.35004, y: 102.66528, z: 203.90002}
+      Width: 4
+    - Start: {x: 449.65002, y: 102.59879, z: 210.40002}
+      End: {x: 450.35004, y: 102.531845, z: 210.40002}
+      Width: 1
+  - First: {fileID: 23800000, guid: 2880d2165e3f52fb844aac90c7b52357, type: 2}
+    Second: {fileID: 23800000, guid: 1ed7c63059a85e158a29723ae09d59f2, type: 2}
+    FirstBounds:
+      m_Center: {x: 1934.8, y: 225, z: 673.4}
+      m_Extent: {x: 512, y: 230, z: 512}
+    SecondBounds:
+      m_Center: {x: 1934.8, y: 225, z: 1671.8}
+      m_Extent: {x: 512, y: 230, z: 486.4}
+    Agent: 151602914
+    Radius: 0.2
+    Climb: 0.25
+    Strips: []
+  - First: {fileID: 23800000, guid: 2880d2165e3f52fb844aac90c7b52357, type: 2}
+    Second: {fileID: 23800000, guid: 59c9621398dd5d0187000b416fcf2f7a, type: 2}
+    FirstBounds:
+      m_Center: {x: 1934.8, y: 225, z: 673.4}
+      m_Extent: {x: 512, y: 230, z: 512}
+    SecondBounds:
+      m_Center: {x: 936.4, y: 225, z: 673.4}
+      m_Extent: {x: 486.4, y: 230, z: 512}
+    Agent: 151602914
+    Radius: 0.2
+    Climb: 0.25
+    Strips:
+    - Start: {x: 1422.4501, y: 169.23528, z: 210.90002}
+      End: {x: 1423.15, y: 169.40717, z: 210.90002}
+      Width: 0
+  - First: {fileID: 23800000, guid: bb37cfe012f95d18b0afc4dca2b3a6f3, type: 2}
+    Second: {fileID: 23800000, guid: bb6e356f88675baeb3f2055f5fa4ab78, type: 2}
+    FirstBounds:
+      m_Center: {x: 2933.2, y: 225, z: 673.4}
+      m_Extent: {x: 486.4, y: 230, z: 512}
+    SecondBounds:
+      m_Center: {x: 2933.2, y: 225, z: 1671.8}
+      m_Extent: {x: 486.4, y: 230, z: 486.4}
+    Agent: 151602914
+    Radius: 0.2
+    Climb: 0.25
+    Strips: []
+  - First: {fileID: 23800000, guid: bb37cfe012f95d18b0afc4dca2b3a6f3, type: 2}
+    Second: {fileID: 23800000, guid: 2880d2165e3f52fb844aac90c7b52357, type: 2}
+    FirstBounds:
+      m_Center: {x: 2933.2, y: 225, z: 673.4}
+      m_Extent: {x: 486.4, y: 230, z: 512}
+    SecondBounds:
+      m_Center: {x: 1934.8, y: 225, z: 673.4}
+      m_Extent: {x: 512, y: 230, z: 512}
+    Agent: 151602914
+    Radius: 0.2
+    Climb: 0.25
+    Strips: []
+  - First: {fileID: 23800000, guid: 1647d54095345e39b78219cbedba8c5a, type: 2}
+    Second: {fileID: 23800000, guid: 7870e6c9b6b6554cbf2e985daecf57d7, type: 2}
+    FirstBounds:
+      m_Center: {x: 3931.6, y: 225, z: 673.4}
+      m_Extent: {x: 512, y: 230, z: 512}
+    SecondBounds:
+      m_Center: {x: 3931.6, y: 225, z: 1671.8}
+      m_Extent: {x: 512, y: 230, z: 486.4}
+    Agent: 151602914
+    Radius: 0.2
+    Climb: 0.25
+    Strips: []
+  - First: {fileID: 23800000, guid: 1647d54095345e39b78219cbedba8c5a, type: 2}
+    Second: {fileID: 23800000, guid: bb37cfe012f95d18b0afc4dca2b3a6f3, type: 2}
+    FirstBounds:
+      m_Center: {x: 3931.6, y: 225, z: 673.4}
+      m_Extent: {x: 512, y: 230, z: 512}
+    SecondBounds:
+      m_Center: {x: 2933.2, y: 225, z: 673.4}
+      m_Extent: {x: 486.4, y: 230, z: 512}
+    Agent: 151602914
+    Radius: 0.2
+    Climb: 0.25
+    Strips: []
+  - First: {fileID: 23800000, guid: 56f19a1288ad55548386d05676f6c867, type: 2}
+    Second: {fileID: 23800000, guid: cd0a0f2f3e0f5ac295a96bb37647ba0b, type: 2}
+    FirstBounds:
+      m_Center: {x: 4955.6, y: 225, z: 673.4}
+      m_Extent: {x: 512, y: 230, z: 512}
+    SecondBounds:
+      m_Center: {x: 4955.6, y: 225, z: 1671.8}
+      m_Extent: {x: 512, y: 230, z: 486.4}
+    Agent: 151602914
+    Radius: 0.2
+    Climb: 0.25
+    Strips: []
+  - First: {fileID: 23800000, guid: 56f19a1288ad55548386d05676f6c867, type: 2}
+    Second: {fileID: 23800000, guid: 1647d54095345e39b78219cbedba8c5a, type: 2}
+    FirstBounds:
+      m_Center: {x: 4955.6, y: 225, z: 673.4}
+      m_Extent: {x: 512, y: 230, z: 512}
+    SecondBounds:
+      m_Center: {x: 3931.6, y: 225, z: 673.4}
+      m_Extent: {x: 512, y: 230, z: 512}
+    Agent: 151602914
+    Radius: 0.2
+    Climb: 0.25
+    Strips: []
+  - First: {fileID: 23800000, guid: 0b07bc80bbaf5545a4722b864167ac63, type: 2}
+    Second: {fileID: 23800000, guid: 548c9c2ab98c583aaf361ddae4c4d336, type: 2}
+    FirstBounds:
+      m_Center: {x: -36.399994, y: 225, z: -325}
+      m_Extent: {x: 486.4, y: 230, z: 486.4}
+    SecondBounds:
+      m_Center: {x: -36.399994, y: 225, z: 673.4}
+      m_Extent: {x: 486.4, y: 230, z: 512}
+    Agent: 151602914
+    Radius: 0.2
+    Climb: 0.25
+    Strips:
+    - Start: {x: -187.29999, y: -4.9065733, z: 161.05002}
+      End: {x: -187.29999, y: -4.803009, z: 161.75003}
+      Width: 0
+    - Start: {x: -185.79999, y: -4.8301587, z: 161.05002}
+      End: {x: -185.79999, y: -4.72669, z: 161.75003}
+      Width: 1
+    - Start: {x: -170.29999, y: -3.382237, z: 161.05002}
+      End: {x: -170.29999, y: -3.2714481, z: 161.75003}
+      Width: 0
+    - Start: {x: -146.79999, y: -0.1952042, z: 161.05002}
+      End: {x: -146.79999, y: -0.080126524, z: 161.75003}
+      Width: 1
+    - Start: {x: -138.29999, y: 0.75922865, z: 161.05002}
+      End: {x: -138.29999, y: 0.86881113, z: 161.75003}
+      Width: 0
+    - Start: {x: -122.29999, y: 2.8900979, z: 161.05002}
+      End: {x: -122.29999, y: 2.9562283, z: 161.75003}
+      Width: 0
+    - Start: {x: -106.29999, y: 5.3750925, z: 161.05002}
+      End: {x: -106.29999, y: 5.48727, z: 161.75003}
+      Width: 0
+    - Start: {x: -90.29999, y: 9.02859, z: 161.05002}
+      End: {x: -90.29999, y: 9.134372, z: 161.75003}
+      Width: 0
+    - Start: {x: -74.29999, y: 13.575178, z: 161.05002}
+      End: {x: -74.29999, y: 13.764189, z: 161.75003}
+      Width: 0
+    - Start: {x: -45.299988, y: 19.85133, z: 161.05002}
+      End: {x: -45.299988, y: 19.900732, z: 161.75003}
+      Width: 4
+    - Start: {x: -35.299988, y: 19.97735, z: 161.05002}
+      End: {x: -35.299988, y: 20, z: 161.75003}
+      Width: 6
+    - Start: {x: -24.299988, y: 19.620615, z: 161.05002}
+      End: {x: -24.299988, y: 19.670439, z: 161.75003}
+      Width: 4
+    - Start: {x: -10.299988, y: 21.281418, z: 161.05002}
+      End: {x: -10.299988, y: 21.381119, z: 161.75003}
+      Width: 0
+    - Start: {x: 5.700012, y: 26.452042, z: 161.05002}
+      End: {x: 5.700012, y: 26.624653, z: 161.75003}
+      Width: 0
+    - Start: {x: 21.700012, y: 30.016329, z: 161.05002}
+      End: {x: 21.700012, y: 30.093744, z: 161.75003}
+      Width: 0
+    - Start: {x: 37.700012, y: 33.599182, z: 161.05002}
+      End: {x: 37.700012, y: 33.740612, z: 161.75003}
+      Width: 0
+    - Start: {x: 53.700012, y: 38.082844, z: 161.05002}
+      End: {x: 53.700012, y: 38.157116, z: 161.75003}
+      Width: 0
+    - Start: {x: 69.70001, y: 42.573547, z: 161.05002}
+      End: {x: 69.70001, y: 42.731155, z: 161.75003}
+      Width: 0
+    - Start: {x: 85.70001, y: 46.27483, z: 161.05002}
+      End: {x: 85.70001, y: 46.42377, z: 161.75003}
+      Width: 0
+    - Start: {x: 115.20001, y: 51.75959, z: 161.05002}
+      End: {x: 115.20001, y: 51.988148, z: 161.75003}
+      Width: 1
+    - Start: {x: 118.70001, y: 51.876335, z: 161.05002}
+      End: {x: 118.70001, y: 52.158794, z: 161.75003}
+      Width: 2
+    - Start: {x: 133.70001, y: 54.098625, z: 161.05002}
+      End: {x: 133.70001, y: 54.290115, z: 161.75003}
+      Width: 0
+    - Start: {x: 149.70001, y: 57.641743, z: 161.05002}
+      End: {x: 149.70001, y: 57.829975, z: 161.75003}
+      Width: 0
+    - Start: {x: 165.70001, y: 61.506195, z: 161.05002}
+      End: {x: 165.70001, y: 61.705975, z: 161.75003}
+      Width: 0
+    - Start: {x: 186.70001, y: 64.57639, z: 161.05002}
+      End: {x: 186.70001, y: 64.79735, z: 161.75003}
+      Width: 2
+    - Start: {x: 197.70001, y: 65.72049, z: 161.05002}
+      End: {x: 197.70001, y: 65.91867, z: 161.75003}
+      Width: 0
+    - Start: {x: 213.70001, y: 69.91574, z: 161.05002}
+      End: {x: 213.70001, y: 70.10687, z: 161.75003}
+      Width: 0
+    - Start: {x: 229.70001, y: 74.926056, z: 161.05002}
+      End: {x: 229.70001, y: 75.14191, z: 161.75003}
+      Width: 0
+    - Start: {x: 245.70001, y: 77.87951, z: 161.05002}
+      End: {x: 245.70001, y: 77.97468, z: 161.75003}
+      Width: 0
+    - Start: {x: 261.7, y: 80.63616, z: 161.05002}
+      End: {x: 261.7, y: 80.7612, z: 161.75003}
+      Width: 0
+    - Start: {x: 289.2, y: 84.91677, z: 161.05002}
+      End: {x: 289.2, y: 85.00926, z: 161.75003}
+      Width: 3
+    - Start: {x: 306.7, y: 85.93488, z: 161.05002}
+      End: {x: 306.7, y: 86.01838, z: 161.75003}
+      Width: 4
+    - Start: {x: 312.2, y: 85.90985, z: 161.05002}
+      End: {x: 312.2, y: 86.037346, z: 161.75003}
+      Width: 5
+    - Start: {x: 329.2, y: 85.72735, z: 161.05002}
+      End: {x: 329.2, y: 85.85818, z: 161.75003}
+      Width: 7
+    - Start: {x: 344.2, y: 85.95738, z: 161.05002}
+      End: {x: 344.2, y: 86.04836, z: 161.75003}
+      Width: 5
+    - Start: {x: 369.2, y: 87.56809, z: 161.05002}
+      End: {x: 369.2, y: 87.77827, z: 161.75003}
+      Width: 3
+    - Start: {x: 374.7, y: 87.79817, z: 161.05002}
+      End: {x: 374.7, y: 88.00696, z: 161.75003}
+      Width: 2
+    - Start: {x: 390.2, y: 89.06162, z: 161.05002}
+      End: {x: 390.2, y: 89.20554, z: 161.75003}
+      Width: 1
+    - Start: {x: 405.7, y: 92.25634, z: 161.05002}
+      End: {x: 405.7, y: 92.36341, z: 161.75003}
+      Width: 0
+    - Start: {x: 422.2, y: 95.14283, z: 161.05002}
+      End: {x: 422.2, y: 95.35927, z: 161.75003}
+      Width: 1
+    - Start: {x: 442.7, y: 97.116745, z: 161.05002}
+      End: {x: 442.7, y: 97.22804, z: 161.75003}
+      Width: 2
+  - First: {fileID: 23800000, guid: a35489d820375e76973ba12f41937974, type: 2}
+    Second: {fileID: 23800000, guid: 59c9621398dd5d0187000b416fcf2f7a, type: 2}
+    FirstBounds:
+      m_Center: {x: 936.4, y: 225, z: -325}
+      m_Extent: {x: 486.4, y: 230, z: 486.4}
+    SecondBounds:
+      m_Center: {x: 936.4, y: 225, z: 673.4}
+      m_Extent: {x: 486.4, y: 230, z: 512}
+    Agent: 151602914
+    Radius: 0.2
+    Climb: 0.25
+    Strips:
+    - Start: {x: 457.00003, y: 98.35997, z: 161.05002}
+      End: {x: 457.00003, y: 98.63605, z: 161.75003}
+      Width: 3
+    - Start: {x: 468.00003, y: 98.58929, z: 161.05002}
+      End: {x: 468.00003, y: 98.828125, z: 161.75003}
+      Width: 3
+    - Start: {x: 484.00003, y: 97.87366, z: 161.05002}
+      End: {x: 484.00003, y: 98.05278, z: 161.75003}
+      Width: 3
+    - Start: {x: 499.00003, y: 96.60111, z: 161.05002}
+      End: {x: 499.00003, y: 96.74966, z: 161.75003}
+      Width: 1
+    - Start: {x: 515.5, y: 94.401665, z: 161.05002}
+      End: {x: 515.5, y: 94.520775, z: 161.75003}
+      Width: 2
+    - Start: {x: 530.5, y: 100.31772, z: 161.05002}
+      End: {x: 530.5, y: 100.32607, z: 161.75003}
+      Width: 0
+    - Start: {x: 546.5, y: 106.441795, z: 161.05002}
+      End: {x: 546.5, y: 106.39211, z: 161.75003}
+      Width: 0
+    - Start: {x: 562.5, y: 112.014915, z: 161.05002}
+      End: {x: 562.5, y: 112.06719, z: 161.75003}
+      Width: 0
+    - Start: {x: 578.5, y: 116.956245, z: 161.05002}
+      End: {x: 578.5, y: 117.04501, z: 161.75003}
+      Width: 0
+    - Start: {x: 599, y: 121.475945, z: 161.05002}
+      End: {x: 599, y: 121.58553, z: 161.75003}
+      Width: 1
+    - Start: {x: 618, y: 123.937706, z: 161.05002}
+      End: {x: 618, y: 124.03542, z: 161.75003}
+      Width: 1
+    - Start: {x: 629.5, y: 124.87027, z: 161.05002}
+      End: {x: 629.5, y: 124.98607, z: 161.75003}
+      Width: 6
+    - Start: {x: 653, y: 125.01261, z: 161.05002}
+      End: {x: 653, y: 125.187164, z: 161.75003}
+      Width: 3
+    - Start: {x: 667, y: 123.970894, z: 161.05002}
+      End: {x: 667, y: 124.24792, z: 161.75003}
+      Width: 3
+    - Start: {x: 674.5, y: 123.29329, z: 161.05002}
+      End: {x: 674.5, y: 123.55928, z: 161.75003}
+      Width: 0
+    - Start: {x: 693.5, y: 116.389656, z: 161.05002}
+      End: {x: 693.5, y: 116.68606, z: 161.75003}
+      Width: 0
+    - Start: {x: 715, y: 109.57987, z: 161.05002}
+      End: {x: 715, y: 109.772545, z: 161.75003}
+      Width: 1
+    - Start: {x: 722.5, y: 112.65352, z: 161.05002}
+      End: {x: 722.5, y: 112.85947, z: 161.75003}
+      Width: 0
+    - Start: {x: 745, y: 119.00296, z: 161.05002}
+      End: {x: 745, y: 119.30041, z: 161.75003}
+      Width: 1
+    - Start: {x: 797.5, y: 111.536255, z: 161.05002}
+      End: {x: 797.5, y: 111.82388, z: 161.75003}
+      Width: 0
+    - Start: {x: 815.5, y: 108.18289, z: 161.05002}
+      End: {x: 815.5, y: 108.37908, z: 161.75003}
+      Width: 2
+    - Start: {x: 833, y: 107.19173, z: 161.05002}
+      End: {x: 833, y: 107.46915, z: 161.75003}
+      Width: 1
+    - Start: {x: 837, y: 107.40857, z: 161.05002}
+      End: {x: 837, y: 107.70845, z: 161.75003}
+      Width: 1
+    - Start: {x: 852, y: 109.54665, z: 161.05002}
+      End: {x: 852, y: 109.83108, z: 161.75003}
+      Width: 1
+    - Start: {x: 866.5, y: 113.59441, z: 161.05002}
+      End: {x: 866.5, y: 113.78866, z: 161.75003}
+      Width: 0
+    - Start: {x: 882.5, y: 121.38941, z: 161.05002}
+      End: {x: 882.5, y: 121.56732, z: 161.75003}
+      Width: 0
+    - Start: {x: 898.5, y: 132.24994, z: 161.05002}
+      End: {x: 898.5, y: 132.31064, z: 161.75003}
+      Width: 0
+    - Start: {x: 914.5, y: 142.30176, z: 161.05002}
+      End: {x: 914.5, y: 142.29555, z: 161.75003}
+      Width: 0
+    - Start: {x: 930.5, y: 149.36493, z: 161.05002}
+      End: {x: 930.5, y: 149.52496, z: 161.75003}
+      Width: 0
+    - Start: {x: 948.5, y: 152.84192, z: 161.05002}
+      End: {x: 948.5, y: 153.08005, z: 161.75003}
+      Width: 2
+    - Start: {x: 974, y: 156.8689, z: 161.05002}
+      End: {x: 974, y: 157.12224, z: 161.75003}
+      Width: 1
+    - Start: {x: 990, y: 157.7253, z: 161.05002}
+      End: {x: 990, y: 157.92722, z: 161.75003}
+      Width: 7
+    - Start: {x: 999, y: 157.80144, z: 161.05002}
+      End: {x: 999, y: 158.00986, z: 161.75003}
+      Width: 9
+    - Start: {x: 1012.5, y: 157.59174, z: 161.05002}
+      End: {x: 1012.5, y: 157.70824, z: 161.75003}
+      Width: 4
+    - Start: {x: 1026.5, y: 157.60487, z: 161.05002}
+      End: {x: 1026.5, y: 157.7545, z: 161.75003}
+      Width: 0
+    - Start: {x: 1051, y: 153.10326, z: 161.05002}
+      End: {x: 1051, y: 153.40257, z: 161.75003}
+      Width: 3
+    - Start: {x: 1070.5, y: 151.94734, z: 161.05002}
+      End: {x: 1070.5, y: 152.23471, z: 161.75003}
+      Width: 2
+    - Start: {x: 1074.5, y: 151.4079, z: 161.05002}
+      End: {x: 1074.5, y: 151.64212, z: 161.75003}
+      Width: 0
+    - Start: {x: 1090.5, y: 145.0049, z: 161.05002}
+      End: {x: 1090.5, y: 145.1953, z: 161.75003}
+      Width: 0
+    - Start: {x: 1106.5, y: 137.3086, z: 161.05002}
+      End: {x: 1106.5, y: 137.59523, z: 161.75003}
+      Width: 0
+    - Start: {x: 1137.5, y: 111.41371, z: 161.05002}
+      End: {x: 1137.5, y: 111.661934, z: 161.75003}
+      Width: 0
+    - Start: {x: 1138.5, y: 111.09031, z: 161.05002}
+      End: {x: 1138.5, y: 111.34378, z: 161.75003}
+      Width: 0
+    - Start: {x: 1154.5, y: 104.70276, z: 161.05002}
+      End: {x: 1154.5, y: 104.58503, z: 161.75003}
+      Width: 0
+    - Start: {x: 1199.5, y: 124.51335, z: 161.05002}
+      End: {x: 1199.5, y: 124.239235, z: 161.75003}
+      Width: 0
+    - Start: {x: 1204.5, y: 124.97118, z: 161.05002}
+      End: {x: 1204.5, y: 124.7298, z: 161.75003}
+      Width: 4
+    - Start: {x: 1220.5, y: 128.60155, z: 161.05002}
+      End: {x: 1220.5, y: 128.31114, z: 161.75003}
+      Width: 0
+    - Start: {x: 1243, y: 132.08208, z: 161.05002}
+      End: {x: 1243, y: 132.06, z: 161.75003}
+      Width: 5
+    - Start: {x: 1250.5, y: 131.1762, z: 161.05002}
+      End: {x: 1250.5, y: 131.30496, z: 161.75003}
+      Width: 0
+    - Start: {x: 1267, y: 126.22714, z: 161.05002}
+      End: {x: 1267, y: 126.27458, z: 161.75003}
+      Width: 1
+    - Start: {x: 1296.5, y: 129.96019, z: 161.05002}
+      End: {x: 1296.5, y: 129.83142, z: 161.75003}
+      Width: 2
+    - Start: {x: 1299.5, y: 129.88649, z: 161.05002}
+      End: {x: 1299.5, y: 129.79137, z: 161.75003}
+      Width: 2
+    - Start: {x: 1314.5, y: 127.42397, z: 161.05002}
+      End: {x: 1314.5, y: 127.49605, z: 161.75003}
+      Width: 0
+  - First: {fileID: 23800000, guid: a35489d820375e76973ba12f41937974, type: 2}
+    Second: {fileID: 23800000, guid: 0b07bc80bbaf5545a4722b864167ac63, type: 2}
+    FirstBounds:
+      m_Center: {x: 936.4, y: 225, z: -325}
+      m_Extent: {x: 486.4, y: 230, z: 486.4}
+    SecondBounds:
+      m_Center: {x: -36.399994, y: 225, z: -325}
+      m_Extent: {x: 486.4, y: 230, z: 486.4}
+    Agent: 151602914
+    Radius: 0.2
+    Climb: 0.25
+    Strips:
+    - Start: {x: 449.65002, y: -2.795, z: -803.4}
+      End: {x: 450.35004, y: -2.7952914, z: -803.4}
+      Width: 15
+    - Start: {x: 449.65002, y: -2.850823, z: -787.4}
+      End: {x: 450.35004, y: -2.8507211, z: -787.4}
+      Width: 15
+    - Start: {x: 449.65002, y: -2.859514, z: -771.4}
+      End: {x: 450.35004, y: -2.766596, z: -771.4}
+      Width: 15
+    - Start: {x: 449.65002, y: -2.8774538, z: -755.4}
+      End: {x: 450.35004, y: -2.7845309, z: -755.4}
+      Width: 15
+    - Start: {x: 449.65002, y: -2.877702, z: -741.4}
+      End: {x: 450.35004, y: -2.8725154, z: -741.4}
+      Width: 11
+    - Start: {x: 449.65002, y: -2.8629658, z: -723.4}
+      End: {x: 450.35004, y: -2.8458166, z: -723.4}
+      Width: 15
+    - Start: {x: 449.65002, y: -2.9, z: -704.4}
+      End: {x: 450.35004, y: -2.9000003, z: -704.4}
+      Width: 9
+    - Start: {x: 449.65002, y: -2.7500002, z: -689.9}
+      End: {x: 450.35004, y: -2.7500002, z: -689.9}
+      Width: 12
+    - Start: {x: 449.65002, y: -2.8000002, z: -680.9}
+      End: {x: 450.35004, y: -2.8000002, z: -680.9}
+      Width: 4
+    - Start: {x: 449.65002, y: -2.4785726, z: -666.4}
+      End: {x: 450.35004, y: -2.4785738, z: -666.4}
+      Width: 1
+    - Start: {x: 449.65002, y: 0.53051645, z: -640.4}
+      End: {x: 450.35004, y: 0.5500002, z: -640.4}
+      Width: 9
+    - Start: {x: 449.65002, y: 0.54772764, z: -627.4}
+      End: {x: 450.35004, y: 0.5500002, z: -627.4}
+      Width: 15
+    - Start: {x: 449.65002, y: 0.65100604, z: -617.9}
+      End: {x: 450.35004, y: 0.682452, z: -617.9}
+      Width: 2
+    - Start: {x: 449.65002, y: 2.7916515, z: -597.9}
+      End: {x: 450.35004, y: 2.8472247, z: -597.9}
+      Width: 10
+    - Start: {x: 449.65002, y: 4.25, z: -578.9}
+      End: {x: 450.35004, y: 4.227698, z: -578.9}
+      Width: 14
+    - Start: {x: 449.65002, y: 4.276688, z: -563.4}
+      End: {x: 450.35004, y: 4.284721, z: -563.4}
+      Width: 15
+    - Start: {x: 449.65002, y: 7.1009874, z: -541.9}
+      End: {x: 450.35004, y: 7.098957, z: -541.9}
+      Width: 2
+    - Start: {x: 449.65002, y: 7.686634, z: -525.9}
+      End: {x: 450.35004, y: 7.6842465, z: -525.9}
+      Width: 4
+    - Start: {x: 449.65002, y: 7.610571, z: -515.4}
+      End: {x: 450.35004, y: 7.6103406, z: -515.4}
+      Width: 15
+    - Start: {x: 449.65002, y: 7.609262, z: -499.40002}
+      End: {x: 450.35004, y: 7.6092567, z: -499.40002}
+      Width: 15
+    - Start: {x: 449.65002, y: 7.655152, z: -483.40002}
+      End: {x: 450.35004, y: 7.65, z: -483.40002}
+      Width: 15
+    - Start: {x: 449.65002, y: 7.655152, z: -467.40002}
+      End: {x: 450.35004, y: 7.65, z: -467.40002}
+      Width: 15
+    - Start: {x: 449.65002, y: 7.655152, z: -454.40002}
+      End: {x: 450.35004, y: 7.65, z: -454.40002}
+      Width: 9
+    - Start: {x: 449.65002, y: 7.3413973, z: -437.40002}
+      End: {x: 450.35004, y: 7.338003, z: -437.40002}
+      Width: 11
+    - Start: {x: 449.65002, y: 6.8962603, z: -426.40002}
+      End: {x: 450.35004, y: 6.8946686, z: -426.40002}
+      Width: 1
+    - Start: {x: 449.65002, y: 5.265475, z: -410.40002}
+      End: {x: 450.35004, y: 5.2612696, z: -410.40002}
+      Width: 1
+    - Start: {x: 449.65002, y: 3.5863683, z: -394.40002}
+      End: {x: 450.35004, y: 3.585875, z: -394.40002}
+      Width: 1
+    - Start: {x: 449.65002, y: 1.9314239, z: -378.40002}
+      End: {x: 450.35004, y: 1.9309301, z: -378.40002}
+      Width: 1
+    - Start: {x: 449.65002, y: -0.78181106, z: -349.40002}
+      End: {x: 450.35004, y: -0.781464, z: -349.40002}
+      Width: 3
+    - Start: {x: 449.65002, y: -0.884008, z: -339.90002}
+      End: {x: 450.35004, y: -0.886648, z: -339.90002}
+      Width: 14
+    - Start: {x: 449.65002, y: -0.6896208, z: -329.90002}
+      End: {x: 450.35004, y: -0.69088644, z: -329.90002}
+      Width: 2
+    - Start: {x: 449.65002, y: 0.83113474, z: -314.90002}
+      End: {x: 450.35004, y: 0.82260644, z: -314.90002}
+      Width: 0
+    - Start: {x: 449.65002, y: 3.094248, z: -298.90002}
+      End: {x: 450.35004, y: 3.0911112, z: -298.90002}
+      Width: 0
+    - Start: {x: 449.65002, y: 6.295858, z: -282.90002}
+      End: {x: 450.35004, y: 6.3139076, z: -282.90002}
+      Width: 0
+    - Start: {x: 449.65002, y: 10.240354, z: -266.90002}
+      End: {x: 450.35004, y: 10.232607, z: -266.90002}
+      Width: 0
+    - Start: {x: 449.65002, y: 14.605352, z: -250.90002}
+      End: {x: 450.35004, y: 14.60113, z: -250.90002}
+      Width: 0
+    - Start: {x: 449.65002, y: 19.045527, z: -234.90002}
+      End: {x: 450.35004, y: 19.040018, z: -234.90002}
+      Width: 0
+    - Start: {x: 449.65002, y: 23.313599, z: -218.90002}
+      End: {x: 450.35004, y: 23.307257, z: -218.90002}
+      Width: 0
+    - Start: {x: 449.65002, y: 27.01907, z: -202.90002}
+      End: {x: 450.35004, y: 26.995115, z: -202.90002}
+      Width: 0
+    - Start: {x: 449.65002, y: 30.993412, z: -176.40002}
+      End: {x: 450.35004, y: 30.994036, z: -176.40002}
+      Width: 1
+    - Start: {x: 449.65002, y: 31.51875, z: -167.90002}
+      End: {x: 450.35004, y: 31.539324, z: -167.90002}
+      Width: 6
+    - Start: {x: 449.65002, y: 32.62541, z: -154.40002}
+      End: {x: 450.35004, y: 32.623875, z: -154.40002}
+      Width: 1
+    - Start: {x: 449.65002, y: 34.35199, z: -138.40002}
+      End: {x: 450.35004, y: 34.353756, z: -138.40002}
+      Width: 1
+    - Start: {x: 449.65002, y: 36.023952, z: -122.400024}
+      End: {x: 450.35004, y: 36.031002, z: -122.400024}
+      Width: 1
+    - Start: {x: 449.65002, y: 37.526707, z: -106.400024}
+      End: {x: 450.35004, y: 37.538883, z: -106.400024}
+      Width: 1
+    - Start: {x: 449.65002, y: 38.799583, z: -90.400024}
+      End: {x: 450.35004, y: 38.81696, z: -90.400024}
+      Width: 1
+    - Start: {x: 449.65002, y: 39.831444, z: -73.900024}
+      End: {x: 450.35004, y: 39.854626, z: -73.900024}
+      Width: 2
+    - Start: {x: 449.65002, y: 40.52149, z: -57.400024}
+      End: {x: 450.35004, y: 40.556595, z: -57.400024}
+      Width: 3
+    - Start: {x: 449.65002, y: 40.995064, z: -40.900024}
+      End: {x: 450.35004, y: 41.031887, z: -40.900024}
+      Width: 4
+    - Start: {x: 449.65002, y: 41.398716, z: -23.900024}
+      End: {x: 450.35004, y: 41.430424, z: -23.900024}
+      Width: 6
+    - Start: {x: 449.65002, y: 41.65616, z: -7.4000244}
+      End: {x: 450.35004, y: 41.72678, z: -7.4000244}
+      Width: 7
+    - Start: {x: 449.65002, y: 41.934624, z: 7.0999756}
+      End: {x: 450.35004, y: 41.96081, z: 7.0999756}
+      Width: 4
+    - Start: {x: 449.65002, y: 43.178738, z: 21.099976}
+      End: {x: 450.35004, y: 43.1948, z: 21.099976}
+      Width: 0
+    - Start: {x: 449.65002, y: 45.666637, z: 37.099976}
+      End: {x: 450.35004, y: 45.68723, z: 37.099976}
+      Width: 0
+    - Start: {x: 449.65002, y: 49.638622, z: 53.099976}
+      End: {x: 450.35004, y: 49.63696, z: 53.099976}
+      Width: 0
+    - Start: {x: 449.65002, y: 54.866264, z: 69.099976}
+      End: {x: 450.35004, y: 54.89727, z: 69.099976}
+      Width: 0
+    - Start: {x: 449.65002, y: 60.755764, z: 85.099976}
+      End: {x: 450.35004, y: 60.741615, z: 85.099976}
+      Width: 0
+    - Start: {x: 449.65002, y: 68.40381, z: 101.099976}
+      End: {x: 450.35004, y: 68.452194, z: 101.099976}
+      Width: 0
+    - Start: {x: 449.65002, y: 77.61226, z: 117.099976}
+      End: {x: 450.35004, y: 77.71751, z: 117.099976}
+      Width: 0
+    - Start: {x: 449.65002, y: 86.3444, z: 133.09998}
+      End: {x: 450.35004, y: 86.38476, z: 133.09998}
+      Width: 0
+    - Start: {x: 449.65002, y: 93.548096, z: 149.09998}
+      End: {x: 450.35004, y: 93.580696, z: 149.09998}
+      Width: 0
+  - First: {fileID: 23800000, guid: 83aac24100825f85ba3fb540398ff7d9, type: 2}
+    Second: {fileID: 23800000, guid: 2880d2165e3f52fb844aac90c7b52357, type: 2}
+    FirstBounds:
+      m_Center: {x: 1934.8, y: 225, z: -325}
+      m_Extent: {x: 512, y: 230, z: 486.4}
+    SecondBounds:
+      m_Center: {x: 1934.8, y: 225, z: 673.4}
+      m_Extent: {x: 512, y: 230, z: 512}
+    Agent: 151602914
+    Radius: 0.2
+    Climb: 0.25
+    Strips:
+    - Start: {x: 1434.3, y: 170.10667, z: 161.05002}
+      End: {x: 1434.3, y: 170.16539, z: 161.75003}
+      Width: 0
+    - Start: {x: 1439.3, y: 173.56346, z: 161.05002}
+      End: {x: 1439.3, y: 173.6236, z: 161.75003}
+      Width: 0
+    - Start: {x: 1469.8, y: 181.06006, z: 161.05002}
+      End: {x: 1469.8, y: 180.9831, z: 161.75003}
+      Width: 1
+    - Start: {x: 1471.3, y: 181.30228, z: 161.05002}
+      End: {x: 1471.3, y: 181.25618, z: 161.75003}
+      Width: 0
+  - First: {fileID: 23800000, guid: 83aac24100825f85ba3fb540398ff7d9, type: 2}
+    Second: {fileID: 23800000, guid: a35489d820375e76973ba12f41937974, type: 2}
+    FirstBounds:
+      m_Center: {x: 1934.8, y: 225, z: -325}
+      m_Extent: {x: 512, y: 230, z: 486.4}
+    SecondBounds:
+      m_Center: {x: 936.4, y: 225, z: -325}
+      m_Extent: {x: 486.4, y: 230, z: 486.4}
+    Agent: 151602914
+    Radius: 0.2
+    Climb: 0.25
+    Strips:
+    - Start: {x: 1422.4501, y: 20.053026, z: -810.4}
+      End: {x: 1423.15, y: 20.15634, z: -810.4}
+      Width: 1
+    - Start: {x: 1422.4501, y: 22.159098, z: -783.4}
+      End: {x: 1423.15, y: 22.18319, z: -783.4}
+      Width: 7
+    - Start: {x: 1422.4501, y: 22.17111, z: -776.4}
+      End: {x: 1423.15, y: 22.186745, z: -776.4}
+      Width: 5
+    - Start: {x: 1422.4501, y: 21.893003, z: -755.4}
+      End: {x: 1423.15, y: 21.914581, z: -755.4}
+      Width: 15
+    - Start: {x: 1422.4501, y: 21.897673, z: -740.9}
+      End: {x: 1423.15, y: 21.907297, z: -740.9}
+      Width: 12
+    - Start: {x: 1422.4501, y: 22.285686, z: -723.4}
+      End: {x: 1423.15, y: 22.33371, z: -723.4}
+      Width: 9
+    - Start: {x: 1422.4501, y: 22.590717, z: -705.9}
+      End: {x: 1423.15, y: 22.66248, z: -705.9}
+      Width: 8
+    - Start: {x: 1422.4501, y: 22.726805, z: -695.4}
+      End: {x: 1423.15, y: 22.819382, z: -695.4}
+      Width: 7
+    - Start: {x: 1422.4501, y: 23.050861, z: -675.4}
+      End: {x: 1423.15, y: 23.128178, z: -675.4}
+      Width: 15
+    - Start: {x: 1422.4501, y: 23.205023, z: -654.9}
+      End: {x: 1423.15, y: 23.292091, z: -654.9}
+      Width: 6
+    - Start: {x: 1422.4501, y: 23.117405, z: -641.9}
+      End: {x: 1423.15, y: 23.208363, z: -641.9}
+      Width: 12
+    - Start: {x: 1422.4501, y: 23.161354, z: -633.4}
+      End: {x: 1423.15, y: 23.217175, z: -633.4}
+      Width: 3
+    - Start: {x: 1422.4501, y: 21.899363, z: -613.9}
+      End: {x: 1423.15, y: 21.935621, z: -613.9}
+      Width: 2
+    - Start: {x: 1422.4501, y: 21.207706, z: -597.9}
+      End: {x: 1423.15, y: 21.250986, z: -597.9}
+      Width: 10
+    - Start: {x: 1422.4501, y: 20.267815, z: -577.4}
+      End: {x: 1423.15, y: 20.340776, z: -577.4}
+      Width: 5
+    - Start: {x: 1422.4501, y: 23.355095, z: -556.9}
+      End: {x: 1423.15, y: 23.383352, z: -556.9}
+      Width: 2
+    - Start: {x: 1422.4501, y: 23.400505, z: -553.4}
+      End: {x: 1423.15, y: 23.428762, z: -553.4}
+      Width: 3
+    - Start: {x: 1422.4501, y: 24.800373, z: -537.9}
+      End: {x: 1423.15, y: 24.695652, z: -537.9}
+      Width: 2
+    - Start: {x: 1422.4501, y: 28.144857, z: -517.9}
+      End: {x: 1423.15, y: 28.18365, z: -517.9}
+      Width: 4
+    - Start: {x: 1422.4501, y: 32.987293, z: -496.40002}
+      End: {x: 1423.15, y: 32.921413, z: -496.40002}
+      Width: 1
+    - Start: {x: 1422.4501, y: 35.215622, z: -480.40002}
+      End: {x: 1423.15, y: 35.199352, z: -480.40002}
+      Width: 1
+    - Start: {x: 1422.4501, y: 36.05554, z: -471.40002}
+      End: {x: 1423.15, y: 36.06469, z: -471.40002}
+      Width: 1
+    - Start: {x: 1422.4501, y: 37.10376, z: -458.40002}
+      End: {x: 1423.15, y: 37.135586, z: -458.40002}
+      Width: 1
+    - Start: {x: 1422.4501, y: 40.716305, z: -432.40002}
+      End: {x: 1423.15, y: 40.74484, z: -432.40002}
+      Width: 1
+    - Start: {x: 1422.4501, y: 41.245228, z: -426.40002}
+      End: {x: 1423.15, y: 41.263813, z: -426.40002}
+      Width: 1
+    - Start: {x: 1422.4501, y: 43.172256, z: -410.90002}
+      End: {x: 1423.15, y: 43.128517, z: -410.90002}
+      Width: 0
+    - Start: {x: 1422.4501, y: 45.451466, z: -394.90002}
+      End: {x: 1423.15, y: 45.434284, z: -394.90002}
+      Width: 0
+    - Start: {x: 1422.4501, y: 49.348564, z: -378.90002}
+      End: {x: 1423.15, y: 49.37895, z: -378.90002}
+      Width: 0
+    - Start: {x: 1422.4501, y: 53.742744, z: -362.90002}
+      End: {x: 1423.15, y: 53.782932, z: -362.90002}
+      Width: 0
+    - Start: {x: 1422.4501, y: 59.63094, z: -333.40002}
+      End: {x: 1423.15, y: 59.710968, z: -333.40002}
+      Width: 1
+    - Start: {x: 1422.4501, y: 59.958057, z: -330.40002}
+      End: {x: 1423.15, y: 60.037632, z: -330.40002}
+      Width: 1
+    - Start: {x: 1422.4501, y: 62.492138, z: -302.40002}
+      End: {x: 1423.15, y: 62.62784, z: -302.40002}
+      Width: 5
+    - Start: {x: 1422.4501, y: 62.508533, z: -298.40002}
+      End: {x: 1423.15, y: 62.710464, z: -298.40002}
+      Width: 1
+    - Start: {x: 1422.4501, y: 63.530983, z: -272.40002}
+      End: {x: 1423.15, y: 63.76779, z: -272.40002}
+      Width: 5
+    - Start: {x: 1422.4501, y: 63.029156, z: -263.40002}
+      End: {x: 1423.15, y: 63.208176, z: -263.40002}
+      Width: 3
+    - Start: {x: 1422.4501, y: 58.5596, z: -246.90002}
+      End: {x: 1423.15, y: 58.771683, z: -246.90002}
+      Width: 0
+    - Start: {x: 1422.4501, y: 50.21864, z: -234.90002}
+      End: {x: 1423.15, y: 50.46032, z: -234.90002}
+      Width: 0
+    - Start: {x: 1422.4501, y: 29.849998, z: -210.90002}
+      End: {x: 1423.15, y: 29.850002, z: -210.90002}
+      Width: 0
+    - Start: {x: 1422.4501, y: 18.069078, z: -188.90002}
+      End: {x: 1423.15, y: 18.210384, z: -188.90002}
+      Width: 0
+    - Start: {x: 1422.4501, y: 18.589457, z: -186.90002}
+      End: {x: 1423.15, y: 18.50622, z: -186.90002}
+      Width: 0
+    - Start: {x: 1422.4501, y: 25.160559, z: -156.90002}
+      End: {x: 1423.15, y: 24.966343, z: -156.90002}
+      Width: 2
+    - Start: {x: 1422.4501, y: 25.27306, z: -154.90002}
+      End: {x: 1423.15, y: 25.075394, z: -154.90002}
+      Width: 0
+    - Start: {x: 1422.4501, y: 73.55609, z: -117.900024}
+      End: {x: 1423.15, y: 73.44659, z: -117.900024}
+      Width: 0
+    - Start: {x: 1422.4501, y: 81.73811, z: -106.900024}
+      End: {x: 1423.15, y: 82.03515, z: -106.900024}
+      Width: 0
+    - Start: {x: 1422.4501, y: 89.788506, z: -90.900024}
+      End: {x: 1423.15, y: 89.70553, z: -90.900024}
+      Width: 0
+    - Start: {x: 1422.4501, y: 98.06775, z: -74.900024}
+      End: {x: 1423.15, y: 97.96155, z: -74.900024}
+      Width: 0
+    - Start: {x: 1422.4501, y: 109.463326, z: -51.400024}
+      End: {x: 1423.15, y: 109.5933, z: -51.400024}
+      Width: 1
+    - Start: {x: 1422.4501, y: 110.81965, z: -42.900024}
+      End: {x: 1423.15, y: 110.85232, z: -42.900024}
+      Width: 0
+    - Start: {x: 1422.4501, y: 117.530785, z: -26.900024}
+      End: {x: 1423.15, y: 117.35849, z: -26.900024}
+      Width: 0
+    - Start: {x: 1422.4501, y: 126.64385, z: -10.900024}
+      End: {x: 1423.15, y: 126.6207, z: -10.900024}
+      Width: 0
+    - Start: {x: 1422.4501, y: 132.89877, z: 5.0999756}
+      End: {x: 1423.15, y: 132.97644, z: 5.0999756}
+      Width: 0
+    - Start: {x: 1422.4501, y: 139.94496, z: 21.099976}
+      End: {x: 1423.15, y: 139.9917, z: 21.099976}
+      Width: 0
+    - Start: {x: 1422.4501, y: 145.87753, z: 37.099976}
+      End: {x: 1423.15, y: 145.85695, z: 37.099976}
+      Width: 0
+    - Start: {x: 1422.4501, y: 152.03775, z: 53.099976}
+      End: {x: 1423.15, y: 152.1002, z: 53.099976}
+      Width: 0
+    - Start: {x: 1422.4501, y: 159.83537, z: 80.599976}
+      End: {x: 1423.15, y: 160.00969, z: 80.599976}
+      Width: 1
+    - Start: {x: 1422.4501, y: 163.15128, z: 98.599976}
+      End: {x: 1423.15, y: 163.44621, z: 98.599976}
+      Width: 1
+  - First: {fileID: 23800000, guid: abff00b3e5115fd68e56f6a1f05aedeb, type: 2}
+    Second: {fileID: 23800000, guid: bb37cfe012f95d18b0afc4dca2b3a6f3, type: 2}
+    FirstBounds:
+      m_Center: {x: 2933.2, y: 225, z: -325}
+      m_Extent: {x: 486.4, y: 230, z: 486.4}
+    SecondBounds:
+      m_Center: {x: 2933.2, y: 225, z: 673.4}
+      m_Extent: {x: 486.4, y: 230, z: 512}
+    Agent: 151602914
+    Radius: 0.2
+    Climb: 0.25
+    Strips: []
+  - First: {fileID: 23800000, guid: abff00b3e5115fd68e56f6a1f05aedeb, type: 2}
+    Second: {fileID: 23800000, guid: 83aac24100825f85ba3fb540398ff7d9, type: 2}
+    FirstBounds:
+      m_Center: {x: 2933.2, y: 225, z: -325}
+      m_Extent: {x: 486.4, y: 230, z: 486.4}
+    SecondBounds:
+      m_Center: {x: 1934.8, y: 225, z: -325}
+      m_Extent: {x: 512, y: 230, z: 486.4}
+    Agent: 151602914
+    Radius: 0.2
+    Climb: 0.25
+    Strips: []
+  - First: {fileID: 23800000, guid: 2e4ec4f4fbb6526dbac0924b271ec80b, type: 2}
+    Second: {fileID: 23800000, guid: 1647d54095345e39b78219cbedba8c5a, type: 2}
+    FirstBounds:
+      m_Center: {x: 3931.6, y: 225, z: -325}
+      m_Extent: {x: 512, y: 230, z: 486.4}
+    SecondBounds:
+      m_Center: {x: 3931.6, y: 225, z: 673.4}
+      m_Extent: {x: 512, y: 230, z: 512}
+    Agent: 151602914
+    Radius: 0.2
+    Climb: 0.25
+    Strips: []
+  - First: {fileID: 23800000, guid: 2e4ec4f4fbb6526dbac0924b271ec80b, type: 2}
+    Second: {fileID: 23800000, guid: abff00b3e5115fd68e56f6a1f05aedeb, type: 2}
+    FirstBounds:
+      m_Center: {x: 3931.6, y: 225, z: -325}
+      m_Extent: {x: 512, y: 230, z: 486.4}
+    SecondBounds:
+      m_Center: {x: 2933.2, y: 225, z: -325}
+      m_Extent: {x: 486.4, y: 230, z: 486.4}
+    Agent: 151602914
+    Radius: 0.2
+    Climb: 0.25
+    Strips: []
+  - First: {fileID: 23800000, guid: b846a817a9665a53acc742eb2b8becf7, type: 2}
+    Second: {fileID: 23800000, guid: 56f19a1288ad55548386d05676f6c867, type: 2}
+    FirstBounds:
+      m_Center: {x: 4955.6, y: 225, z: -325}
+      m_Extent: {x: 512, y: 230, z: 486.4}
+    SecondBounds:
+      m_Center: {x: 4955.6, y: 225, z: 673.4}
+      m_Extent: {x: 512, y: 230, z: 512}
+    Agent: 151602914
+    Radius: 0.2
+    Climb: 0.25
+    Strips: []
+  - First: {fileID: 23800000, guid: b846a817a9665a53acc742eb2b8becf7, type: 2}
+    Second: {fileID: 23800000, guid: 2e4ec4f4fbb6526dbac0924b271ec80b, type: 2}
+    FirstBounds:
+      m_Center: {x: 4955.6, y: 225, z: -325}
+      m_Extent: {x: 512, y: 230, z: 486.4}
+    SecondBounds:
+      m_Center: {x: 3931.6, y: 225, z: -325}
+      m_Extent: {x: 512, y: 230, z: 486.4}
+    Agent: 151602914
+    Radius: 0.2
+    Climb: 0.25
+    Strips: []
+  - First: {fileID: 23800000, guid: 80a6a30405c55df9a3f76534d79030ae, type: 2}
+    Second: {fileID: 23800000, guid: 0b07bc80bbaf5545a4722b864167ac63, type: 2}
+    FirstBounds:
+      m_Center: {x: -36.399994, y: 225, z: -1297.8}
+      m_Extent: {x: 486.4, y: 230, z: 486.4}
+    SecondBounds:
+      m_Center: {x: -36.399994, y: 225, z: -325}
+      m_Extent: {x: 486.4, y: 230, z: 486.4}
+    Agent: 151602914
+    Radius: 0.2
+    Climb: 0.25
+    Strips:
+    - Start: {x: -59.299988, y: -4.933888, z: -811.75}
+      End: {x: -59.299988, y: -4.915264, z: -811.05005}
+      Width: 0
+    - Start: {x: -57.799988, y: -4.833194, z: -811.75}
+      End: {x: -57.799988, y: -4.815264, z: -811.05005}
+      Width: 1
+    - Start: {x: -30.799988, y: -2.8974261, z: -811.75}
+      End: {x: -30.799988, y: -2.8973508, z: -811.05005}
+      Width: 7
+    - Start: {x: -18.799988, y: -2.8974261, z: -811.75}
+      End: {x: -18.799988, y: -2.8973508, z: -811.05005}
+      Width: 15
+    - Start: {x: -2.7999878, y: -2.8999445, z: -811.75}
+      End: {x: -2.7999878, y: -2.8999867, z: -811.05005}
+      Width: 15
+    - Start: {x: 13.200012, y: -2.9155695, z: -811.75}
+      End: {x: 13.200012, y: -2.9156117, z: -811.05005}
+      Width: 15
+    - Start: {x: 29.200012, y: -2.9311945, z: -811.75}
+      End: {x: 29.200012, y: -2.9312365, z: -811.05005}
+      Width: 15
+    - Start: {x: 45.200012, y: -2.9468195, z: -811.75}
+      End: {x: 45.200012, y: -2.9468615, z: -811.05005}
+      Width: 15
+    - Start: {x: 61.200012, y: -2.95, z: -811.75}
+      End: {x: 61.200012, y: -2.95, z: -811.05005}
+      Width: 15
+    - Start: {x: 77.20001, y: -2.95, z: -811.75}
+      End: {x: 77.20001, y: -2.95, z: -811.05005}
+      Width: 15
+    - Start: {x: 93.20001, y: -2.95, z: -811.75}
+      End: {x: 93.20001, y: -2.95, z: -811.05005}
+      Width: 15
+    - Start: {x: 109.20001, y: -2.9496582, z: -811.75}
+      End: {x: 109.20001, y: -2.95, z: -811.05005}
+      Width: 15
+    - Start: {x: 125.20001, y: -2.9496582, z: -811.75}
+      End: {x: 125.20001, y: -2.95, z: -811.05005}
+      Width: 15
+    - Start: {x: 141.20001, y: -2.9496582, z: -811.75}
+      End: {x: 141.20001, y: -2.95, z: -811.05005}
+      Width: 15
+    - Start: {x: 157.20001, y: -2.8930204, z: -811.75}
+      End: {x: 157.20001, y: -2.9386392, z: -811.05005}
+      Width: 15
+    - Start: {x: 173.20001, y: -2.869836, z: -811.75}
+      End: {x: 173.20001, y: -2.9230144, z: -811.05005}
+      Width: 15
+    - Start: {x: 189.20001, y: -2.8628626, z: -811.75}
+      End: {x: 189.20001, y: -2.9073892, z: -811.05005}
+      Width: 15
+    - Start: {x: 203.70001, y: -2.8861685, z: -811.75}
+      End: {x: 203.70001, y: -2.8893366, z: -811.05005}
+      Width: 12
+    - Start: {x: 221.20001, y: -2.75, z: -811.75}
+      End: {x: 221.20001, y: -2.75, z: -811.05005}
+      Width: 15
+    - Start: {x: 237.20001, y: -2.8651333, z: -811.75}
+      End: {x: 237.20001, y: -2.8630197, z: -811.05005}
+      Width: 15
+    - Start: {x: 253.20001, y: -2.8992693, z: -811.75}
+      End: {x: 253.20001, y: -2.898621, z: -811.05005}
+      Width: 15
+    - Start: {x: 269.2, y: -2.8671138, z: -811.75}
+      End: {x: 269.2, y: -2.8663988, z: -811.05005}
+      Width: 15
+    - Start: {x: 282.2, y: -2.75, z: -811.75}
+      End: {x: 282.2, y: -2.75, z: -811.05005}
+      Width: 9
+    - Start: {x: 301.2, y: -2.8906496, z: -811.75}
+      End: {x: 301.2, y: -2.8915904, z: -811.05005}
+      Width: 15
+    - Start: {x: 317.2, y: -2.8993568, z: -811.75}
+      End: {x: 317.2, y: -2.8996584, z: -811.05005}
+      Width: 15
+    - Start: {x: 333.2, y: -2.8993568, z: -811.75}
+      End: {x: 333.2, y: -2.8996584, z: -811.05005}
+      Width: 15
+    - Start: {x: 349.2, y: -2.8993568, z: -811.75}
+      End: {x: 349.2, y: -2.8996584, z: -811.05005}
+      Width: 15
+    - Start: {x: 365.2, y: -2.9, z: -811.75}
+      End: {x: 365.2, y: -2.9, z: -811.05005}
+      Width: 15
+    - Start: {x: 381.2, y: -2.9, z: -811.75}
+      End: {x: 381.2, y: -2.9, z: -811.05005}
+      Width: 15
+    - Start: {x: 397.2, y: -2.9, z: -811.75}
+      End: {x: 397.2, y: -2.9, z: -811.05005}
+      Width: 15
+    - Start: {x: 409.2, y: -2.8217366, z: -811.75}
+      End: {x: 409.2, y: -2.8128233, z: -811.05005}
+      Width: 7
+    - Start: {x: 429.2, y: -2.721463, z: -811.75}
+      End: {x: 429.2, y: -2.721762, z: -811.05005}
+      Width: 15
+    - Start: {x: 443.2, y: -2.7654972, z: -811.75}
+      End: {x: 443.2, y: -2.765796, z: -811.05005}
+      Width: 11
+  - First: {fileID: 23800000, guid: 3524c39924a558c6af658040bb21980e, type: 2}
+    Second: {fileID: 23800000, guid: a35489d820375e76973ba12f41937974, type: 2}
+    FirstBounds:
+      m_Center: {x: 936.4, y: 225, z: -1297.8}
+      m_Extent: {x: 486.4, y: 230, z: 486.4}
+    SecondBounds:
+      m_Center: {x: 936.4, y: 225, z: -325}
+      m_Extent: {x: 486.4, y: 230, z: 486.4}
+    Agent: 151602914
+    Radius: 0.2
+    Climb: 0.25
+    Strips:
+    - Start: {x: 458.00003, y: -2.7932804, z: -811.75}
+      End: {x: 458.00003, y: -2.796702, z: -811.05005}
+      Width: 15
+    - Start: {x: 474.00003, y: -2.7932944, z: -811.75}
+      End: {x: 474.00003, y: -2.7963617, z: -811.05005}
+      Width: 15
+    - Start: {x: 490.00003, y: -2.793294, z: -811.75}
+      End: {x: 490.00003, y: -2.7963617, z: -811.05005}
+      Width: 15
+    - Start: {x: 506.00003, y: -2.7932873, z: -811.75}
+      End: {x: 506.00003, y: -2.796362, z: -811.05005}
+      Width: 15
+    - Start: {x: 522, y: -2.7932653, z: -811.75}
+      End: {x: 522, y: -2.7962487, z: -811.05005}
+      Width: 15
+    - Start: {x: 538, y: -2.7932656, z: -811.75}
+      End: {x: 538, y: -2.7962492, z: -811.05005}
+      Width: 15
+    - Start: {x: 554, y: -2.7932653, z: -811.75}
+      End: {x: 554, y: -2.796249, z: -811.05005}
+      Width: 15
+    - Start: {x: 570, y: -2.793254, z: -811.75}
+      End: {x: 570, y: -2.8031247, z: -811.05005}
+      Width: 15
+    - Start: {x: 586, y: -2.7932541, z: -811.75}
+      End: {x: 586, y: -2.8031247, z: -811.05005}
+      Width: 15
+    - Start: {x: 602, y: -2.793252, z: -811.75}
+      End: {x: 602, y: -2.8031247, z: -811.05005}
+      Width: 15
+    - Start: {x: 618, y: -2.7932942, z: -811.75}
+      End: {x: 618, y: -2.7964551, z: -811.05005}
+      Width: 15
+    - Start: {x: 634, y: -2.7932942, z: -811.75}
+      End: {x: 634, y: -2.796455, z: -811.05005}
+      Width: 15
+    - Start: {x: 650, y: -2.793294, z: -811.75}
+      End: {x: 650, y: -2.796455, z: -811.05005}
+      Width: 15
+    - Start: {x: 666, y: -2.7898424, z: -811.75}
+      End: {x: 666, y: -2.7902787, z: -811.05005}
+      Width: 15
+    - Start: {x: 682, y: -2.7494779, z: -811.75}
+      End: {x: 682, y: -2.7499142, z: -811.05005}
+      Width: 15
+    - Start: {x: 698, y: -2.7091134, z: -811.75}
+      End: {x: 698, y: -2.7095497, z: -811.05005}
+      Width: 15
+    - Start: {x: 714, y: -2.740862, z: -811.75}
+      End: {x: 714, y: -2.746098, z: -811.05005}
+      Width: 15
+    - Start: {x: 730, y: -2.763281, z: -811.75}
+      End: {x: 730, y: -2.7647064, z: -811.05005}
+      Width: 15
+    - Start: {x: 746, y: -2.7789063, z: -811.75}
+      End: {x: 746, y: -2.7803314, z: -811.05005}
+      Width: 15
+    - Start: {x: 762, y: -2.7930658, z: -811.75}
+      End: {x: 762, y: -2.7959566, z: -811.05005}
+      Width: 15
+    - Start: {x: 778, y: -2.793244, z: -811.75}
+      End: {x: 778, y: -2.7963557, z: -811.05005}
+      Width: 15
+    - Start: {x: 794, y: -2.7932446, z: -811.75}
+      End: {x: 794, y: -2.7963557, z: -811.05005}
+      Width: 15
+    - Start: {x: 810, y: -2.793244, z: -811.75}
+      End: {x: 810, y: -2.7963557, z: -811.05005}
+      Width: 15
+    - Start: {x: 826, y: -2.793286, z: -811.75}
+      End: {x: 826, y: -2.7963486, z: -811.05005}
+      Width: 15
+    - Start: {x: 842, y: -2.7932866, z: -811.75}
+      End: {x: 842, y: -2.7963486, z: -811.05005}
+      Width: 15
+    - Start: {x: 858, y: -2.7932854, z: -811.75}
+      End: {x: 858, y: -2.7963486, z: -811.05005}
+      Width: 15
+    - Start: {x: 874, y: -2.7932935, z: -811.75}
+      End: {x: 874, y: -2.7963526, z: -811.05005}
+      Width: 15
+    - Start: {x: 890, y: -2.7932935, z: -811.75}
+      End: {x: 890, y: -2.7963526, z: -811.05005}
+      Width: 15
+    - Start: {x: 906, y: -2.7932935, z: -811.75}
+      End: {x: 906, y: -2.7963526, z: -811.05005}
+      Width: 15
+    - Start: {x: 922, y: -2.7932634, z: -811.75}
+      End: {x: 922, y: -2.796361, z: -811.05005}
+      Width: 15
+    - Start: {x: 938, y: -2.793263, z: -811.75}
+      End: {x: 938, y: -2.7963612, z: -811.05005}
+      Width: 15
+    - Start: {x: 954, y: -2.793263, z: -811.75}
+      End: {x: 954, y: -2.7963612, z: -811.05005}
+      Width: 15
+    - Start: {x: 970, y: -2.8006568, z: -811.75}
+      End: {x: 970, y: -2.7948809, z: -811.05005}
+      Width: 15
+    - Start: {x: 989.5, y: -2.8210516, z: -811.75}
+      End: {x: 989.5, y: -2.80104, z: -811.05005}
+      Width: 8
+    - Start: {x: 1002, y: -2.859516, z: -811.75}
+      End: {x: 1002, y: -2.8594918, z: -811.05005}
+      Width: 15
+    - Start: {x: 1018, y: -2.8941295, z: -811.75}
+      End: {x: 1018, y: -2.8941321, z: -811.05005}
+      Width: 15
+    - Start: {x: 1034, y: -2.9, z: -811.75}
+      End: {x: 1034, y: -2.9000003, z: -811.05005}
+      Width: 15
+    - Start: {x: 1050, y: -2.9, z: -811.75}
+      End: {x: 1050, y: -2.9000003, z: -811.05005}
+      Width: 15
+    - Start: {x: 1066, y: -2.9, z: -811.75}
+      End: {x: 1066, y: -2.9000003, z: -811.05005}
+      Width: 15
+    - Start: {x: 1082, y: -2.9, z: -811.75}
+      End: {x: 1082, y: -2.9000003, z: -811.05005}
+      Width: 15
+    - Start: {x: 1098, y: -2.9, z: -811.75}
+      End: {x: 1098, y: -2.9000003, z: -811.05005}
+      Width: 15
+    - Start: {x: 1114, y: -2.9, z: -811.75}
+      End: {x: 1114, y: -2.9000003, z: -811.05005}
+      Width: 15
+    - Start: {x: 1130, y: -2.893262, z: -811.75}
+      End: {x: 1130, y: -2.8925145, z: -811.05005}
+      Width: 15
+    - Start: {x: 1146, y: -2.877637, z: -811.75}
+      End: {x: 1146, y: -2.8768895, z: -811.05005}
+      Width: 15
+    - Start: {x: 1162, y: -2.862012, z: -811.75}
+      End: {x: 1162, y: -2.8612645, z: -811.05005}
+      Width: 15
+    - Start: {x: 1173, y: -2.7807043, z: -811.75}
+      End: {x: 1173, y: -2.7644377, z: -811.05005}
+      Width: 5
+    - Start: {x: 1187.5, y: -2.405949, z: -811.75}
+      End: {x: 1187.5, y: -2.3975425, z: -811.05005}
+      Width: 2
+    - Start: {x: 1203.5, y: -1.7128897, z: -811.75}
+      End: {x: 1203.5, y: -1.7083312, z: -811.05005}
+      Width: 2
+    - Start: {x: 1219, y: -0.81630707, z: -811.75}
+      End: {x: 1219, y: -0.8148035, z: -811.05005}
+      Width: 1
+    - Start: {x: 1235, y: 0.38455874, z: -811.75}
+      End: {x: 1235, y: 0.39776623, z: -811.05005}
+      Width: 1
+    - Start: {x: 1251, y: 1.5157384, z: -811.75}
+      End: {x: 1251, y: 1.561112, z: -811.05005}
+      Width: 1
+    - Start: {x: 1267, y: 3.0533185, z: -811.75}
+      End: {x: 1267, y: 3.0862138, z: -811.05005}
+      Width: 1
+    - Start: {x: 1282.5, y: 4.7777786, z: -811.75}
+      End: {x: 1282.5, y: 4.7679725, z: -811.05005}
+      Width: 0
+    - Start: {x: 1298.5, y: 7.633677, z: -811.75}
+      End: {x: 1298.5, y: 7.588293, z: -811.05005}
+      Width: 0
+    - Start: {x: 1315, y: 11.375505, z: -811.75}
+      End: {x: 1315, y: 11.178665, z: -811.05005}
+      Width: 1
+    - Start: {x: 1330.5, y: 12.491871, z: -811.75}
+      End: {x: 1330.5, y: 12.482912, z: -811.05005}
+      Width: 0
+    - Start: {x: 1355.5, y: 17.041744, z: -811.75}
+      End: {x: 1355.5, y: 17.091827, z: -811.05005}
+      Width: 2
+    - Start: {x: 1373.5, y: 19.301641, z: -811.75}
+      End: {x: 1373.5, y: 19.295408, z: -811.05005}
+      Width: 2
+    - Start: {x: 1389, y: 19.097466, z: -811.75}
+      End: {x: 1389, y: 19.102592, z: -811.05005}
+      Width: 5
+    - Start: {x: 1396, y: 19.284332, z: -811.75}
+      End: {x: 1396, y: 19.343012, z: -811.05005}
+      Width: 3
+    - Start: {x: 1419, y: 19.666626, z: -811.75}
+      End: {x: 1419, y: 19.811834, z: -811.05005}
+      Width: 3
+  - First: {fileID: 23800000, guid: 3524c39924a558c6af658040bb21980e, type: 2}
+    Second: {fileID: 23800000, guid: 80a6a30405c55df9a3f76534d79030ae, type: 2}
+    FirstBounds:
+      m_Center: {x: 936.4, y: 225, z: -1297.8}
+      m_Extent: {x: 486.4, y: 230, z: 486.4}
+    SecondBounds:
+      m_Center: {x: -36.399994, y: 225, z: -1297.8}
+      m_Extent: {x: 486.4, y: 230, z: 486.4}
+    Agent: 151602914
+    Radius: 0.2
+    Climb: 0.25
+    Strips:
+    - Start: {x: 449.65002, y: -2.854703, z: -1520.2001}
+      End: {x: 450.35004, y: -2.8590355, z: -1520.2001}
+      Width: 3
+    - Start: {x: 449.65002, y: -3.1132953, z: -1511.7001}
+      End: {x: 450.35004, y: -3.1236699, z: -1511.7001}
+      Width: 0
+    - Start: {x: 449.65002, y: -4.7443333, z: -1001.7001}
+      End: {x: 450.35004, y: -4.817316, z: -1001.7001}
+      Width: 0
+    - Start: {x: 449.65002, y: -2.9354286, z: -986.2001}
+      End: {x: 450.35004, y: -2.9514468, z: -986.2001}
+      Width: 3
+    - Start: {x: 449.65002, y: -2.8979673, z: -976.2001}
+      End: {x: 450.35004, y: -2.8941808, z: -976.2001}
+      Width: 15
+    - Start: {x: 449.65002, y: -2.8979676, z: -960.2001}
+      End: {x: 450.35004, y: -2.894181, z: -960.2001}
+      Width: 15
+    - Start: {x: 449.65002, y: -2.835758, z: -944.7001}
+      End: {x: 450.35004, y: -2.8576815, z: -944.7001}
+      Width: 14
+    - Start: {x: 449.65002, y: -2.8478115, z: -928.2001}
+      End: {x: 450.35004, y: -2.815943, z: -928.2001}
+      Width: 15
+    - Start: {x: 449.65002, y: -2.8864124, z: -912.2001}
+      End: {x: 450.35004, y: -2.8863864, z: -912.2001}
+      Width: 15
+    - Start: {x: 449.65002, y: -2.8839538, z: -896.2001}
+      End: {x: 450.35004, y: -2.885679, z: -896.2001}
+      Width: 15
+    - Start: {x: 449.65002, y: -2.8584604, z: -880.2001}
+      End: {x: 450.35004, y: -2.8601856, z: -880.2001}
+      Width: 15
+    - Start: {x: 449.65002, y: -2.8169, z: -864.2001}
+      End: {x: 450.35004, y: -2.8369217, z: -864.2001}
+      Width: 15
+    - Start: {x: 449.65002, y: -2.8929873, z: -848.2001}
+      End: {x: 450.35004, y: -2.8929155, z: -848.2001}
+      Width: 15
+    - Start: {x: 449.65002, y: -2.8762846, z: -832.2001}
+      End: {x: 450.35004, y: -2.8762128, z: -832.2001}
+      Width: 15
+    - Start: {x: 449.65002, y: -2.859582, z: -818.2001}
+      End: {x: 450.35004, y: -2.8595102, z: -818.2001}
+      Width: 11
+  - First: {fileID: 23800000, guid: 7d68ac9c91f75b9a8abe93e8813c672a, type: 2}
+    Second: {fileID: 23800000, guid: 83aac24100825f85ba3fb540398ff7d9, type: 2}
+    FirstBounds:
+      m_Center: {x: 1934.8, y: 225, z: -1297.8}
+      m_Extent: {x: 512, y: 230, z: 486.4}
+    SecondBounds:
+      m_Center: {x: 1934.8, y: 225, z: -325}
+      m_Extent: {x: 512, y: 230, z: 486.4}
+    Agent: 151602914
+    Radius: 0.2
+    Climb: 0.25
+    Strips:
+    - Start: {x: 1430.8, y: 21.165094, z: -811.75}
+      End: {x: 1430.8, y: 21.204666, z: -811.05005}
+      Width: 3
+    - Start: {x: 1450.8, y: 22.79334, z: -811.75}
+      End: {x: 1450.8, y: 22.72565, z: -811.05005}
+      Width: 7
+    - Start: {x: 1462.8, y: 22.682428, z: -811.75}
+      End: {x: 1462.8, y: 22.586115, z: -811.05005}
+      Width: 9
+    - Start: {x: 1471.3, y: 22.941366, z: -811.75}
+      End: {x: 1471.3, y: 22.898983, z: -811.05005}
+      Width: 0
+  - First: {fileID: 23800000, guid: 7d68ac9c91f75b9a8abe93e8813c672a, type: 2}
+    Second: {fileID: 23800000, guid: 3524c39924a558c6af658040bb21980e, type: 2}
+    FirstBounds:
+      m_Center: {x: 1934.8, y: 225, z: -1297.8}
+      m_Extent: {x: 512, y: 230, z: 486.4}
+    SecondBounds:
+      m_Center: {x: 936.4, y: 225, z: -1297.8}
+      m_Extent: {x: 486.4, y: 230, z: 486.4}
+    Agent: 151602914
+    Radius: 0.2
+    Climb: 0.25
+    Strips:
+    - Start: {x: 1422.4501, y: -4.8261156, z: -1535.7001}
+      End: {x: 1423.15, y: -4.8281226, z: -1535.7001}
+      Width: 0
+    - Start: {x: 1422.4501, y: -3.2266138, z: -1527.7001}
+      End: {x: 1423.15, y: -3.2034004, z: -1527.7001}
+      Width: 0
+    - Start: {x: 1422.4501, y: 4.6437626, z: -1511.7001}
+      End: {x: 1423.15, y: 4.630044, z: -1511.7001}
+      Width: 0
+    - Start: {x: 1422.4501, y: 9.702308, z: -1495.7001}
+      End: {x: 1423.15, y: 9.708604, z: -1495.7001}
+      Width: 0
+    - Start: {x: 1422.4501, y: 14.164555, z: -1473.7001}
+      End: {x: 1423.15, y: 14.226873, z: -1473.7001}
+      Width: 2
+    - Start: {x: 1422.4501, y: 14.778828, z: -1453.7001}
+      End: {x: 1423.15, y: 14.912262, z: -1453.7001}
+      Width: 10
+    - Start: {x: 1422.4501, y: 14.723049, z: -1446.7001}
+      End: {x: 1423.15, y: 14.87579, z: -1446.7001}
+      Width: 2
+    - Start: {x: 1422.4501, y: 13.740195, z: -1431.2001}
+      End: {x: 1423.15, y: 13.868036, z: -1431.2001}
+      Width: 1
+    - Start: {x: 1422.4501, y: 11.706114, z: -1405.2001}
+      End: {x: 1423.15, y: 11.841151, z: -1405.2001}
+      Width: 5
+    - Start: {x: 1422.4501, y: 11.986157, z: -1399.2001}
+      End: {x: 1423.15, y: 12.056921, z: -1399.2001}
+      Width: 1
+    - Start: {x: 1422.4501, y: 13.67431, z: -1383.2001}
+      End: {x: 1423.15, y: 13.720871, z: -1383.2001}
+      Width: 1
+    - Start: {x: 1422.4501, y: 15.515769, z: -1367.2001}
+      End: {x: 1423.15, y: 15.562828, z: -1367.2001}
+      Width: 1
+    - Start: {x: 1422.4501, y: 17.156363, z: -1343.2001}
+      End: {x: 1423.15, y: 17.153471, z: -1343.2001}
+      Width: 3
+    - Start: {x: 1422.4501, y: 17.400558, z: -1329.2001}
+      End: {x: 1423.15, y: 17.404507, z: -1329.2001}
+      Width: 13
+    - Start: {x: 1422.4501, y: 17.698935, z: -1313.7001}
+      End: {x: 1423.15, y: 17.661509, z: -1313.7001}
+      Width: 4
+    - Start: {x: 1422.4501, y: 18.128311, z: -1293.7001}
+      End: {x: 1423.15, y: 18.096363, z: -1293.7001}
+      Width: 10
+    - Start: {x: 1422.4501, y: 18.12733, z: -1283.7001}
+      End: {x: 1423.15, y: 18.105484, z: -1283.7001}
+      Width: 8
+    - Start: {x: 1422.4501, y: 17.762236, z: -1264.7001}
+      End: {x: 1423.15, y: 17.731434, z: -1264.7001}
+      Width: 14
+    - Start: {x: 1422.4501, y: 17.888771, z: -1253.7001}
+      End: {x: 1423.15, y: 17.879433, z: -1253.7001}
+      Width: 4
+    - Start: {x: 1422.4501, y: 18.504482, z: -1229.7001}
+      End: {x: 1423.15, y: 18.553509, z: -1229.7001}
+      Width: 4
+    - Start: {x: 1422.4501, y: 18.77996, z: -1218.2001}
+      End: {x: 1423.15, y: 18.772726, z: -1218.2001}
+      Width: 11
+    - Start: {x: 1422.4501, y: 18.96954, z: -1205.2001}
+      End: {x: 1423.15, y: 18.943382, z: -1205.2001}
+      Width: 5
+    - Start: {x: 1422.4501, y: 19.474081, z: -1190.2001}
+      End: {x: 1423.15, y: 19.474854, z: -1190.2001}
+      Width: 3
+    - Start: {x: 1422.4501, y: 20.702122, z: -1164.2001}
+      End: {x: 1423.15, y: 20.724344, z: -1164.2001}
+      Width: 3
+    - Start: {x: 1422.4501, y: 20.89051, z: -1156.2001}
+      End: {x: 1423.15, y: 20.91841, z: -1156.2001}
+      Width: 7
+    - Start: {x: 1422.4501, y: 21.357382, z: -1132.7001}
+      End: {x: 1423.15, y: 21.36672, z: -1132.7001}
+      Width: 8
+    - Start: {x: 1422.4501, y: 21.43951, z: -1125.2001}
+      End: {x: 1423.15, y: 21.460945, z: -1125.2001}
+      Width: 5
+    - Start: {x: 1422.4501, y: 21.75207, z: -1110.2001}
+      End: {x: 1423.15, y: 21.774136, z: -1110.2001}
+      Width: 3
+    - Start: {x: 1422.4501, y: 22.233206, z: -1091.7001}
+      End: {x: 1423.15, y: 22.256556, z: -1091.7001}
+      Width: 8
+    - Start: {x: 1422.4501, y: 22.626593, z: -1075.7001}
+      End: {x: 1423.15, y: 22.626852, z: -1075.7001}
+      Width: 8
+    - Start: {x: 1422.4501, y: 22.979927, z: -1056.7001}
+      End: {x: 1423.15, y: 22.999727, z: -1056.7001}
+      Width: 14
+    - Start: {x: 1422.4501, y: 22.852879, z: -1042.7001}
+      End: {x: 1423.15, y: 22.852654, z: -1042.7001}
+      Width: 10
+    - Start: {x: 1422.4501, y: 22.7, z: -1024.7001}
+      End: {x: 1423.15, y: 22.7, z: -1024.7001}
+      Width: 14
+    - Start: {x: 1422.4501, y: 22.545404, z: -1008.2001}
+      End: {x: 1423.15, y: 22.550001, z: -1008.2001}
+      Width: 15
+    - Start: {x: 1422.4501, y: 22.594751, z: -992.2001}
+      End: {x: 1423.15, y: 22.598091, z: -992.2001}
+      Width: 15
+    - Start: {x: 1422.4501, y: 22.682606, z: -979.7001}
+      End: {x: 1423.15, y: 22.688913, z: -979.7001}
+      Width: 8
+    - Start: {x: 1422.4501, y: 22.94629, z: -961.2001}
+      End: {x: 1423.15, y: 22.959198, z: -961.2001}
+      Width: 13
+    - Start: {x: 1422.4501, y: 23.079105, z: -944.2001}
+      End: {x: 1423.15, y: 23.095268, z: -944.2001}
+      Width: 15
+    - Start: {x: 1422.4501, y: 23.018719, z: -928.2001}
+      End: {x: 1423.15, y: 23.040808, z: -928.2001}
+      Width: 15
+    - Start: {x: 1422.4501, y: 22.903393, z: -916.2001}
+      End: {x: 1423.15, y: 22.92549, z: -916.2001}
+      Width: 7
+    - Start: {x: 1422.4501, y: 22.649206, z: -894.7001}
+      End: {x: 1423.15, y: 22.703033, z: -894.7001}
+      Width: 8
+    - Start: {x: 1422.4501, y: 22.291103, z: -881.7001}
+      End: {x: 1423.15, y: 22.31224, z: -881.7001}
+      Width: 4
+    - Start: {x: 1422.4501, y: 21.832987, z: -870.2001}
+      End: {x: 1423.15, y: 21.830048, z: -870.2001}
+      Width: 3
+    - Start: {x: 1422.4501, y: 20.559895, z: -848.2001}
+      End: {x: 1423.15, y: 20.579935, z: -848.2001}
+      Width: 3
+    - Start: {x: 1422.4501, y: 19.875832, z: -832.7001}
+      End: {x: 1423.15, y: 19.965317, z: -832.7001}
+      Width: 4
+    - Start: {x: 1422.4501, y: 19.836845, z: -813.7001}
+      End: {x: 1423.15, y: 19.961386, z: -813.7001}
+      Width: 2
+  - First: {fileID: 23800000, guid: 0ff8b4735c2d585f848445246adfb66b, type: 2}
+    Second: {fileID: 23800000, guid: abff00b3e5115fd68e56f6a1f05aedeb, type: 2}
+    FirstBounds:
+      m_Center: {x: 2933.2, y: 225, z: -1297.8}
+      m_Extent: {x: 486.4, y: 230, z: 486.4}
+    SecondBounds:
+      m_Center: {x: 2933.2, y: 225, z: -325}
+      m_Extent: {x: 486.4, y: 230, z: 486.4}
+    Agent: 151602914
+    Radius: 0.2
+    Climb: 0.25
+    Strips: []
+  - First: {fileID: 23800000, guid: 0ff8b4735c2d585f848445246adfb66b, type: 2}
+    Second: {fileID: 23800000, guid: 7d68ac9c91f75b9a8abe93e8813c672a, type: 2}
+    FirstBounds:
+      m_Center: {x: 2933.2, y: 225, z: -1297.8}
+      m_Extent: {x: 486.4, y: 230, z: 486.4}
+    SecondBounds:
+      m_Center: {x: 1934.8, y: 225, z: -1297.8}
+      m_Extent: {x: 512, y: 230, z: 486.4}
+    Agent: 151602914
+    Radius: 0.2
+    Climb: 0.25
+    Strips: []
+  - First: {fileID: 23800000, guid: 080c0d43381f5777b00e329b6e0305c8, type: 2}
+    Second: {fileID: 23800000, guid: 2e4ec4f4fbb6526dbac0924b271ec80b, type: 2}
+    FirstBounds:
+      m_Center: {x: 3931.6, y: 225, z: -1297.8}
+      m_Extent: {x: 512, y: 230, z: 486.4}
+    SecondBounds:
+      m_Center: {x: 3931.6, y: 225, z: -325}
+      m_Extent: {x: 512, y: 230, z: 486.4}
+    Agent: 151602914
+    Radius: 0.2
+    Climb: 0.25
+    Strips: []
+  - First: {fileID: 23800000, guid: 080c0d43381f5777b00e329b6e0305c8, type: 2}
+    Second: {fileID: 23800000, guid: 0ff8b4735c2d585f848445246adfb66b, type: 2}
+    FirstBounds:
+      m_Center: {x: 3931.6, y: 225, z: -1297.8}
+      m_Extent: {x: 512, y: 230, z: 486.4}
+    SecondBounds:
+      m_Center: {x: 2933.2, y: 225, z: -1297.8}
+      m_Extent: {x: 486.4, y: 230, z: 486.4}
+    Agent: 151602914
+    Radius: 0.2
+    Climb: 0.25
+    Strips: []
+  - First: {fileID: 23800000, guid: 799ce5cd21335a889ecff29ae62be2c5, type: 2}
+    Second: {fileID: 23800000, guid: b846a817a9665a53acc742eb2b8becf7, type: 2}
+    FirstBounds:
+      m_Center: {x: 4955.6, y: 225, z: -1297.8}
+      m_Extent: {x: 512, y: 230, z: 486.4}
+    SecondBounds:
+      m_Center: {x: 4955.6, y: 225, z: -325}
+      m_Extent: {x: 512, y: 230, z: 486.4}
+    Agent: 151602914
+    Radius: 0.2
+    Climb: 0.25
+    Strips: []
+  - First: {fileID: 23800000, guid: 799ce5cd21335a889ecff29ae62be2c5, type: 2}
+    Second: {fileID: 23800000, guid: 080c0d43381f5777b00e329b6e0305c8, type: 2}
+    FirstBounds:
+      m_Center: {x: 4955.6, y: 225, z: -1297.8}
+      m_Extent: {x: 512, y: 230, z: 486.4}
+    SecondBounds:
+      m_Center: {x: 3931.6, y: 225, z: -1297.8}
+      m_Extent: {x: 512, y: 230, z: 486.4}
+    Agent: 151602914
+    Radius: 0.2
+    Climb: 0.25
+    Strips: []

@@ -1,5 +1,6 @@
 // AI: Control player traversal and separate continuous visibility and ambient noise from contact noise.
 using SaintAveline.Shared;
+using SaintAveline.Persistence;
 using UnityEngine;
 
 [RequireComponent(typeof(CharacterController))]
@@ -77,6 +78,8 @@ public class FPSMovement : MonoBehaviour, ITraversalLeader, IDetectable
     private Vector3 _jumpAway;
     private float _jumpTime;
     private float _xRotation = 0f;
+    private bool _restoredPose;
+    private bool _resumeCrouch;
     private float _standingHeight;
     private Vector3 _standingCenter;
     private Vector3 _standingView;
@@ -98,25 +101,93 @@ public class FPSMovement : MonoBehaviour, ITraversalLeader, IDetectable
         Climber = new LadderClimber(_controller);
         _character = GetComponent<CharacterEntity>();
         _cameras = GetComponent<CameraToggle>();
+        _standingHeight = _controller.height;
+        _standingCenter = _controller.center;
+
+        if (_viewPivot)
+        {
+            _standingView = _viewPivot.localPosition;
+        }
     }
 
     private void Start()
     {
-        // Get the default height and center
-        _standingHeight = _controller.height;
-        _standingCenter = _controller.center;
-
         // AI: Older player setups without Cinemachine still use the camera directly.
         if (_viewPivot == null)
         {
             _viewPivot = GetComponentInChildren<Camera>().transform;
+            _standingView = _viewPivot.localPosition;
         }
 
-        _standingView = _viewPivot.localPosition;
         // Lock the cursor to the game window
         Cursor.lockState = CursorLockMode.Locked;
         Cursor.visible = false;
-        _controller.Move(Vector3.down * 0.1f);
+        if (!_restoredPose)
+        {
+            _controller.Move(Vector3.down * 0.1f);
+        }
+        else
+        {
+            _viewPivot.localRotation = Quaternion.Euler(_xRotation, 0f, 0f);
+        }
+    }
+
+    internal void RestorePose(Vector3 position, Quaternion rotation, float pitch)
+    {
+        // AI: Startup can restore the player before or after this component's Start.
+        var controller = GetComponent<CharacterController>();
+        bool enabledBefore = controller.enabled;
+        controller.enabled = false;
+        try
+        {
+            transform.SetPositionAndRotation(position, rotation);
+        }
+        finally
+        {
+            controller.enabled = enabledBefore;
+        }
+        _restoredPose = true;
+        _xRotation = pitch;
+        if (_viewPivot)
+        {
+            _viewPivot.localRotation = Quaternion.Euler(pitch, 0f, 0f);
+        }
+    }
+
+    internal void CaptureTraversal(TraversalSnapshot state)
+    {
+        state.Crouching = isCrouching;
+        state.VerticalSpeed = VerticalSpeed;
+        state.JumpTime = _jumpTime;
+        state.JumpAway = _jumpAway;
+    }
+
+    internal void RestoreTraversal(TraversalSnapshot state)
+    {
+        VerticalSpeed = state.VerticalSpeed;
+        _jumpTime = state.JumpTime;
+        _jumpAway = state.JumpAway;
+        _resumeCrouch = state.Crouching;
+        SetCrouching(state.Crouching);
+        if (_viewPivot)
+        {
+            _viewPivot.localPosition = ViewPosition;
+        }
+        SetTraversal(isCrouching ? _crouching : _walking, 0, moveSpeed);
+    }
+
+    private Vector3 ViewPosition => _standingView - Vector3.up * (_standingHeight - _controller.height);
+
+    internal bool ResumeClimb(Ladder rail, TraversalSnapshot state)
+    {
+        if (isCrouching || !Climber.TryResume(rail, state.Height, state.StartedAbove))
+        {
+            return false;
+        }
+        LookYaw = state.LookYaw;
+        _viewPivot.localRotation = Quaternion.Euler(_xRotation, LookYaw, 0f);
+        SetTraversal(_climbing, 0, rail.Speed(false, false));
+        return true;
     }
 
     public bool CanEquip(ItemEntity item)
@@ -240,7 +311,10 @@ public class FPSMovement : MonoBehaviour, ITraversalLeader, IDetectable
         float mouseY = Input.GetAxis("Mouse Y") * mouseSensitivity;
 
         // AI: Resolve stance first so a low ceiling also prevents sprinting after key release.
-        SetCrouching(Input.GetKey(KeyCode.LeftControl) || Input.GetKey(_alternateCrouchKey));
+        // AI: Keep a restored crouch until the player presses and releases a crouch key.
+        bool crouchHeld = Input.GetKey(KeyCode.LeftControl) || Input.GetKey(_alternateCrouchKey);
+        _resumeCrouch &= !crouchHeld;
+        SetCrouching(crouchHeld || _resumeCrouch);
         Sprinting = !isCrouching && Input.GetKey(KeyCode.LeftShift);
         var traversal = _walking;
         var localMoveSpeed = moveSpeed;
@@ -264,8 +338,7 @@ public class FPSMovement : MonoBehaviour, ITraversalLeader, IDetectable
             }
         }
 
-        Vector3 view = _standingView - Vector3.up * (_standingHeight - _controller.height);
-        _viewPivot.localPosition = Vector3.Lerp(_viewPivot.localPosition, view, 1f - Mathf.Exp(-20f * Time.deltaTime));
+        _viewPivot.localPosition = Vector3.Lerp(_viewPivot.localPosition, ViewPosition, 1f - Mathf.Exp(-20f * Time.deltaTime));
 
         // Rotate the camera up/down
         if (!IsInDrivingMode)
@@ -282,6 +355,12 @@ public class FPSMovement : MonoBehaviour, ITraversalLeader, IDetectable
         // 2. Movement
         float horizontal = Input.GetAxis("Horizontal"); // A/D
         float vertical   = Input.GetAxis("Vertical");   // W/S
+#if UNITY_EDITOR
+        if (!IsInDrivingMode && !jumpingOff && InteractionManager.Instance)
+        {
+            InteractionManager.Instance.MentalOverlay.ProcessInput(ref horizontal, ref vertical);
+        }
+#endif
         Vector3 move = transform.right * horizontal + transform.forward * vertical;
         Vector3 velocity = move * localMoveSpeed;
         if (_jumpTime > 0f)
@@ -341,6 +420,7 @@ public class FPSMovement : MonoBehaviour, ITraversalLeader, IDetectable
             }
         }
 
+        _resumeCrouch &= crouch;
         isCrouching = crouch;
         float height = crouch ? Mathf.Min(_crouchHeight, _standingHeight) : _standingHeight;
         float drop = _standingHeight - height;

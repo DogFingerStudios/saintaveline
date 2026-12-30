@@ -1,3 +1,4 @@
+// AI: WeatherSurfaces applies shared weather materials and restores the original terrain, roads and grass settings.
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -6,15 +7,23 @@ namespace KeepDriving
     [System.Serializable]
     internal sealed class WeatherSurfaces
     {
-        [SerializeField] private Shader _terrainShader;
-        [SerializeField] private Shader _roadShader;
+        [System.Serializable]
+        private sealed class RoadSurface
+        {
+            [SerializeField] private Material _original;
+            [SerializeField] private Material _weather;
+
+            public Material Original => _original;
+            public Material Weather => _weather;
+        }
+
+        [SerializeField] private Material _terrainMaterial;
         [SerializeField] private Transform[] _roadRoots;
-        [SerializeField] private Material[] _roadMaterials;
+        [SerializeField] private RoadSurface[] _roadSurfaces;
 
         private readonly Dictionary<Terrain, Material> _terrainOriginals = new();
         private readonly Dictionary<TerrainData, Vector2> _grass = new();
         private readonly Dictionary<MeshRenderer, Material> _roadOriginals = new();
-        private readonly Dictionary<Material, Material> _variants = new();
         private readonly HashSet<Collider> _roads = new();
 
         public bool IsGround(Collider collider)
@@ -24,20 +33,30 @@ namespace KeepDriving
 
         public void Initialize()
         {
+            bool useTerrainMaterial = CanRender(_terrainMaterial);
             foreach (Terrain terrain in Terrain.activeTerrains)
             {
                 TerrainData data = terrain.terrainData;
                 _grass[data] = new Vector2(data.wavingGrassStrength, data.wavingGrassSpeed);
-                if (_terrainShader && terrain.materialTemplate)
+                if (useTerrainMaterial && terrain.materialTemplate)
                 {
                     _terrainOriginals.Add(terrain, terrain.materialTemplate);
-                    terrain.materialTemplate = Variant(terrain.materialTemplate, _terrainShader);
+                    terrain.materialTemplate = _terrainMaterial;
                 }
             }
 
-            if (!_roadShader || _roadRoots == null || _roadMaterials == null)
+            if (_roadRoots == null || _roadSurfaces == null)
             {
                 return;
+            }
+
+            var materials = new Dictionary<Material, Material>();
+            foreach (RoadSurface surface in _roadSurfaces)
+            {
+                if (surface != null && surface.Original)
+                {
+                    materials[surface.Original] = CanRender(surface.Weather) ? surface.Weather : null;
+                }
             }
 
             // AI: The street atlas is also used by props. Only change road meshes.
@@ -51,13 +70,15 @@ namespace KeepDriving
                 foreach (MeshRenderer renderer in root.GetComponentsInChildren<MeshRenderer>(true))
                 {
                     Material original = renderer.sharedMaterial;
-                    if (!original || System.Array.IndexOf(_roadMaterials, original) < 0 ||
-                        !_roadOriginals.TryAdd(renderer, original))
+                    if (!original || !materials.TryGetValue(original, out Material weather))
                     {
                         continue;
                     }
 
-                    renderer.sharedMaterial = Variant(original, _roadShader);
+                    if (weather && _roadOriginals.TryAdd(renderer, original))
+                    {
+                        renderer.sharedMaterial = weather;
+                    }
                     foreach (Collider collider in renderer.GetComponents<Collider>())
                     {
                         _roads.Add(collider);
@@ -66,18 +87,20 @@ namespace KeepDriving
             }
         }
 
-        private Material Variant(Material source, Shader shader)
+        private static bool CanRender(Material material)
         {
-            if (!_variants.TryGetValue(source, out Material variant))
+            if (!material)
             {
-                variant = new Material(source)
-                {
-                    shader = shader
-                };
-                _variants.Add(source, variant);
+                return false;
             }
 
-            return variant;
+            if (material.shader && material.shader.isSupported && material.FindPass("ForwardLit") >= 0)
+            {
+                return true;
+            }
+
+            Debug.LogWarning($"[Weather] Cannot render {material.name} on {SystemInfo.graphicsDeviceType}. Keeping the original material.", material);
+            return false;
         }
 
         public void ApplyGrassWind(float wind)
@@ -110,11 +133,6 @@ namespace KeepDriving
                     pair.Key.sharedMaterial = pair.Value;
                 }
             }
-            foreach (Material variant in _variants.Values)
-            {
-                Object.Destroy(variant);
-            }
-            _variants.Clear();
             _roads.Clear();
             _roadOriginals.Clear();
             _terrainOriginals.Clear();

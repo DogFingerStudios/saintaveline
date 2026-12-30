@@ -1,3 +1,4 @@
+// AI: Manage placed pickup IDs, ownership, equipment and optional per-item save properties.
 #nullable enable
 using System;
 using System.Reflection;
@@ -36,19 +37,33 @@ public class ItemAction : Attribute
 /// This script is attached to an item in the game world to
 /// allow entities to interact with it.
 /// </summary>
-public class ItemEntity : GameEntity, IInteractable
+public class ItemEntity : GameEntity, IInteractable, SaintAveline.Persistence.IWorldIdentity
 {
+    [SerializeField, HideInInspector] private string _worldId = "";
+    public string WorldId => _worldId;
+    internal bool WasDropped { get; private set; }
+    internal string SpawnId { get; set; } = Guid.NewGuid().ToString("N");
     [SerializeField] private ItemData? _itemData;
     public ItemData? ItemData { get => _itemData; }
     
-    private GameEntity? _ownerEntity;
-    public GameEntity? OwnerEntity
+    public CharacterEntity? OwnerEntity { get; set; }
+    public virtual bool CanUseFromInventory => false;
+    public virtual string InventoryLabel => _itemData!.ItemName;
+
+    internal virtual string CaptureProperties() => string.Empty;
+
+    internal virtual void ValidateProperties(string properties)
     {
-        get => _ownerEntity;
-        set => _ownerEntity = value;
+        if (!string.IsNullOrEmpty(properties))
+        {
+            throw new System.IO.InvalidDataException($"Unexpected item properties for {name}.");
+        }
     }
-    
-    private GameEntity? _interactorEntity;
+
+    internal virtual void RestoreProperties(string properties)
+    {
+    }
+
     private CharacterEntity? _playerEntity;
 
     public List<InteractionData> Interactions { get; } = new List<InteractionData>();
@@ -65,11 +80,8 @@ public class ItemEntity : GameEntity, IInteractable
         {
             InteractionManager.Instance.OnInteractionAction -= this.DoInteraction;
             InteractionManager.Instance.OnMenuClosed -= () => { };
-            _interactorEntity = null;
         };
         InteractionManager.Instance.OpenMenu(Interactions);
-
-        _interactorEntity = interactor;
     }
 
     public virtual void OnFocus()
@@ -98,22 +110,7 @@ public class ItemEntity : GameEntity, IInteractable
             throw new Exception("CharacterEntity script not found on Player. Make sure the Player has the CharacterEntity component.");
         }
 
-        // AI: Mirrored items can assign the collider on their positive-scale child.
-        if (_hitCollider == null)
-        {
-            _hitCollider = GetComponent<Collider>();
-        }
-
-        if (_hitCollider == null)
-        {
-            throw new Exception("Collider not found on ItemEntity. Make sure the item has a Collider component.");
-        }
-
-        _rigidbody = GetComponent<Rigidbody>();
-        if (_rigidbody == null)
-        {
-            //throw new Exception("Rigidbody not found on ItemEntity. Make sure the item has a Rigidbody component.");
-        }
+        ResolvePhysics();
 
         if (_itemData != null && _itemData.Equippable)
         {
@@ -129,7 +126,6 @@ public class ItemEntity : GameEntity, IInteractable
     [ItemAction("take_equip")]
     protected virtual void onTakeEquip()
     {
-        _ownerEntity = _interactorEntity;
         _playerEntity?.SetEquippedItem(this);
     }
 
@@ -137,7 +133,6 @@ public class ItemEntity : GameEntity, IInteractable
     protected virtual void onStore()
     {
         if (ItemData == null) return;
-        this.gameObject.SetActive(false);
         _playerEntity?.AddItemToInventory(this);
     }
 
@@ -174,18 +169,39 @@ public class ItemEntity : GameEntity, IInteractable
 
     public virtual void OnUnEquipped(bool resetOwner)
     {
-        if (resetOwner) _ownerEntity = null;
-        _interactorEntity = null;
+        if (resetOwner)
+        {
+            OwnerEntity = null;
+        }
+    }
+
+    private void ResolvePhysics()
+    {
+        // AI: Preserve any assigned child collider on mirrored items.
+        if (!_hitCollider)
+        {
+            _hitCollider = GetComponent<Collider>();
+        }
+        if (!_hitCollider)
+        {
+            throw new InvalidOperationException($"Item '{name}' needs a pickup collider.");
+        }
+        if (!_rigidbody)
+        {
+            _rigidbody = GetComponent<Rigidbody>();
+        }
     }
 
     public void OnRemovePhysics()
     {
+        ResolvePhysics();
         _hitCollider!.enabled = false;
         _rigidbody!.isKinematic = true;
     }
 
     public void OnRestorePhysics()
     {
+        ResolvePhysics();
         _hitCollider!.enabled = true;
         _rigidbody!.isKinematic = false;
     }
@@ -199,6 +215,8 @@ public class ItemEntity : GameEntity, IInteractable
 
     public virtual void OnDropped()
     {
+        OwnerEntity = null;
+        WasDropped = true;
         transform.SetParent(null);
         this.gameObject.SetActive(true);
     }

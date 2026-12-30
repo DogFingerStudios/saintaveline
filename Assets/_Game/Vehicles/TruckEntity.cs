@@ -1,4 +1,6 @@
+// AI: Drive the truck and restore the seated player and truck camera from a save.
 using KeepDriving;
+using SaintAveline.Persistence;
 using UnityEngine;
 
 [RequireComponent(typeof(Rigidbody), typeof(CarMotion), typeof(CarAudio))]
@@ -53,6 +55,36 @@ public sealed class TruckEntity : VehicleEntity
         GetComponent<BoxCollider>().sharedMaterial = _grip;
         _ground = new TruckGround(_body, _suspensionTravel);
         _effects = new TruckEffects(transform, _audio);
+    }
+
+    public override bool TryCapture(FPSMovement movement, TraversalSnapshot state)
+    {
+        if (!Occupied)
+        {
+            return false;
+        }
+        state.Cabin = _cabin;
+        state.Zoom = _zoom;
+        state.CaptureVehicle(_body, _yaw, _pitch);
+        return true;
+    }
+
+    public override bool TryResume(FPSMovement movement, TraversalSnapshot state)
+    {
+        var input = PlayerInteractor.Instance;
+        if (!input || input.Player.transform != movement.transform || !TryEnter(input, resuming: true))
+        {
+            return false;
+        }
+        state.PlaceVehicle(_body);
+        _lastBodyPosition = _body.position;
+        _cabin = state.Cabin;
+        UpdateDriverView();
+        _zoom = Mathf.Clamp(state.Zoom, 6f, 11f);
+        _yaw = state.LookYaw;
+        _pitch = Mathf.Clamp(state.LookPitch, -45f, 70f);
+        FollowSeat(_driver.parent.TransformPoint(_seat));
+        return true;
     }
 
     private void Start()
@@ -170,6 +202,7 @@ public sealed class TruckEntity : VehicleEntity
         bool powered = Active && IsAlive;
         bool brake = !powered || _brake;
         float throttle = powered ? _throttle : 0f;
+        ConsumeFuel(throttle, dt);
         _steering = _motion.StepSteering(_steering, powered ? _steerInput : 0f, dt);
         Vector3 forward = Vector3.ProjectOnPlane(_body.rotation * Vector3.forward, Vector3.up).normalized;
         Vector3 velocity = _body.linearVelocity;

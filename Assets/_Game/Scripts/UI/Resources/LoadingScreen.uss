@@ -1,0 +1,60 @@
+/* AI: Frame the menu artwork with the existing Arvo title and a responsive progress panel. */
+.loading-screen {
+    position: absolute;
+    left: 0; top: 0; right: 0; bottom: 0;
+    background-color: rgb(7, 22, 23);
+    background-image: url("../../../UI/Artwork/french_siege_03.png");
+    background-size: cover;
+    background-position: center;
+    align-items: center;
+    justify-content: space-between;
+    padding-top: 7%;
+    padding-bottom: 6%;
+    color: rgb(244, 242, 228);
+    overflow: hidden;
+}
+.loading-title {
+    -unity-font: url("../../../../_ThirdParty/UI/Gentleland/SteampunkUI/Fonts/Arvo/Arvo.ttf");
+    -unity-font-definition: initial;
+    font-size: 36px;
+    letter-spacing: 3px;
+    color: rgb(255, 220, 127);
+    text-shadow: 0 2px 4px rgba(0, 0, 0, 0.92);
+    -unity-text-align: middle-center;
+    max-width: 95%;
+    white-space: normal;
+}
+.loading-screen .loading-card {
+    width: 82%; max-width: 640px;
+    flex-shrink: 0;
+    background-color: rgba(8, 29, 30, 0.94);
+}
+.loading-caption, .loading-percent {
+    font-size: 19px;
+    -unity-font-style: bold;
+    flex-shrink: 0;
+    color: rgb(244, 242, 228);
+}
+.loading-slot {
+    flex-grow: 1; min-width: 0;
+    margin: 0 14px;
+    color: rgb(186, 213, 202);
+    font-size: 15px;
+    overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
+}
+.loading-percent {
+    min-width: 60px;
+    -unity-text-align: middle-right;
+    color: rgb(163, 215, 187);
+}
+.loading-track {
+    height: 10px;
+    margin-top: 12px;
+    background-color: rgb(53, 80, 77);
+    border-radius: 2px;
+    overflow: hidden;
+}
+.loading-fill {
+    height: 100%;
+    background-color: rgb(163, 215, 187);
+}

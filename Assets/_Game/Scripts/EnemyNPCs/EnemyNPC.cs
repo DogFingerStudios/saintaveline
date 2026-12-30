@@ -1,4 +1,4 @@
-// AI: EnemyNPC handles nearby gunshots and wildlife alarms during enemy behavior.
+// AI: Start guards with their restored objective or the authored default and handle mission and sound events.
 #nullable enable
 
 using UnityEngine;
@@ -23,10 +23,9 @@ public class EnemyNPC : BaseNPC
     {
         base.Start();
 
-        var state = NPCStateFactory.CreateState(_defaultState, this);
-        if (state != null)
+        if (stateMachine.CurrentState == null && NPCStateFactory.CreateState(_defaultState, this) is { } initial)
         {
-            this.stateMachine.SetState(state);
+            stateMachine.SetState(initial);
         }
 
         MissionManager.Instance.OnMissionCompleted += OnMissionCompleted;
@@ -48,7 +47,7 @@ public class EnemyNPC : BaseNPC
         {
             if (this.StateMachine.CurrentState != null)
             {
-                this.Profile.MentalState.Composure = Mathf.Min(0f, this.Profile.MentalState.Composure - 0.2f);
+                Profile.MentalState.Agitate();
             }
         }
     }

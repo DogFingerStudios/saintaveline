@@ -1,3 +1,4 @@
+// AI: Control the codex and map overlay.
 using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
@@ -53,6 +54,7 @@ public class CodexOverlayController : MonoBehaviour
 
     private void Awake()
     {
+        using var startup = SaintAveline.Shared.StartupProfile.Measure("CodexOverlayController.Awake");
         Instance = this;
         _canvas.enabled = false;
         _canvas.sortingOrder = 100;

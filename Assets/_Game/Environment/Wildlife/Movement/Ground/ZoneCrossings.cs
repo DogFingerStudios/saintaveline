@@ -2,17 +2,19 @@
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.AI;
+using Strip = SaintAveline.Wildlife.ZoneCrossingBake.Strip;
 
 namespace SaintAveline.Wildlife
 {
     internal static class ZoneCrossings
     {
+        private static readonly Unity.Profiling.ProfilerMarker _edgeMarker = new("Navigation.ConnectZoneEdge");
         private const float _tolerance = 0.02f;
         private const float _spacing = 1f;
         // AI: 60 internal boundaries across four profiles can use at most 15,360 links.
         private const int _maxLinksPerEdge = 64;
 
-        internal static List<NavMeshLinkInstance> Connect(GroundNavigationSurface first, GroundNavigationSurface second)
+        internal static List<NavMeshLinkInstance> Connect(GroundNavigationSurface first, GroundNavigationSurface second, ZoneCrossingBake destination, Terrain[] terrains)
         {
             var a = first.WorldBounds;
             var b = second.WorldBounds;
@@ -26,14 +28,45 @@ namespace SaintAveline.Wildlife
                 return null;
             }
 
+            using var startup = SaintAveline.Shared.StartupProfile.Measure("ZoneCrossings.ConnectEdge");
             var settings = first.Profile.Settings;
+            var bake = first.Profile.Crossings;
+            var strips = bake && !destination ? bake.Find(first, second, settings) : null;
+            if (strips == null)
+            {
+                using var marker = _edgeMarker.Auto();
+                using var sampling = SaintAveline.Shared.StartupProfile.Measure("ZoneCrossings.SampleEdge");
+                strips = SampleEdge(min, difference, alongZ, settings, terrains ?? Terrain.activeTerrains);
+#if UNITY_EDITOR
+                if (destination)
+                {
+                    destination.Store(first, second, settings, strips);
+                }
+#endif
+            }
+
+            var links = new List<NavMeshLinkInstance>(strips.Count);
+            foreach (var strip in strips)
+            {
+                var link = NavMesh.AddLink(strip.Link(settings.agentTypeID));
+                if (!NavMesh.IsLinkValid(link))
+                {
+                    break;
+                }
+                NavMesh.SetLinkOwner(link, first);
+                links.Add(link);
+            }
+            return links;
+        }
+
+        private static List<Strip> SampleEdge(Vector3 min, Vector3 difference, bool alongZ, NavMeshBuildSettings settings, Terrain[] terrains)
+        {
             var filter = new NavMeshQueryFilter
             {
                 agentTypeID = settings.agentTypeID,
                 areaMask = NavMesh.AllAreas & ~6
             };
-            var links = new List<NavMeshLinkInstance>();
-            var terrains = Terrain.activeTerrains;
+            var strips = new List<Strip>();
             var along = alongZ ? Vector3.forward : Vector3.right;
             var across = alongZ ? Vector3.right : Vector3.forward;
             int count = Mathf.FloorToInt((alongZ ? difference.z : difference.x) / _spacing);
@@ -46,7 +79,7 @@ namespace SaintAveline.Wildlife
                 int best = 0;
                 Vector3 start = default;
                 Vector3 end = default;
-                NavMeshLinkData crossing = default;
+                Strip crossing = default;
                 int limit = Mathf.Min(firstSample + stride, count);
                 for (int i = firstSample; i < limit; i++)
                 {
@@ -69,31 +102,20 @@ namespace SaintAveline.Wildlife
                     {
                         best = run;
                         var shift = along * ((run - 1) * _spacing / 2);
-                        crossing = new NavMeshLinkData
+                        crossing = new Strip
                         {
-                            agentTypeID = settings.agentTypeID,
-                            startPosition = start + shift,
-                            endPosition = end + shift,
-                            width = (run - 1) * _spacing,
-                            bidirectional = true,
-                            costModifier = -1,
-                            area = 0
+                            Start = start + shift,
+                            End = end + shift,
+                            Width = (run - 1) * _spacing
                         };
                     }
                 }
-                if (best == 0)
+                if (best > 0)
                 {
-                    continue;
+                    strips.Add(crossing);
                 }
-                var link = NavMesh.AddLink(crossing);
-                if (!NavMesh.IsLinkValid(link))
-                {
-                    break;
-                }
-                NavMesh.SetLinkOwner(link, first);
-                links.Add(link);
             }
-            return links;
+            return strips;
         }
 
         private static bool Height(Terrain[] terrains, ref Vector3 point)

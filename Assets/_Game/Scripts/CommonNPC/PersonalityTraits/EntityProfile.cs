@@ -1,3 +1,4 @@
+// AI: Keep each character’s personality, current mental state and relationships together.
 using UnityEngine;
 using System.Collections.Generic;
 
@@ -5,7 +6,7 @@ using System.Collections.Generic;
 public class EntityProfile
 {
     [SerializeField]
-    PersonalityProfile _personality;
+    private PersonalityProfile _personality = new();
     public PersonalityProfile Personality
     {
         get => _personality;
@@ -13,7 +14,7 @@ public class EntityProfile
     }
     
     [SerializeField]
-    MentalState _mentalState;
+    private MentalState _mentalState = new();
     public MentalState MentalState
     {
         get => _mentalState;
