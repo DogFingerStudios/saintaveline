@@ -54,6 +54,7 @@ Loading a game leaves the save files unchanged.
 | [x] | 5.1 | Restore player position, body rotation, look pitch and current and maximum health. |
 | [x] | 5.2 | Restore inventory, equipment, weapons and ammunition. |
 | [x] | 5.3 | Restore traversal, occupied vehicle and camera perspective. |
+| [x] | 5.4 | Restore named player waypoints, world markers and friendly NPC Go To destinations. |
 | [x] | 6.1 | Restore NPC identity, position, health and death. |
 | [x] | 6.2 | Restore NPC inventories and equipment. |
 | [x] | 6.3 | Restore NPC mental state, personality changes and recovery rates. Inspect live values in the Editor. |
@@ -393,6 +394,22 @@ a transition the displayed preset is the target. The saved state also retains th
   32-digit hexadecimal GUID in **Traversal Id** on each scene instance, including duplicates.
   Keep existing IDs stable. An invalid or duplicate occupied ID prevents saving. If the target
   is missing, ambiguous or cannot accept the player on load, log a warning and return to spawn.
+
+## Phase 5.4 — Player waypoints
+
+Press **,** during gameplay, click the ground, enter a name and confirm. Reusing
+the same name moves its marker. Names are case-sensitive. Cancelled previews are
+excluded from saves.
+
+- **Storage.** Version 2 of `player.body` stores each confirmed name and world position
+  in `Waypoints`. The file and session versions stay unchanged. Version 1 player records
+  load with an empty list. Reject blank, untrimmed or duplicate names and invalid coordinates
+  before switching scenes.
+- **Loading.** Replace the contents of `PlayerEntity.LabeledPoints` with the selected slot's
+  waypoints. Reuse the existing area selection prefab for world markers. The friendly NPC
+  **Go To** menu reads these names when it opens and is unavailable when the list is empty.
+- **NPC commands.** An existing Go To order keeps its saved destination under Phase 6.5.
+  Moving the marker affects future orders.
 
 ## Phase 6 — NPC persistence
 

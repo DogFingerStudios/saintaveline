@@ -1,4 +1,4 @@
-// AI: Exercise clock, weather, player, inventory, traversal and NPC behavior and persistence with isolated saves, plus Editor overlay controls.
+// AI: Exercise clock, weather, player waypoints, inventory, traversal and NPC behavior and persistence with isolated saves, plus Editor overlay controls.
 using System;
 using System.IO;
 using System.Reflection;
@@ -188,6 +188,99 @@ public sealed class WorldPersistenceTests
         var player = body.AddComponent<PlayerEntity>();
         player.EquippedItemPos = body.transform;
         return player;
+    }
+
+    private static MapLabeler AddMapLabeler(PlayerEntity player)
+    {
+        var labeler = player.gameObject.AddComponent<MapLabeler>();
+        var setup = new UnityEditor.SerializedObject(labeler);
+        setup.FindProperty("_circlePrefab").objectReferenceValue = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>(
+            "Assets/_Game/VFX/AreaSelectionMarker/AreaSelectionMarker.prefab");
+        setup.ApplyModifiedPropertiesWithoutUndo();
+        return labeler;
+    }
+
+    [Test]
+    public void WaypointsRestoreNamesAndWorldMarkersBeforeStart()
+    {
+        var player = CreatePlayer();
+        var pier = new Vector3(-8.5f, -2f, 42.75f);
+        player.LabeledPoints["Pier 2"] = Vector3.zero;
+        player.LabeledPoints["Pier 2"] = pier;
+        player.LabeledPoints["Café"] = Vector3.forward;
+        new GameSession(_storage, "Game", () => 0).WithPlayer(player).Save("Map");
+        RemoveWorld();
+        CreateWorld();
+        player = CreatePlayer();
+        var labeler = AddMapLabeler(player);
+        var points = player.LabeledPoints;
+        points.Add("Other slot", Vector3.left);
+        for (int attempt = 0; attempt < 2; attempt++)
+        {
+            SessionLoad.PrepareLatest(_storage, "Game", () => 0).Complete("Game", player);
+            Assert.AreEqual(2, points.Count);
+            Assert.AreEqual(pier, points["Pier 2"]);
+            Assert.AreEqual(Vector3.forward, points["Café"]);
+            var roots = labeler.gameObject.scene.GetRootGameObjects();
+            var markers = Array.FindAll(roots, root => root.name == "AreaSelectionMarker(Clone)");
+            Assert.AreEqual(2, markers.Length);
+            player.transform.position += Vector3.up;
+            CollectionAssert.AreEquivalent(points.Values, Array.ConvertAll(markers, marker => marker.transform.position));
+        }
+    }
+
+    [TestCase(true)]
+    [TestCase(false)]
+    public void EmptyAndLegacySavesClearWaypointsAndMarkers(bool legacy)
+    {
+        var player = CreatePlayer();
+        AddMapLabeler(player);
+        var session = new GameSession(_storage, "Game", () => 0).WithPlayer(player);
+        var empty = session.Save("Empty");
+        if (legacy)
+        {
+            var data = _storage.Read(empty);
+            var section = Array.Find(data.Sections, entry => entry.Id == "player.body");
+            section.Json = section.Json.Replace("\"Version\":2,\"Waypoints\":[]", "\"Version\":1");
+            StringAssert.DoesNotContain("Waypoints", section.Json);
+            _storage.Write(empty, data);
+        }
+        player.LabeledPoints.Add("Home", Vector3.right);
+        var populated = session.Save("Home");
+        void Load(Guid id)
+        {
+            var slot = System.Linq.Enumerable.First(_storage.Discover().Slots, item => item.Id == id);
+            new SessionLoad(_storage, slot, "Game", () => 0).Complete("Game", player);
+        }
+        Load(populated);
+        Assert.AreEqual(1, player.LabeledPoints.Count);
+        Load(empty);
+        Assert.IsEmpty(player.LabeledPoints);
+        Assert.IsFalse(Array.Exists(player.gameObject.scene.GetRootGameObjects(), root => root.name == "AreaSelectionMarker(Clone)"));
+    }
+
+    [TestCase("duplicate")]
+    [TestCase("blank")]
+    [TestCase("position")]
+    public void InvalidWaypointsFailBeforeChangingScenes(string issue)
+    {
+        var player = CreatePlayer();
+        player.LabeledPoints.Add("Pier", Vector3.zero);
+        player.LabeledPoints.Add("Market", new Vector3(12345, 0, 0));
+        var slot = new GameSession(_storage, "Game", () => 0).WithPlayer(player).Save("Map");
+        var data = _storage.Read(slot);
+        var section = Array.Find(data.Sections, entry => entry.Id == "player.body");
+        var original = section.Json;
+        section.Json = issue switch
+        {
+            "duplicate" => original.Replace("Market", "Pier"),
+            "blank" => original.Replace("Market", "  "),
+            _ => original.Replace("12345", "9999999999999999999999999")
+        };
+        Assert.AreNotEqual(original, section.Json);
+        _storage.Write(slot, data);
+        Assert.IsNull(SessionLoad.PrepareLatest(_storage, "Game", () => 0));
+        Assert.AreEqual(2, player.LabeledPoints.Count);
     }
 
     [Test]
