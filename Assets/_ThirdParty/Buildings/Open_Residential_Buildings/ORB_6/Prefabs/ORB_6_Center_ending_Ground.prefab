@@ -1304,6 +1304,7 @@ GameObject:
   - component: {fileID: 4027800681613302}
   - component: {fileID: 65773181008528834}
   - component: {fileID: 205398171859235012}
+  - component: {fileID: 8105080679764852964}
   m_Layer: 0
   m_Name: Door_entry_6 (3)
   m_TagString: Untagged
@@ -1346,7 +1347,7 @@ BoxCollider:
   m_LayerOverridePriority: 0
   m_IsTrigger: 1
   m_ProvidesContacts: 0
-  m_Enabled: 1
+  m_Enabled: 0
   serializedVersion: 3
   m_Size: {x: 1.4865189, y: 1.920533, z: 1.88}
   m_Center: {x: -0.5701294, y: 0.99867094, z: 0}
@@ -3852,6 +3853,8 @@ GameObject:
   m_Component:
   - component: {fileID: 4265120372490700}
   - component: {fileID: 205494038596935352}
+  - component: {fileID: 8366113740083375424}
+  - component: {fileID: 8252543163779857426}
   m_Layer: 0
   m_Name: Door_5_apartment (4)
   m_TagString: Untagged
@@ -3894,7 +3897,7 @@ BoxCollider:
   m_LayerOverridePriority: 0
   m_IsTrigger: 1
   m_ProvidesContacts: 0
-  m_Enabled: 1
+  m_Enabled: 0
   serializedVersion: 3
   m_Size: {x: 1.69, y: 2.0034444, z: 2.31}
   m_Center: {x: 0.5799999, y: 1.0717221, z: 0}
@@ -4210,3 +4213,34 @@ Transform:
   m_Father: {fileID: 4265120372490700}
   m_RootOrder: 2
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &8105080679764852964
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_GameObject: {fileID: 1297791980313218}
+  m_Enabled: 1
+  m_Script: {fileID: 11500000, guid: bd6de038802b5c743bdd6aec2153b03e, type: 3}
+  OpenRotation: {x: 0, y: 180.0, z: 0}
+  CloseRotation: {x: 0, y: 90.0, z: 0}
+  rotSpeed: 6
+  interactionDistance: 3
+  adjacentDoor: {fileID: 0}
+--- !u!114 &8366113740083375424
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_GameObject: {fileID: 1958212174302912}
+  m_Enabled: 1
+  m_Script: {fileID: 11500000, guid: bd6de038802b5c743bdd6aec2153b03e, type: 3}
+  OpenRotation: {x: 0, y: -270.0, z: 0}
+  CloseRotation: {x: 0, y: -180.0, z: 0}
+  rotSpeed: 6
+  interactionDistance: 3
+  adjacentDoor: {fileID: 0}
+--- !u!65 &8252543163779857426
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_GameObject: {fileID: 1958212174302912}
+  m_IsTrigger: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 1.214, y: 1.994, z: 0.069}
+  m_Center: {x: -0.57058, y: 1.001, z: 0}

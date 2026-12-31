@@ -3028,6 +3028,7 @@ GameObject:
   - component: {fileID: 4568662675700258}
   - component: {fileID: 205771779798224860}
   - component: {fileID: 65460880184335232}
+  - component: {fileID: 8007600881272002819}
   m_Layer: 0
   m_Name: Door_balkoon_1 (4)
   m_TagString: Untagged
@@ -3097,7 +3098,7 @@ BoxCollider:
   m_LayerOverridePriority: 0
   m_IsTrigger: 1
   m_ProvidesContacts: 0
-  m_Enabled: 1
+  m_Enabled: 0
   serializedVersion: 3
   m_Size: {x: 1.6285553, y: 2.109303, z: 2.03}
   m_Center: {x: -0.572361, y: 1.0214758, z: 0}
@@ -3289,6 +3290,8 @@ GameObject:
   m_Component:
   - component: {fileID: 4280279490989810}
   - component: {fileID: 205349109413655630}
+  - component: {fileID: 8724596130005919733}
+  - component: {fileID: 8484990259774142711}
   m_Layer: 0
   m_Name: Door_balkoon_1 (5)
   m_TagString: Untagged
@@ -3359,7 +3362,7 @@ BoxCollider:
   m_LayerOverridePriority: 0
   m_IsTrigger: 1
   m_ProvidesContacts: 0
-  m_Enabled: 1
+  m_Enabled: 0
   serializedVersion: 3
   m_Size: {x: 1.6285553, y: 2.109303, z: 2.03}
   m_Center: {x: 0.572361, y: 1.0214758, z: 0}
@@ -3770,7 +3773,7 @@ BoxCollider:
   m_LayerOverridePriority: 0
   m_IsTrigger: 0
   m_ProvidesContacts: 0
-  m_Enabled: 1
+  m_Enabled: 0
   serializedVersion: 3
   m_Size: {x: 1.2214174, y: 2.003568, z: 0.06731458}
   m_Center: {x: 0.5755137, y: 1.0055572, z: -0.000011662021}
@@ -3992,3 +3995,34 @@ Transform:
   m_Father: {fileID: 4597082604637970}
   m_RootOrder: 0
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &8007600881272002819
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_GameObject: {fileID: 1866683100776364}
+  m_Enabled: 1
+  m_Script: {fileID: 11500000, guid: bd6de038802b5c743bdd6aec2153b03e, type: 3}
+  OpenRotation: {x: 0, y: -90.0, z: 0}
+  CloseRotation: {x: 0, y: -180.0, z: 0}
+  rotSpeed: 6
+  interactionDistance: 3
+  adjacentDoor: {fileID: 0}
+--- !u!114 &8724596130005919733
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_GameObject: {fileID: 1882086618498926}
+  m_Enabled: 1
+  m_Script: {fileID: 11500000, guid: bd6de038802b5c743bdd6aec2153b03e, type: 3}
+  OpenRotation: {x: 0, y: -90.0, z: 0}
+  CloseRotation: {x: 0, y: 0.0, z: 0}
+  rotSpeed: 6
+  interactionDistance: 3
+  adjacentDoor: {fileID: 0}
+--- !u!65 &8484990259774142711
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_GameObject: {fileID: 1882086618498926}
+  m_IsTrigger: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 1.2081, y: 1.98431, z: 0.069}
+  m_Center: {x: -0.56781, y: 0.99616, z: 0}

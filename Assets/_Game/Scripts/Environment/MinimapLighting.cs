@@ -1,77 +1,82 @@
+// AI: Display the baked atlas in the HUD and keep a disabled orthographic camera for marker projection.
 using UnityEngine;
-using UnityEngine.Rendering;
+using UnityEngine.UI;
 
+[DefaultExecutionOrder(-10)]
 public class MinimapLighting : MonoBehaviour
 {
-    private Transform _transform;
     [SerializeField] private Camera _camera;
-    [SerializeField] private Light _minimapLight;
-    [SerializeField] private Transform _target; // player transform
+    [SerializeField] private RawImage _terrain;
+    [SerializeField] private Transform _target;
     [SerializeField] private float _heightOffset = 50f;
-
-    private Vector3 _cachedRot;
-    private Vector3 _cachedPos;
-
     [SerializeField] private float _minSize = 10f;
     [SerializeField] private float _maxSize = 500f;
     [SerializeField] private float _zoomSpeed = 10f;
+    public bool RotateWithPlayerDirection;
 
-    public bool RotateWithPlayerDirection = false;
+    private RawImage _detail;
+    private CodexOverlayController _atlas;
 
 
     private void Awake()
     {
-        _transform = transform;
+        _camera.enabled = false;
+        _camera.aspect = 1f;
     }
 
-    void Update()
+    private void Start()
     {
-        _cachedPos = _target.transform.position;
-        _cachedPos.y = _heightOffset;
-        _transform.position = _cachedPos;
+        _atlas = CodexOverlayController.Instance;
+        _detail = _atlas.BindMinimap(_terrain);
+        _detail.transform.SetAsFirstSibling();
+    }
 
-        if (Input.GetKeyDown(KeyCode.Minus) && _camera.orthographicSize < _maxSize)
+    private void Update()
+    {
+        if (Input.GetKeyDown(KeyCode.Minus))
         {
-            _camera.orthographicSize += _zoomSpeed;
+            _camera.orthographicSize = Mathf.Min(_maxSize, _camera.orthographicSize + _zoomSpeed);
         }
-        else if (Input.GetKeyDown(KeyCode.Equals) && _camera.orthographicSize > _minSize)
+        else if (Input.GetKeyDown(KeyCode.Equals))
         {
-            _camera.orthographicSize -= _zoomSpeed;
-        }
-
-        if (RotateWithPlayerDirection)
-        {
-            _cachedRot = _transform.eulerAngles;
-            _cachedRot.y = _target.transform.eulerAngles.y;
-            _transform.eulerAngles = _cachedRot;
+            _camera.orthographicSize = Mathf.Max(_minSize, _camera.orthographicSize - _zoomSpeed);
         }
     }
 
-    void OnEnable()
+    private void LateUpdate()
     {
-        RenderPipelineManager.beginCameraRendering += OnBeginCameraRendering;
-        RenderPipelineManager.endCameraRendering += OnEndCameraRendering;
+        Vector3 point = _target.position;
+        float heading = RotateWithPlayerDirection ? _target.eulerAngles.y : 0f;
+        transform.SetPositionAndRotation(new Vector3(point.x, _heightOffset, point.z),
+            Quaternion.Euler(90f, heading, 0f));
+        _terrain.rectTransform.localRotation = Quaternion.Euler(0f, 0f, heading);
+        float span = 2f * _camera.orthographicSize;
+        _atlas.PositionMap(_terrain, _detail, new Vector2(point.x, point.z),
+            Vector2.one * span, _terrain.rectTransform.rect.width / span);
     }
 
-    void OnDisable()
+    internal Image CreateMarker(Sprite sprite, string label, float fraction)
     {
-        RenderPipelineManager.beginCameraRendering -= OnBeginCameraRendering;
-        RenderPipelineManager.endCameraRendering -= OnEndCameraRendering;
+        var obj = new GameObject(label, typeof(RectTransform), typeof(Image));
+        obj.layer = _terrain.gameObject.layer;
+        obj.transform.SetParent(_terrain.transform, false);
+        var marker = obj.GetComponent<Image>();
+        marker.sprite = sprite;
+        marker.raycastTarget = false;
+        marker.preserveAspect = true;
+        marker.rectTransform.sizeDelta = Vector2.one * (_terrain.rectTransform.rect.width * fraction);
+        return marker;
     }
 
-    void OnBeginCameraRendering(ScriptableRenderContext context, Camera cam)
+    internal void PositionMarker(Image marker, Transform source)
     {
-        if (cam == _camera)
+        Vector3 offset = source.position - transform.position;
+        Vector2 relative = new Vector2(offset.x, offset.z) / (2f * _camera.orthographicSize);
+        marker.enabled = relative.sqrMagnitude <= .25f;
+        if (marker.enabled)
         {
-            _minimapLight.enabled = true;
-        }
-    }
-
-    void OnEndCameraRendering(ScriptableRenderContext context, Camera cam)
-    {
-        if (cam == _camera)
-        {
-            _minimapLight.enabled = false;
+            marker.rectTransform.anchoredPosition = relative * _terrain.rectTransform.rect.width;
+            marker.rectTransform.localRotation = Quaternion.Euler(0f, 0f, -source.eulerAngles.y);
         }
     }
 }

@@ -1,16 +1,31 @@
+// AI: Reuse the player arrow as a HUD marker on the baked minimap.
 using UnityEngine;
+using UnityEngine.UI;
 
 public class MinimapPlayerIcon : MonoBehaviour
 {
-    [SerializeField] Camera _minimapCamera;
+    [SerializeField] private Camera _minimapCamera;
+    private MinimapLighting _map;
+    private Image _marker;
 
-    void Update()
+    private void Start()
     {
-        Vector3 newPosition = _minimapCamera.transform.position;
-        newPosition.y -= 10;
-        transform.position = newPosition;
+        var arrow = GetComponent<SpriteRenderer>();
+        arrow.enabled = false;
+        _map = _minimapCamera.GetComponent<MinimapLighting>();
+        _marker = _map.CreateMarker(arrow.sprite, "Player heading", .16f);
+    }
 
-        float newScale = _minimapCamera.orthographicSize * 0.125f;
-        transform.localScale = new Vector3(newScale, newScale, newScale);
+    private void LateUpdate()
+    {
+        _map.PositionMarker(_marker, transform.parent);
+    }
+
+    private void OnDestroy()
+    {
+        if (_marker)
+        {
+            Destroy(_marker.gameObject);
+        }
     }
 }

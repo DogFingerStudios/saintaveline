@@ -13,7 +13,6 @@ public class CodexOverlayController : MonoBehaviour
     {
         public float minX = 0, minZ = 0, size = 0;
         public Vector2 Origin => new Vector2(minX, minZ);
-        public Vector2 Centre => Origin + Vector2.one * (size / 2);
     }
 
     [System.Serializable]
@@ -43,9 +42,9 @@ public class CodexOverlayController : MonoBehaviour
     private Atlas _atlas;
     private CharacterEntity _player;
     private UIManagerState _previous;
-    private RectTransform _root, _view, _detail, _heading, _scale, _hints;
+    private RectTransform _root, _view, _heading, _scale, _hints;
     private RectTransform _navigation, _tools, _close, _highlight, _legend;
-    private RawImage _terrain;
+    private RawImage _terrain, _detail;
     private float _lastDistance;
     private Vector2 _centre, _lastPointer;
     private float _span;
@@ -176,6 +175,33 @@ public class CodexOverlayController : MonoBehaviour
         }
     }
 
+    internal RawImage BindMinimap(RawImage terrain)
+    {
+        terrain.texture = _world;
+        terrain.raycastTarget = false;
+        return Texture(terrain.transform, _harbour);
+    }
+
+    // AI: Both views use metres along X/Z. Clip the detail quad to avoid drawing the entire harbour at close zoom.
+    internal void PositionMap(RawImage terrain, RawImage detail, Vector2 centre, Vector2 visible,
+        float pixels, bool showDetail = true)
+    {
+        Vector2 origin = centre - visible * .5f;
+        var world = _atlas.world;
+        terrain.uvRect = new Rect((origin - world.Origin) / world.size, visible / world.size);
+
+        var harbour = _atlas.harbour;
+        Vector2 min = Vector2.Max(origin, harbour.Origin);
+        Vector2 max = Vector2.Min(origin + visible, harbour.Origin + Vector2.one * harbour.size);
+        detail.enabled = showDetail && max.x > min.x && max.y > min.y;
+        if (detail.enabled)
+        {
+            detail.uvRect = new Rect((min - harbour.Origin) / harbour.size, (max - min) / harbour.size);
+            detail.rectTransform.sizeDelta = (max - min) * pixels;
+            detail.rectTransform.anchoredPosition = ((min + max) * .5f - centre) * pixels;
+        }
+    }
+
     private void RefreshMap()
     {
         var size = _view.rect.size;
@@ -186,17 +212,8 @@ public class CodexOverlayController : MonoBehaviour
         float pixels = ViewLength / _span;
         Vector2 visible = size / pixels;
         var world = _atlas.world;
-        var harbour = _atlas.harbour;
-        // AI: The ocean texture clamps at the edges so the player can be centred even near the coast.
         _centre = Vector2.Max(world.Origin, Vector2.Min(world.Origin + Vector2.one * world.size, _centre));
-        Vector2 origin = (_centre - visible / 2 - world.Origin) / world.size;
-        Vector2 extent = visible / world.size;
-        _terrain.uvRect = new Rect(origin, extent);
-
-        // AI: Both bakes use Unity X/Z in metres. RectMask2D clips the harbour overlay to the map.
-        _detail.gameObject.SetActive(_span <= 2250);
-        _detail.sizeDelta = Vector2.one * (harbour.size * pixels);
-        _detail.anchoredPosition = (harbour.Centre - _centre) * pixels;
+        PositionMap(_terrain, _detail, _centre, visible, pixels, _span <= 2250);
         _heading.anchoredPosition = (Position(_player.transform) - _centre) * pixels;
         _heading.localRotation = Quaternion.Euler(0, 0, -_player.transform.eulerAngles.y);
         DrawObjectives(pixels);
@@ -261,9 +278,8 @@ public class CodexOverlayController : MonoBehaviour
         _terrain = Texture(_view, _world);
         _terrain.color = new Color32(189, 255, 235, 255);
         Stretch(_terrain.rectTransform, 0, 0, 0, 0);
-        var harbour = Texture(_view, _harbour);
-        harbour.color = _terrain.color;
-        _detail = harbour.rectTransform;
+        _detail = Texture(_view, _harbour);
+        _detail.color = _terrain.color;
         Stretch(Symbol(_view, ChartMark.Shape.Grid, _mint), 34, 24, 34, 34);
         _heading = Symbol(_view, ChartMark.Shape.Arrow, _ivory);
         Place(_heading, 0.5f, 0.5f, 0, 0, 28, 34);

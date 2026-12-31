@@ -298,6 +298,7 @@ GameObject:
   - component: {fileID: 4382681257688906}
   - component: {fileID: 205741959374262698}
   - component: {fileID: 65171542770524382}
+  - component: {fileID: 8233009078582136925}
   m_Layer: 0
   m_Name: Door_balkoon_1 (7)
   m_TagString: Untagged
@@ -367,7 +368,7 @@ BoxCollider:
   m_LayerOverridePriority: 0
   m_IsTrigger: 1
   m_ProvidesContacts: 0
-  m_Enabled: 1
+  m_Enabled: 0
   serializedVersion: 3
   m_Size: {x: 1.6285553, y: 2.109303, z: 2.03}
   m_Center: {x: -0.572361, y: 1.0214758, z: 0}
@@ -3951,3 +3952,14 @@ LODGroup:
     renderers:
     - renderer: {fileID: 23341713390915662}
   m_Enabled: 1
+--- !u!114 &8233009078582136925
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_GameObject: {fileID: 1098294457768608}
+  m_Enabled: 1
+  m_Script: {fileID: 11500000, guid: bd6de038802b5c743bdd6aec2153b03e, type: 3}
+  OpenRotation: {x: 0, y: -90.0, z: 0}
+  CloseRotation: {x: 0, y: -180.0, z: 0}
+  rotSpeed: 6
+  interactionDistance: 3
+  adjacentDoor: {fileID: 0}

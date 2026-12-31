@@ -9,8 +9,8 @@ public sealed class TruckEntity : VehicleEntity
     [SerializeField] private Transform _driver;
     [SerializeField] private SkinnedMeshRenderer _driverHead;
     [SerializeField] private Sprite _mapIcon;
-    private Camera _mapCamera;
-    private SpriteRenderer _marker;
+    private MinimapLighting _map;
+    private UnityEngine.UI.Image _marker;
     [SerializeField, Min(.1f)] private float _suspensionTravel = .65f;
     private TruckGround _ground;
     private Rigidbody _body;
@@ -89,13 +89,10 @@ public sealed class TruckEntity : VehicleEntity
 
     private void Start()
     {
-        var map = FindFirstObjectByType<MinimapLighting>();
-        if (map && _mapIcon && map.TryGetComponent(out _mapCamera))
+        _map = FindFirstObjectByType<MinimapLighting>();
+        if (_map && _mapIcon)
         {
-            _marker = new GameObject("Parked truck").AddComponent<SpriteRenderer>();
-            _marker.gameObject.layer = LayerMask.NameToLayer("MinimapLayer");
-            _marker.transform.SetParent(transform, false);
-            _marker.sprite = _mapIcon;
+            _marker = _map.CreateMarker(_mapIcon, "Parked truck", .065f);
         }
 
         for (int i = 0; i < 3; i++)
@@ -265,13 +262,13 @@ public sealed class TruckEntity : VehicleEntity
 
     private void LateUpdate()
     {
-        if (_marker && _mapCamera)
+        if (_marker && _map && !Occupied)
         {
-            _marker.enabled = !Occupied;
-            Vector3 point = transform.position;
-            point.y = _mapCamera.transform.position.y - 12f;
-            _marker.transform.SetPositionAndRotation(point, Quaternion.Euler(90f, transform.eulerAngles.y, 0f));
-            _marker.transform.localScale = Vector3.one * (_mapCamera.orthographicSize * .13f);
+            _map.PositionMarker(_marker, transform);
+        }
+        else if (_marker)
+        {
+            _marker.enabled = false;
         }
 
         float speed = _roadSpeed;
@@ -317,8 +314,21 @@ public sealed class TruckEntity : VehicleEntity
         View.SetPositionAndRotation(pivot + back * distance, look);
     }
 
+    protected override void OnDisable()
+    {
+        base.OnDisable();
+        if (_marker)
+        {
+            _marker.enabled = false;
+        }
+    }
+
     private void OnDestroy()
     {
+        if (_marker)
+        {
+            Destroy(_marker.gameObject);
+        }
         _effects?.Dispose();
         Destroy(_grip);
     }

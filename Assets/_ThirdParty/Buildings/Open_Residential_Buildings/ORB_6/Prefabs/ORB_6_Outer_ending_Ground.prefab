@@ -195,6 +195,7 @@ GameObject:
   - component: {fileID: 4379433695929330}
   - component: {fileID: 65654357165550292}
   - component: {fileID: 205892735114888518}
+  - component: {fileID: 8580527561785423708}
   m_Layer: 0
   m_Name: Door_entry_6 (2)
   m_TagString: Untagged
@@ -237,7 +238,7 @@ BoxCollider:
   m_LayerOverridePriority: 0
   m_IsTrigger: 1
   m_ProvidesContacts: 0
-  m_Enabled: 1
+  m_Enabled: 0
   serializedVersion: 3
   m_Size: {x: 1.4865189, y: 1.920533, z: 1.88}
   m_Center: {x: -0.5701294, y: 0.99867094, z: 0}
@@ -2241,6 +2242,7 @@ GameObject:
   - component: {fileID: 4669455712776022}
   - component: {fileID: 65966600127239208}
   - component: {fileID: 205487349618921702}
+  - component: {fileID: 8497138427931755971}
   m_Layer: 0
   m_Name: Door_entry_6 (1)
   m_TagString: Untagged
@@ -2283,7 +2285,7 @@ BoxCollider:
   m_LayerOverridePriority: 0
   m_IsTrigger: 1
   m_ProvidesContacts: 0
-  m_Enabled: 1
+  m_Enabled: 0
   serializedVersion: 3
   m_Size: {x: 1.4865189, y: 1.920533, z: 1.88}
   m_Center: {x: -0.5701294, y: 0.99867094, z: 0}
@@ -3748,3 +3750,25 @@ Transform:
   - {fileID: 4661123812279254}
   m_Father: {fileID: 4903811588107058}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &8580527561785423708
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_GameObject: {fileID: 1031445876236166}
+  m_Enabled: 1
+  m_Script: {fileID: 11500000, guid: bd6de038802b5c743bdd6aec2153b03e, type: 3}
+  OpenRotation: {x: 0, y: -90.0, z: 0}
+  CloseRotation: {x: 0, y: -180.0, z: 0}
+  rotSpeed: 6
+  interactionDistance: 3
+  adjacentDoor: {fileID: 0}
+--- !u!114 &8497138427931755971
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_GameObject: {fileID: 1551878584785344}
+  m_Enabled: 1
+  m_Script: {fileID: 11500000, guid: bd6de038802b5c743bdd6aec2153b03e, type: 3}
+  OpenRotation: {x: 0, y: -90.0, z: 0}
+  CloseRotation: {x: 0, y: -180.0, z: 0}
+  rotSpeed: 6
+  interactionDistance: 3
+  adjacentDoor: {fileID: 0}
