@@ -50,6 +50,35 @@ public class MapMarker : MonoBehaviour
     [SerializeField] private Transform _target;
     [SerializeField] private Vector3 _localOffset;
 
+    [Tooltip("Sample distant dynamic icons less often. Leave off for precise tracking.")]
+    [SerializeField] private bool _throttleDistant;
+    [Tooltip("Keep this place individually selectable even on the overview.")]
+    [SerializeField] private bool _neverCluster;
+
+    private double _nextSample;
+    internal virtual bool CanCluster => !_neverCluster && !IsAlert &&
+        Category is MarkerCategory.Landmark or MarkerCategory.Service or MarkerCategory.Business;
+
+    internal Pose DisplayPose(Vector3 player, double now)
+    {
+        if (!_throttleDistant || _tracking != TrackingMode.Dynamic)
+        {
+            return WorldPose;
+        }
+
+        Vector3 delta = _cachedPose.position - player;
+        if (now >= _nextSample || delta.x * delta.x + delta.z * delta.z <= 10000f)
+        {
+            _cachedPose = ReadPose();
+            delta = _cachedPose.position - player;
+            _nextSample = now + SampleInterval(delta.x * delta.x + delta.z * delta.z);
+        }
+        return _cachedPose;
+    }
+
+    internal static double SampleInterval(float squaredDistance) =>
+        squaredDistance <= 10000f ? 0 : squaredDistance <= 90000f ? .1 : .25;
+
     private double _expiresAt = double.PositiveInfinity;
     private bool _visible = true;
     private bool _alert;
@@ -160,7 +189,7 @@ public class MapMarker : MonoBehaviour
         MapMarkerRegistry.Unregister(this);
     }
 
-    private Pose ReadPose()
+    internal Pose ReadPose()
     {
         Transform source = _target ? _target : transform;
         return new Pose(source.TransformPoint(_localOffset), source.rotation);
@@ -169,6 +198,7 @@ public class MapMarker : MonoBehaviour
     public void RefreshPose()
     {
         _cachedPose = ReadPose();
+        _nextSample = 0;
     }
 
     public void SetEventPose(Pose pose)

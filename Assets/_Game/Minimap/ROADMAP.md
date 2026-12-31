@@ -21,7 +21,7 @@ Use the baked atlas for both views. Each view owns a pool of UI images. Markers 
 
 Attach MapMarker to a GameObject and assign **Minimap Icon**. Use an upward-facing sprite for heading. Higher priority draws last. The player uses 100, objectives 50 and vehicles 0. Set priority before enabling the component. Size uses canvas units at initial zoom. Maximum distance of zero means unlimited. Distance is horizontal and measured in metres. Clamping keeps distant objectives visible within those limits.
 
-Dynamic follows the target each frame. Static samples on enable. Call `RefreshPose()` after relocating a cached marker. EventDriven also accepts `SetEventPose(Pose)` from gameplay events. Set `Visible` to hide or reveal an icon without disabling its source. Use VehicleMapMarker on a PoweredVehicle or its child.
+Dynamic follows the target each frame by default. Static samples on enable. Call `RefreshPose()` after relocating a cached marker. EventDriven also accepts `SetEventPose(Pose)` from gameplay events. Set `Visible` to hide or reveal an icon without disabling its source. Use VehicleMapMarker on a PoweredVehicle or its child.
 
 ### Play Mode verification
 
@@ -125,6 +125,25 @@ The minimap clamps waypoints to its edge and shows horizontal distance. Permanen
 
 ## Phase 7 — Performance and authoring tools
 
-- [ ] Profile 100, 500 and 1,000 markers. Check steady-state allocations and UI rebuilds.
-- [ ] Evaluate distance-based update scheduling, additional caching and low-zoom clustering.
-- [ ] Add discovery gizmos, prefab validation, profiler markers and author documentation.
+- [x] Benchmark managed projection and clustering at 100, 500 and 1,000 markers.
+- [x] Add an isolated Unity benchmark for pooled icon draws, allocations and UI dirty requests.
+- [ ] Verify Unity allocations and Canvas rebuilds in the Editor and a development player.
+- [x] Evaluate distance-based update scheduling, additional caching and low-zoom clustering.
+- [x] Add discovery gizmos, prefab validation, profiler markers and author documentation.
+
+### Tuning and authoring
+
+- **Throttle Distant** is opt-in for dynamic poses. Within 100 horizontal metres the icon samples every draw. Beyond 100 m it samples every 0.1 seconds and beyond 300 m every 0.25 seconds, using unscaled time. Leave it off for precise or fast-moving targets. Proximity discovery always uses the original pose. Visibility and alert checks still run every draw.
+- At chart zoom ≤3×, visible landmarks, businesses and services of equal category and priority share a 36-unit world-anchored grid scaled to the chart. The first icon shows a count. Click it to centre and zoom to 4×. Alerts and **Never Cluster** markers stay individual. The HUD never groups icons.
+- Select a **Map Discovery** object with Scene gizmos enabled to see its horizontal radius at the tracked offset. A zero radius draws no ring.
+- Select prefab assets or scene roots and run **Tools > Saint Aveline > Map Markers > Validate Selection**. Check Console warnings for missing sprites, inverted distances, missing entity parents, ambiguous discovery components and missing or duplicate discovery IDs among selected scene objects. Runtime-supplied sprites may need manual review.
+
+### Performance checks
+
+Run **Tools > Saint Aveline > Map Markers > Benchmark** outside Play Mode. The preview scene measures the HUD, chart and grouped overview with 100, 500 and 1,000 stationary markers. Each case warms up ten draws and reports average draw time, thread allocations and Image vertex/material dirty requests over 100 draws. This excludes Codex labels, normal frame rendering and Canvas rebuild cost.
+
+A standalone .NET 9 run of the chart projection and grouping loop produced 79, 219 and 243 visible groups respectively with zero managed bytes over 1,000 warmed iterations per size. The synthetic layout matches the benchmark. Unity Package Manager could not open its local socket in the isolated test environment. Unity UI measurements remain pending.
+
+In the Unity Profiler inspect CPU samples under `Map.MinimapMarkerRenderer`, `Map.WorldMapMarkerRenderer`, `Map.ChartUI` and `Map.MapDiscoveryTracker`. Compare GC.Alloc, Canvas.BuildBatch and UI rebuilds while stationary, moving and opening the chart. Pulses and changing distances can legitimately dirty graphics.
+
+Follow the [testing roadmap](TESTING_ROADMAP.md) for the ten cross-phase checks.

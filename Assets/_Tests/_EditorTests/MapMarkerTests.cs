@@ -6,6 +6,71 @@ using UnityEngine;
 public sealed class MapMarkerTests
 {
     [Test]
+    public void OverviewSplitsOnZoomAndPreservesAlertsAndFilterState()
+    {
+        var root = new GameObject("Chart", typeof(RectTransform));
+        var layer = (RectTransform)root.transform;
+        layer.sizeDelta = Vector2.one * 500;
+        var sprite = Sprite.Create(Texture2D.whiteTexture, new Rect(0, 0, 1, 1), Vector2.one * .5f);
+        try
+        {
+            var markers = new MapMarker[2];
+            for (int i = 0; i < markers.Length; i++)
+            {
+                var obj = new GameObject("Place");
+                obj.transform.SetParent(layer, false);
+                obj.transform.position = Vector3.right * i;
+                markers[i] = obj.AddComponent<MapMarker>();
+                using var data = new SerializedObject(markers[i]);
+                data.FindProperty("_category").enumValueIndex = (int)MapMarker.MarkerCategory.Business;
+                data.FindProperty("_minimapIcon").objectReferenceValue = sprite;
+                data.ApplyModifiedPropertiesWithoutUndo();
+            }
+            var chart = new WorldMapMarkerRenderer(layer, markers);
+            chart.Render(Vector3.zero, Vector2.zero, 1, 3);
+            Assert.AreEqual(1, chart.Targets.Count);
+            Assert.AreEqual(2, chart.HitTest(Vector2.zero).Count);
+            chart.Render(Vector3.zero, Vector2.zero, 1, 4);
+            Assert.AreEqual(2, chart.Targets.Count);
+            markers[1].SetAlert(true);
+            chart.Render(Vector3.zero, Vector2.zero, 1, 1);
+            Assert.AreEqual(2, chart.Targets.Count);
+            chart.Toggle(MapMarker.MarkerCategory.Business);
+            chart.Render(Vector3.zero, Vector2.zero, 1, 1);
+            Assert.IsEmpty(chart.Targets);
+            Assert.IsTrue(chart.Legend.ContainsKey(MapMarker.MarkerCategory.Business));
+        }
+        finally
+        {
+            Object.DestroyImmediate(root);
+            Object.DestroyImmediate(sprite);
+        }
+    }
+
+    [Test]
+    public void ClustersRespectCategoryPriorityCellAndFrame()
+    {
+        var cells = new WorldMapMarkerRenderer.Clusters();
+        const MapMarker.MarkerCategory place = MapMarker.MarkerCategory.Landmark;
+        Assert.AreEqual(0, cells.Index(place, 0, Vector3.zero, 1, 0));
+        Assert.AreEqual(0, cells.Index(place, 0, Vector3.one, 1, 1));
+        Assert.AreEqual(1, cells.Index(place, 1, Vector3.zero, 1, 1));
+        Assert.AreEqual(2, cells.Index(MapMarker.MarkerCategory.Service, 0, Vector3.zero, 1, 2));
+        Assert.AreEqual(3, cells.Index(place, 0, Vector3.left, 1, 3));
+        cells.Clear();
+        Assert.AreEqual(4, cells.Index(place, 0, Vector3.zero, 1, 4));
+    }
+
+    [Test]
+    public void DistantPoseIntervalsKeepNearMarkersLive()
+    {
+        Assert.AreEqual(0d, MapMarker.SampleInterval(10000));
+        Assert.AreEqual(.1d, MapMarker.SampleInterval(10001));
+        Assert.AreEqual(.1d, MapMarker.SampleInterval(90000));
+        Assert.AreEqual(.25d, MapMarker.SampleInterval(90001));
+    }
+
+    [Test]
     public void DiscoveryUsesHorizontalRadiusAndSupportsEventOnlyMarkers()
     {
         var target = new Vector3(6, 100, -3);

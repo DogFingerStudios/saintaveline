@@ -13,6 +13,7 @@ public sealed class MapDiscovery : WorldSwitch, IWorldSessionObject
     [SerializeField] private UnityEvent _onDiscovered = new();
 
     private MapMarker _marker;
+    public float Radius => _radius;
     public UnityEvent OnDiscovered => _onDiscovered;
     public bool IsDiscovered { get; private set; }
     protected override bool IsOn => IsDiscovered;

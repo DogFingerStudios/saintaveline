@@ -7,8 +7,26 @@ using Category = MapMarker.MarkerCategory;
 
 public partial class CodexOverlayController
 {
+    private static readonly Unity.Profiling.ProfilerMarker _markerUI = new("Map.ChartUI");
+    private readonly Dictionary<int, string> _counts = new();
+
+    private string Caption(WorldMapMarkerRenderer.Target target)
+    {
+        if (target.Count <= 1)
+        {
+            return target.Marker.DisplayName;
+        }
+        if (!_counts.TryGetValue(target.Count, out var caption))
+        {
+            caption = "×" + target.Count;
+            _counts.Add(target.Count, caption);
+        }
+        return caption;
+    }
+
     private sealed class FilterRow
     {
+        public int Index = -1;
         public Category Category;
         public RectTransform Root;
         public Image Icon;
@@ -97,17 +115,27 @@ public partial class CodexOverlayController
                 continue;
             }
 
-            Place(row.Root, .5f, 1, 0, -28 - 38 * count++, 200, 38);
+            if (row.Index != count)
+            {
+                row.Index = count;
+                Place(row.Root, .5f, 1, 0, -28 - 38 * count, 200, 38);
+            }
+            count++;
             row.Icon.sprite = sprite;
             row.Caption.color = row.Icon.color = _markers.IsShown(row.Category)
                 ? _ivory : new Color32(154, 173, 171, 140);
         }
-        _legend.sizeDelta = new Vector2(216, 18 + count * 38);
+        var size = new Vector2(216, 18 + count * 38);
+        if (_legend.sizeDelta != size)
+        {
+            _legend.sizeDelta = size;
+        }
         _legend.gameObject.SetActive(count > 0);
     }
 
     private void RefreshMarkerUI()
     {
+        using var sample = _markerUI.Auto();
         RefreshFilters();
         Vector2 mouse = Input.mousePosition;
         RectTransformUtility.ScreenPointToLocalPointInRectangle(_view, mouse, null, out var point);
@@ -115,7 +143,16 @@ public partial class CodexOverlayController
             ? _markers.HitTest(point) : default;
         if (_click)
         {
-            _selected = hover.Marker == _selected ? null : hover.Marker;
+            if (hover.Count > 1)
+            {
+                _centre = WorldMapMarkerRenderer.Unproject(hover.Position, _centre, ViewLength / _span);
+                _span = Mathf.Max(250, _atlas.world.size * .69f / 4);
+                _selected = null;
+            }
+            else
+            {
+                _selected = hover.Marker == _selected ? null : hover.Marker;
+            }
             _click = false;
         }
 
@@ -125,11 +162,11 @@ public partial class CodexOverlayController
         for (int i = 0; i < targets.Count; i++)
         {
             var target = targets[i];
-            if (target.Marker == _selected)
+            if (target.Count == 1 && target.Marker == _selected)
             {
                 pinned = target;
             }
-            if (target.Marker.ShowLabel)
+            if (target.Count > 1 || target.Marker.ShowLabel)
             {
                 DrawLabel(count++, target);
             }
@@ -163,8 +200,12 @@ public partial class CodexOverlayController
         }
         TMP_Text text = _labels[index];
         text.enabled = true;
-        text.text = target.Marker.DisplayName;
-        text.rectTransform.anchoredPosition = target.Position + Vector2.down * (target.Radius + 14);
+        text.text = Caption(target);
+        var point = target.Position + Vector2.down * (target.Radius + 14);
+        if (text.rectTransform.anchoredPosition != point)
+        {
+            text.rectTransform.anchoredPosition = point;
+        }
     }
 
     private void ShowDetails(WorldMapMarkerRenderer.Target target)
@@ -175,8 +216,8 @@ public partial class CodexOverlayController
             return;
         }
 
-        _title.text = target.Marker.DisplayName;
-        _description.text = target.Marker.Description ?? string.Empty;
+        _title.text = Caption(target);
+        _description.text = target.Count > 1 ? "Click to zoom in" : target.Marker.Description ?? string.Empty;
         bool hasDescription = !string.IsNullOrWhiteSpace(_description.text);
         _description.enabled = hasDescription;
         float height = hasDescription ? Mathf.Min(210, 54 + _description.preferredHeight) : 48;

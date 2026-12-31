@@ -1,9 +1,11 @@
 // AI: Index the current player's discovery triggers once, including dialogue links on inactive objects.
+using Unity.Profiling;
 using System.Collections.Generic;
 using UnityEngine;
 
 internal sealed class MapDiscoveryTracker
 {
+    private static readonly ProfilerMarker _profile = new("Map.MapDiscoveryTracker");
     private readonly List<MapDiscovery> _nearby = new();
     private readonly Dictionary<DialogNodeSO, List<MapDiscovery>> _dialogue = new();
 
@@ -30,6 +32,7 @@ internal sealed class MapDiscoveryTracker
 
     internal void Visit(Vector3 player)
     {
+        using var sample = _profile.Auto();
         for (int i = _nearby.Count - 1; i >= 0; i--)
         {
             var discovery = _nearby[i];

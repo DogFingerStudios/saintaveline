@@ -1,4 +1,5 @@
 // AI: Project world XZ positions into the rotating baked HUD map and constrain edge markers.
+using Unity.Profiling;
 using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
@@ -6,6 +7,7 @@ using UnityEngine.UI;
 
 internal sealed class MinimapMarkerRenderer : MapMarkerRenderer
 {
+    private static readonly ProfilerMarker _profile = new("Map.MinimapMarkerRenderer");
     private readonly RectTransform _terrain;
     private readonly List<TMP_Text> _distances = new();
     private readonly List<int> _lastMetres = new();
@@ -16,13 +18,14 @@ internal sealed class MinimapMarkerRenderer : MapMarkerRenderer
     private float _pixelsPerMetre;
     private float _zoom;
 
-    public MinimapMarkerRenderer(RectTransform terrain) : base(terrain)
+    public MinimapMarkerRenderer(RectTransform terrain, IReadOnlyList<MapMarker> source = null) : base(terrain, source)
     {
         _terrain = terrain;
     }
 
     public void Render(Vector3 player, float heading, float diameter, float span, float zoom)
     {
+        using var sample = _profile.Auto();
         _centre = new Vector2(player.x, player.z);
         _heading = heading;
         _radius = diameter * .5f;
@@ -111,7 +114,7 @@ internal sealed class MinimapMarkerRenderer : MapMarkerRenderer
             return false;
         }
 
-        Pose pose = marker.WorldPose;
+        Pose pose = PoseFor(marker);
         Vector2 delta = new Vector2(pose.position.x, pose.position.z) - _centre;
         if (!marker.InRange(delta.sqrMagnitude))
         {
