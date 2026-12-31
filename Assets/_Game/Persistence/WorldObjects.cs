@@ -11,6 +11,12 @@ namespace SaintAveline.Persistence
         string WorldId { get; }
     }
 
+    // AI: Initialize scene-specific state before recording the baseline for a new or restored session.
+    internal interface IWorldSessionObject
+    {
+        void BeginSession(PlayerEntity player);
+    }
+
     public interface IWorldObject : IWorldIdentity
     {
         WorldValue ReadValue();
@@ -98,6 +104,10 @@ namespace SaintAveline.Persistence
                 root.GetComponentsInChildren(true, components);
                 foreach (var item in components)
                 {
+                    if (item is IWorldSessionObject participant)
+                    {
+                        participant.BeginSession(player);
+                    }
                     if (!ValidId(item.WorldId) || !_objects.TryAdd(item.WorldId, (item, item.ReadValue())))
                     {
                         throw new InvalidDataException($"Missing or duplicate world ID on {item}. Run Tools > Saint Aveline > Assign World Object IDs.");

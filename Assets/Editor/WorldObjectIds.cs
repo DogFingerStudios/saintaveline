@@ -1,4 +1,4 @@
-// AI: Assign permanent save IDs to placed pickups, controls, containers and damageable props, including inactive prefab children.
+// AI: Assign permanent save IDs to placed pickups, controls, discoveries, containers and damageable props, including inactive prefab children.
 using System;
 using System.Collections.Generic;
 using SaintAveline.Persistence;
@@ -14,28 +14,28 @@ public static class WorldObjectIds
 
     static WorldObjectIds()
     {
-        EditorSceneManager.sceneSaving += (scene, _) => AssignApartmentDoors(scene);
+        EditorSceneManager.sceneSaving += (scene, _) => AssignAutomaticIds(scene);
         EditorApplication.playModeStateChanged += state =>
         {
             if (state == PlayModeStateChange.ExitingEditMode)
             {
                 for (int i = 0; i < SceneManager.sceneCount; i++)
                 {
-                    AssignApartmentDoors(SceneManager.GetSceneAt(i));
+                    AssignAutomaticIds(SceneManager.GetSceneAt(i));
                 }
             }
         };
     }
 
-    // AI: A repeated floor can share its door prefab but each placed hinge needs its own save key.
-    private static void AssignApartmentDoors(Scene scene)
+    // AI: Each placed apartment door or map discovery needs its own save key.
+    private static void AssignAutomaticIds(Scene scene)
     {
         if (!scene.isLoaded || EditorSceneManager.IsPreviewScene(scene) ||
             PrefabStageUtility.GetCurrentPrefabStage() != null || EditorApplication.isPlaying)
         {
             return;
         }
-        if (Assign(scene, apartmentsOnly: true) > 0)
+        if (Assign(scene, automaticOnly: true) > 0)
         {
             EditorSceneManager.MarkSceneDirty(scene);
         }
@@ -54,9 +54,9 @@ public static class WorldObjectIds
         Debug.Log($"Assigned {changed} world IDs in {scene.name}. Save the scene to retain new IDs.");
     }
 
-    internal static int Assign(Scene scene) => Assign(scene, apartmentsOnly: false);
+    internal static int Assign(Scene scene) => Assign(scene, automaticOnly: false);
 
-    private static int Assign(Scene scene, bool apartmentsOnly)
+    private static int Assign(Scene scene, bool automaticOnly)
     {
         int changed = 0;
         var used = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -71,7 +71,7 @@ public static class WorldObjectIds
                     continue;
                 }
                 var component = (MonoBehaviour)item;
-                if (apartmentsOnly)
+                if (automaticOnly && component is not MapDiscovery)
                 {
                     if (component is not DoorMech)
                     {

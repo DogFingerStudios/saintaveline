@@ -1257,6 +1257,62 @@ public sealed class WorldPersistenceTests
     }
 
     [Test]
+    public void DiscoveryPersistsByIdWithoutReplayingEventsAndResetsForNewGame()
+    {
+        string id = Guid.NewGuid().ToString("N");
+        var discovery = Placed<MapDiscovery>(id);
+        var marker = discovery.GetComponent<MapMarker>();
+        var player = CreatePlayer();
+        var session = new GameSession(_storage, "Game", () => 0).WithPlayer(player);
+        Assert.IsFalse(marker.IsVisible);
+        int notifications = 0;
+        discovery.OnDiscovered.AddListener(() => notifications++);
+        discovery.Discover();
+        discovery.Discover();
+        Assert.AreEqual(1, notifications);
+        Assert.IsTrue(marker.IsVisible);
+        session.Save("Survey");
+
+        RemoveWorld();
+        CreateWorld();
+        player = CreatePlayer();
+        discovery = Placed<MapDiscovery>(id);
+        discovery.name = "Renamed pier";
+        discovery.OnDiscovered.AddListener(() => notifications++);
+        SessionLoad.PrepareLatest(_storage, "Game", () => 0).Complete("Game", player);
+        Assert.IsTrue(discovery.IsDiscovered);
+        Assert.AreEqual(1, notifications);
+        new GameSession(_storage, "Game", () => 0).WithPlayer(player);
+        Assert.IsFalse(discovery.IsDiscovered);
+    }
+
+    [Test]
+    public void DialogueCanRevealAnInactiveMarkerWithoutRevealingNearbyMarkers()
+    {
+        var node = ScriptableObject.CreateInstance<DialogNodeSO>();
+        try
+        {
+            var discovery = Placed<MapDiscovery>(Guid.NewGuid().ToString("N"));
+            var other = Placed<MapDiscovery>(Guid.NewGuid().ToString("N"));
+            var setup = new UnityEditor.SerializedObject(discovery);
+            var nodes = setup.FindProperty("_revealOnDialogue");
+            nodes.arraySize = 1;
+            nodes.GetArrayElementAtIndex(0).objectReferenceValue = node;
+            setup.ApplyModifiedPropertiesWithoutUndo();
+            discovery.gameObject.SetActive(false);
+            var player = CreatePlayer();
+            new GameSession(_storage, "Game", () => 0).WithPlayer(player);
+            player.Discoveries.EnterDialogue(node);
+            Assert.IsTrue(discovery.IsDiscovered);
+            Assert.IsFalse(other.IsDiscovered);
+        }
+        finally
+        {
+            UnityEngine.Object.DestroyImmediate(node);
+        }
+    }
+
+    [Test]
     public void WorldSwitchesSaveDifferencesByIdAndRestoreInactiveFixtures()
     {
         string a = Guid.NewGuid().ToString("N");

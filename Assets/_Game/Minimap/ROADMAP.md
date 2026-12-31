@@ -82,8 +82,25 @@ The player and the two objective prefabs use the new components. The truck and b
 
 ## Phase 5 — Discovery and persistence
 
-- [ ] Reveal markers by proximity, scripted events and dialogue.
-- [ ] Use existing persistent IDs and save/load. Reset discovery on a new game.
+- [x] Reveal markers by proximity, scripted events and dialogue.
+- [x] Use existing persistent IDs and save/load. Reset discovery on a new game.
+
+### Authoring discoveries
+
+1. Add **Map Discovery** to the same scene object as a marker. Keep one marker per object. Existing markers without this component retain their visibility rules.
+2. Set **Radius** in horizontal metres. The default is 25. Zero allows only scripted or dialogue reveals. Proximity uses the player's position and the marker's tracked pose, including offsets. Both components must be active for proximity.
+3. Drag one or more **DialogNodeSO** assets into **Reveal On Dialogue**. Entering a linked node after its script succeeds reveals the marker. Listing a reply as an option does not reveal it. Dialogue may discover inactive locations.
+4. For scripted events, call `MapDiscovery.Discover()` from C# or a UnityEvent after session initialization. Use **On Discovered** for a one-time notification. Repeated reveals and restoring a save do not replay the event.
+5. Save the scene. The editor assigns permanent world IDs to placed discoveries on scene save and before Play Mode. The existing **Tools > Saint Aveline > Assign World Object IDs** command also covers them. Keep scene IDs on instances.
+
+Discovery is a prerequisite for both maps and the legend. Visibility, hours, category filters and other gameplay rules still apply. The existing `world.objects` section stores discoveries as switches. A new game or a save without a discovery starts it hidden until a trigger fires. Place persistent discoveries in the scene before session binding. Transient objective prefabs should keep their task lifecycle.
+
+### Play Mode verification
+
+- [ ] Approach a marker with the chart closed. Verify the radius boundary and continued discovery after leaving.
+- [ ] Check dialogue branches, event-only markers and repeated calls to Discover.
+- [ ] Load slots from before and after discovery. Check new-game reset and notification counts.
+- [ ] Duplicate a location, save the scene and verify independent discovery IDs.
 
 ## Phase 6 — Waypoints
 

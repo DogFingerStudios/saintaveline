@@ -53,6 +53,7 @@ public class MapMarker : MonoBehaviour
     private double _expiresAt = double.PositiveInfinity;
     private bool _visible = true;
     private bool _alert;
+    internal MapDiscovery Discovery { private get; set; }
     private Pose _cachedPose;
     private string _fallbackName;
     public bool ShowOnWorldMap => _showOnWorldMap;
@@ -120,7 +121,7 @@ public class MapMarker : MonoBehaviour
             _expiresAt = double.PositiveInfinity;
         }
     }
-    public virtual bool IsVisible => Visible;
+    public virtual bool IsVisible => Visible && (!Discovery || Discovery.IsDiscovered);
     public Sprite MinimapIcon => ResolveIcon(_minimapIcon);
     public bool ShowOnMinimap => _showOnMinimap;
     public bool ClampToEdge => _clampToEdge;
@@ -131,6 +132,7 @@ public class MapMarker : MonoBehaviour
 
     protected virtual void OnEnable()
     {
+        Discovery = GetComponent<MapDiscovery>();
         RefreshPose();
         MapMarkerRegistry.Register(this);
     }

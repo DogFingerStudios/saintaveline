@@ -61,6 +61,7 @@ public class ConversationManager : MonoBehaviour
     private readonly List<DialogNodeSO> _options = new();
     private readonly HashSet<DialogNodeSO> _silentNodes = new();
     private BaseNPC _currentCharacter = null!;
+    private PlayerEntity? _discoveryPlayer;
     private CharacterEntity _playerEntity = null!;
     private DialogNodeSO _currentNode = null!;
     private Action? _process;
@@ -81,6 +82,7 @@ public class ConversationManager : MonoBehaviour
         {
             throw new InvalidOperationException("Conversations require a tagged Player with a CharacterEntity.");
         }
+        _discoveryPlayer = _playerEntity as PlayerEntity;
     }
 
     public void StartConversation(BaseNPC character, ConversationSO conversation)
@@ -128,6 +130,7 @@ public class ConversationManager : MonoBehaviour
         try
         {
             RunScript(node.MiniscriptText);
+            _discoveryPlayer?.Discoveries?.EnterDialogue(node);
         }
         catch (Exception error)
         {

@@ -6,6 +6,8 @@ using UnityEngine.SceneManagement;
 
 public class PlayerEntity : CharacterEntity
 {
+    internal MapDiscoveryTracker Discoveries { get; set; }
+
     public override string InventoryTitle => "Inventory";
     public override string TransferName => "Player";
 
@@ -29,6 +31,10 @@ public class PlayerEntity : CharacterEntity
 
     protected override void Update()
     {
+        if (Health > 0 && !SceneLoader.IsLoading)
+        {
+            Discoveries?.Visit(transform.position);
+        }
         if (Health <= 0)
         {
             SceneManager.LoadScene("GameOver");

@@ -6,6 +6,15 @@ using UnityEngine;
 public sealed class MapMarkerTests
 {
     [Test]
+    public void DiscoveryUsesHorizontalRadiusAndSupportsEventOnlyMarkers()
+    {
+        var target = new Vector3(6, 100, -3);
+        Assert.IsTrue(MapDiscovery.WithinRadius(new Vector3(3, 0, 1), target, 5));
+        Assert.IsFalse(MapDiscovery.WithinRadius(new Vector3(3, 0, 1), target, 4.99f));
+        Assert.IsFalse(MapDiscovery.WithinRadius(target, target, 0));
+    }
+
+    [Test]
     public void LandmarkHoursHandleMidnightAndClosingBoundary()
     {
         Assert.IsTrue(LandmarkMapMarker.IsOpen(9, 9, 17));
