@@ -1,7 +1,6 @@
 // AI: Run the player mission and publish task state for the HUD and world map.
 #nullable enable
 using System;
-using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
 
@@ -15,7 +14,6 @@ public class MissionManager : MonoBehaviour
     [SerializeField] private TextMeshProUGUI TaskTimerText = null!;
 
     Mission? CurrentMission;
-    public IReadOnlyList<Task>? MapTasks => CurrentMission?.Tasks;
     RunOnce _init = null!;
 
     public event Action<Mission> OnMissionStarted = null!;

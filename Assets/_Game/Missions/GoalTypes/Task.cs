@@ -1,3 +1,4 @@
+// AI: Track a mission task and supply its active map marker with objective details.
 #nullable enable
 using System;
 using UnityEngine;
@@ -67,6 +68,10 @@ public class Task
         if (Data.MinimapIcon != null)
         {
             MinimapIconObject = UnityEngine.Object.Instantiate(Data.MinimapIcon, Data.Location, Data.MinimapIcon.transform.rotation);
+            if (MinimapIconObject.TryGetComponent<MapMarker>(out var marker))
+            {
+                marker.SetDetails(Name, Description);
+            }
         }
 
         if (!this.StartMessage.Equals(string.Empty))

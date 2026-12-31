@@ -1,10 +1,62 @@
-// AI: Check HUD projection, marker settings and the prefab links used by the baked minimap.
+// AI: Check HUD and world map projection, marker settings and the prefab links used by the baked minimap.
 using NUnit.Framework;
 using UnityEditor;
 using UnityEngine;
 
 public sealed class MapMarkerTests
 {
+    [Test]
+    public void WorldProjectionUsesXZAndCullsOnlyFullyOutsideIcons()
+    {
+        var view = new Rect(-200, -100, 400, 200);
+        Vector2 centre = new(100, -50);
+        Assert.IsTrue(WorldMapMarkerRenderer.Project(new Vector3(180, 500, -90), centre, 2, view, 20, out var point));
+        Assert.AreEqual(new Vector2(160, -80), point);
+        Assert.IsTrue(WorldMapMarkerRenderer.Project(new Vector3(204, 0, -50), centre, 2, view, 20, out _));
+        Assert.IsFalse(WorldMapMarkerRenderer.Project(new Vector3(206, 0, -50), centre, 2, view, 20, out _));
+        Assert.IsFalse(WorldMapMarkerRenderer.Project(new Vector3(100, 0, 6), centre, 2, view, 20, out _));
+    }
+
+    [Test]
+    public void WorldFiltersToggleIndependently()
+    {
+        var renderer = new WorldMapMarkerRenderer(null);
+        renderer.Toggle(MapMarker.MarkerCategory.Vehicle);
+        Assert.IsFalse(renderer.IsShown(MapMarker.MarkerCategory.Vehicle));
+        Assert.IsTrue(renderer.IsShown(MapMarker.MarkerCategory.Mission));
+        renderer.Toggle(MapMarker.MarkerCategory.Vehicle);
+        Assert.IsTrue(renderer.IsShown(MapMarker.MarkerCategory.Vehicle));
+    }
+
+    [Test]
+    public void WorldIconFallsBackAndVisibilityIsIndependent()
+    {
+        var obj = new GameObject();
+        try
+        {
+            var marker = obj.AddComponent<MapMarker>();
+            var settings = new SerializedObject(marker);
+            Sprite arrow = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/_Game/Minimap/player-minimap-arrow1.png");
+            Sprite boat = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/_Game/Minimap/BoatMapIcon.png");
+            Assert.IsNotNull(arrow);
+            Assert.IsNotNull(boat);
+            settings.FindProperty("_minimapIcon").objectReferenceValue = arrow;
+            settings.FindProperty("_showOnMinimap").boolValue = false;
+            settings.ApplyModifiedPropertiesWithoutUndo();
+            Assert.AreEqual(arrow, marker.WorldMapIcon);
+            Assert.IsTrue(marker.ShowOnWorldMap);
+            Assert.IsFalse(marker.ShowOnMinimap);
+            settings.FindProperty("_worldMapIcon").objectReferenceValue = boat;
+            settings.ApplyModifiedPropertiesWithoutUndo();
+            Assert.AreEqual(boat, marker.WorldMapIcon);
+            Assert.AreEqual(arrow, marker.MinimapIcon);
+        }
+        finally
+        {
+            Object.DestroyImmediate(obj);
+        }
+    }
+
     [Test]
     public void ProjectionUsesCircularBoundsAndReservesHalfTheIconAtTheEdge()
     {
@@ -57,6 +109,8 @@ public sealed class MapMarkerTests
         Assert.AreEqual(1, markers.Length);
         Assert.IsNotNull(markers[0].MinimapIcon);
         Assert.IsTrue(markers[0].ShowOnMinimap);
+        Assert.IsTrue(markers[0].ShowOnWorldMap);
+        Assert.AreNotEqual(MapMarker.MarkerCategory.Generic, markers[0].Category);
         Assert.AreEqual(priority, markers[0].Priority);
     }
 }

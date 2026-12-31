@@ -1,0 +1,107 @@
+// AI: Project shared markers onto the Codex chart and retain visible hit targets in draw order.
+using System.Collections.Generic;
+using UnityEngine;
+using Category = MapMarker.MarkerCategory;
+
+internal sealed class WorldMapMarkerRenderer : MapMarkerRenderer
+{
+    internal readonly struct Target
+    {
+        public readonly MapMarker Marker;
+        public readonly Vector2 Position;
+        public readonly float Radius;
+
+        public Target(MapMarker marker, Vector2 position, float size)
+        {
+            Marker = marker;
+            Position = position;
+            Radius = size * .5f;
+        }
+    }
+
+    private readonly List<Target> _targets = new();
+    private readonly Dictionary<Category, Sprite> _legend = new();
+    private readonly HashSet<Category> _hidden = new();
+    private readonly RectTransform _layer;
+    private Vector2 _centre;
+    private float _pixels;
+    private float _zoom;
+
+    public IReadOnlyList<Target> Targets => _targets;
+    public IReadOnlyDictionary<Category, Sprite> Legend => _legend;
+
+    public WorldMapMarkerRenderer(RectTransform layer) : base(layer)
+    {
+        _layer = layer;
+    }
+
+    public bool IsShown(Category category) => !_hidden.Contains(category);
+
+    public void Toggle(Category category)
+    {
+        if (!_hidden.Remove(category))
+        {
+            _hidden.Add(category);
+        }
+    }
+
+    public void Render(Vector2 centre, float pixels, float zoom)
+    {
+        _centre = centre;
+        _pixels = pixels;
+        _zoom = zoom;
+        _targets.Clear();
+        _legend.Clear();
+        Draw();
+    }
+
+    protected override Sprite IconFor(MapMarker marker) => marker.WorldMapIcon;
+
+    protected override bool TryProject(MapMarker marker, out Vector2 position, out float rotation, out float size)
+    {
+        position = default;
+        rotation = size = 0f;
+        if (!marker.ShowOnWorldMap || !marker.WorldMapIcon)
+        {
+            return false;
+        }
+
+        // AI: Keep off-screen and filtered categories available for navigation.
+        _legend.TryAdd(marker.Category, marker.WorldMapIcon);
+        if (!IsShown(marker.Category))
+        {
+            return false;
+        }
+
+        Pose pose = marker.WorldPose;
+        size = Mathf.Clamp(marker.SizeAt(_zoom), 12f, 96f);
+        if (!Project(pose.position, _centre, _pixels, _layer.rect, size, out position))
+        {
+            return false;
+        }
+
+        rotation = marker.RotationOffset - (marker.ShowOrientation ? pose.rotation.eulerAngles.y : 0f);
+        _targets.Add(new Target(marker, position, size));
+        return true;
+    }
+
+    internal static bool Project(Vector3 world, Vector2 centre, float pixels, Rect view, float size, out Vector2 point)
+    {
+        point = (new Vector2(world.x, world.z) - centre) * pixels;
+        return view.Overlaps(new Rect(point - Vector2.one * (size * .5f), Vector2.one * size));
+    }
+
+    public Target HitTest(Vector2 point)
+    {
+        for (int i = _targets.Count - 1; i >= 0; i--)
+        {
+            Target target = _targets[i];
+            float radius = Mathf.Max(12f, target.Radius);
+            if ((target.Position - point).sqrMagnitude <= radius * radius)
+            {
+                return target;
+            }
+        }
+        return default;
+    }
+}

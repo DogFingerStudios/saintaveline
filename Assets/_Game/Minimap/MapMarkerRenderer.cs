@@ -16,6 +16,8 @@ internal abstract class MapMarkerRenderer
 
     protected abstract bool TryProject(MapMarker marker, out Vector2 position, out float rotation, out float size);
 
+    protected virtual Sprite IconFor(MapMarker marker) => marker.MinimapIcon;
+
     protected void Draw()
     {
         int count = 0;
@@ -40,7 +42,7 @@ internal abstract class MapMarkerRenderer
             }
 
             Image image = _pool[count++];
-            image.sprite = marker.MinimapIcon;
+            image.sprite = IconFor(marker);
             image.color = marker.ColorAt(Time.time);
             var rect = image.rectTransform;
             rect.sizeDelta = Vector2.one * size;

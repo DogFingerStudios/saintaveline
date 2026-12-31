@@ -3,6 +3,11 @@ using UnityEngine;
 
 public class MapMarker : MonoBehaviour
 {
+    public enum MarkerCategory
+    {
+        Generic, Player, Mission, Vehicle, Family, Companion, Landmark, Business, Service, Hazard, Waypoint
+    }
+
     public enum TrackingMode { Dynamic, Static, EventDriven }
 
     [Header("Appearance")]
@@ -24,12 +29,34 @@ public class MapMarker : MonoBehaviour
     [Tooltip("Metres from the player. Zero means unlimited.")]
     [SerializeField, Min(0)] private float _maximumDistance;
     [SerializeField] private bool _clampToEdge;
+    [Header("World Map")]
+    [SerializeField] private bool _showOnWorldMap = true;
+    [Tooltip("Leave empty to use the minimap icon.")]
+    [SerializeField] private Sprite _worldMapIcon;
+    [SerializeField] private MarkerCategory _category;
+    [SerializeField] private string _displayName;
+    [SerializeField, TextArea] private string _description;
+    [SerializeField] private bool _showLabel;
     [Header("Tracking")]
     [SerializeField] private TrackingMode _tracking;
     [SerializeField] private Transform _target;
     [SerializeField] private Vector3 _localOffset;
 
     private Pose _cachedPose;
+    private string _fallbackName;
+    public bool ShowOnWorldMap => _showOnWorldMap;
+    public Sprite WorldMapIcon => _worldMapIcon ? _worldMapIcon : _minimapIcon;
+    public MarkerCategory Category => _category;
+    public bool ShowLabel => _showLabel;
+    public string DisplayName => string.IsNullOrWhiteSpace(_displayName) ? (_fallbackName ??= name) : _displayName;
+    public string Description => _description;
+
+    public void SetDetails(string title, string description)
+    {
+        _displayName = title;
+        _description = description;
+    }
+
     public bool Visible { get; set; } = true;
     public virtual bool IsVisible => Visible;
     public Sprite MinimapIcon => _minimapIcon;

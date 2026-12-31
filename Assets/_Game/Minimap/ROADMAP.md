@@ -33,9 +33,21 @@ Dynamic follows the target each frame. Static samples on enable. Call `RefreshPo
 
 ## Phase 3 — World map
 
-- [ ] Integrate WorldMapMarkerRenderer into CodexOverlay and suspend it when closed.
-- [ ] Add independent visibility, sprite fallback, names, labels, descriptions, tooltips and selection.
-- [ ] Add category filters and a dynamic legend. Migrate player and objective overlays.
+- [x] Integrate WorldMapMarkerRenderer into CodexOverlay and suspend it when closed.
+- [x] Add independent visibility, sprite fallback, names, labels, descriptions, tooltips and selection.
+- [x] Add category filters and a dynamic legend. Migrate player and objective overlays.
+
+### Chart controls and authoring
+
+Press **M** to open the map. Hover for details, click to pin a marker, and click it again or click empty space to clear selection. Drag to pan and scroll to zoom. Panning a selected marker out of view clears selection. Click a legend row to hide or restore that category. Filters apply only to the chart and persist while the overlay controller lives.
+
+Set **Show On World Map** independently of **Show On Minimap**. **World Map Icon** defaults to **Minimap Icon**. Set **Category**, **Display Name**, **Description** and **Show Label** on the marker. Active objectives take their name and description from the task. The chart uses the marker's actual position and ignores HUD distance limits and edge clamping. Both views respect runtime visibility and vehicle occupancy.
+
+### Play Mode verification
+
+- [ ] Check marker alignment during pan, zoom and recentering.
+- [ ] Check selection, hover, labels and legend toggles with overlapping markers.
+- [ ] Check objective and vehicle changes across close, reopen and tab switches.
 
 ## Phase 4 — Gameplay visibility
 
