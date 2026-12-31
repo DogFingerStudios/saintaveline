@@ -8,9 +8,6 @@ public sealed class TruckEntity : VehicleEntity
 {
     [SerializeField] private Transform _driver;
     [SerializeField] private SkinnedMeshRenderer _driverHead;
-    [SerializeField] private Sprite _mapIcon;
-    private MinimapLighting _map;
-    private UnityEngine.UI.Image _marker;
     [SerializeField, Min(.1f)] private float _suspensionTravel = .65f;
     private TruckGround _ground;
     private Rigidbody _body;
@@ -34,8 +31,8 @@ public sealed class TruckEntity : VehicleEntity
     protected override bool CanPark => _stoppedTime >= .1f;
     internal int SpeedKmh => Mathf.RoundToInt(_roadSpeed * 3.6f);
     internal bool Skidding => _effects.Skidding;
-    internal bool InCabin => Occupied && _cabin;
-    private bool Active => Occupied && InputManager.Instance.CurrentState == InputState.Gameplay;
+    internal bool InCabin => IsOccupied && _cabin;
+    private bool Active => IsOccupied && InputManager.Instance.CurrentState == InputState.Gameplay;
 
     protected override void Awake()
     {
@@ -59,7 +56,7 @@ public sealed class TruckEntity : VehicleEntity
 
     public override bool TryCapture(FPSMovement movement, TraversalSnapshot state)
     {
-        if (!Occupied)
+        if (!IsOccupied)
         {
             return false;
         }
@@ -89,12 +86,6 @@ public sealed class TruckEntity : VehicleEntity
 
     private void Start()
     {
-        _map = FindFirstObjectByType<MinimapLighting>();
-        if (_map && _mapIcon)
-        {
-            _marker = _map.CreateMarker(_mapIcon, "Parked truck", .065f);
-        }
-
         for (int i = 0; i < 3; i++)
         {
             if (!_ground.Sample(true, out float lift, out Quaternion rotation, out _paved))
@@ -179,7 +170,7 @@ public sealed class TruckEntity : VehicleEntity
 
     private void FixedUpdate()
     {
-        if (!Occupied)
+        if (!IsOccupied)
         {
             return;
         }
@@ -254,7 +245,7 @@ public sealed class TruckEntity : VehicleEntity
 
     private void OnCollisionEnter(Collision collision)
     {
-        if (Occupied && collision.contactCount > 0)
+        if (IsOccupied && collision.contactCount > 0)
         {
             _audio.PlayImpact(Mathf.Abs(Vector3.Dot(collision.relativeVelocity, collision.GetContact(0).normal)));
         }
@@ -262,15 +253,6 @@ public sealed class TruckEntity : VehicleEntity
 
     private void LateUpdate()
     {
-        if (_marker && _map && !Occupied)
-        {
-            _map.PositionMarker(_marker, transform);
-        }
-        else if (_marker)
-        {
-            _marker.enabled = false;
-        }
-
         float speed = _roadSpeed;
         _audio.UpdateMix(Active && IsAlive, _cabin, speed, speed * 3.6f / _motion.MaxForwardKmh,
             Active ? _load : 0f, _boost && _load > 0f, _grounded, _paved);
@@ -278,7 +260,7 @@ public sealed class TruckEntity : VehicleEntity
         {
             _horn.Stop();
         }
-        if (!Occupied)
+        if (!IsOccupied)
         {
             return;
         }
@@ -314,21 +296,8 @@ public sealed class TruckEntity : VehicleEntity
         View.SetPositionAndRotation(pivot + back * distance, look);
     }
 
-    protected override void OnDisable()
-    {
-        base.OnDisable();
-        if (_marker)
-        {
-            _marker.enabled = false;
-        }
-    }
-
     private void OnDestroy()
     {
-        if (_marker)
-        {
-            Destroy(_marker.gameObject);
-        }
         _effects?.Dispose();
         Destroy(_grip);
     }

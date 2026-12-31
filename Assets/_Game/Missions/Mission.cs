@@ -1,3 +1,4 @@
+// AI: Relay task progress and completion for a serial or concurrent mission.
 #nullable enable
 
 using System;
@@ -63,14 +64,6 @@ public class Mission
 
     void TaskStartedHandler(Task task)
     {
-        var taskIconObject = task.MinimapIconObject;
-        if (taskIconObject == null) return;
-
-        if (taskIconObject.TryGetComponent<Renderer>(out var renderer)) renderer.enabled = false;
-
-        taskIconObject.GetComponent<TaskIconController>()
-            .SetData(RuntimeConfig.MinimapCamera, RuntimeConfig.MinimapParent);
-
         task.OnTaskTick += (task) => OnTaskTick?.Invoke(task);
 
         OnTaskStarted?.Invoke(task);

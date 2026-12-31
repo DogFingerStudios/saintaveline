@@ -17,19 +17,19 @@ public abstract class VehicleEntity : PoweredVehicle, IPlayerControl
     [SerializeField] private string _cargoName = "Truck";
     public override string TransferName => _cargoName;
     public override Vector3 AccessPosition => _cargoAccess ? _cargoAccess!.Position : base.AccessPosition;
-    public override bool IsAccessible => base.IsAccessible && !Occupied &&
+    public override bool IsAccessible => base.IsAccessible && !IsOccupied &&
         (_cargoAccess == null || _cargoAccess.Available);
 
-    protected bool Occupied => _controls != null;
+    public override bool IsOccupied => _controls != null;
     protected Transform View => _cameras.TruckView;
     protected abstract bool CanPark { get; }
     protected abstract void SetDriving(bool driving);
     public abstract void ProcessControlInput();
 
     public List<InteractionData> Interactions { get; } = new();
-    internal bool InteractionBlocked => Occupied ? !CanPark || _blocked : !IsAlive;
+    internal bool InteractionBlocked => IsOccupied ? !CanPark || _blocked : !IsAlive;
     public string HoverText => $"{DrivingHint}\n{Status}";
-    private string DrivingHint => !Occupied
+    private string DrivingHint => !IsOccupied
         ? (IsAlive ? "Press [Q] to enter truck" : "Truck disabled")
         : !CanPark ? "Stop to exit" : _blocked ? "Exit blocked — move the truck" : "Press [Q] to exit truck";
 
@@ -43,7 +43,7 @@ public abstract class VehicleEntity : PoweredVehicle, IPlayerControl
 
     public void Interact(GameEntity? interactor = null)
     {
-        if (Occupied)
+        if (IsOccupied)
         {
             if (CanPark && TryExit(out Vector3 position))
             {
@@ -67,7 +67,7 @@ public abstract class VehicleEntity : PoweredVehicle, IPlayerControl
 
     protected bool TryEnter(PlayerInteractor input, bool resuming = false)
     {
-        if (Occupied || (!resuming && !IsAlive) || !input || input.ActiveControl != null)
+        if (IsOccupied || (!resuming && !IsAlive) || !input || input.ActiveControl != null)
         {
             return false;
         }
@@ -92,8 +92,7 @@ public abstract class VehicleEntity : PoweredVehicle, IPlayerControl
         _controller.enabled = false;
         foreach (var renderer in player.GetComponentsInChildren<Renderer>())
         {
-            if (renderer.enabled && (renderer is MeshRenderer || renderer is SkinnedMeshRenderer)
-                && !renderer.GetComponentInParent<MinimapPlayerIcon>())
+            if (renderer.enabled && (renderer is MeshRenderer || renderer is SkinnedMeshRenderer))
             {
                 renderer.enabled = false;
                 _hidden.Add(renderer);
@@ -185,7 +184,7 @@ public abstract class VehicleEntity : PoweredVehicle, IPlayerControl
     protected override void OnDisable()
     {
         base.OnDisable();
-        if (Occupied && _controller)
+        if (IsOccupied && _controller)
         {
             Release(TryExit(out var position) ? position : _entryPosition);
         }

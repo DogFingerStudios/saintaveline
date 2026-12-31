@@ -1,4 +1,4 @@
-// AI: Display the baked atlas in the HUD and keep a disabled orthographic camera for marker projection.
+// AI: Display the baked atlas in the HUD and project pooled markers over it.
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -14,6 +14,8 @@ public class MinimapLighting : MonoBehaviour
     [SerializeField] private float _zoomSpeed = 10f;
     public bool RotateWithPlayerDirection;
 
+    private MinimapMarkerRenderer _markers;
+    private float _initialSize;
     private RawImage _detail;
     private CodexOverlayController _atlas;
 
@@ -21,7 +23,7 @@ public class MinimapLighting : MonoBehaviour
     private void Awake()
     {
         _camera.enabled = false;
-        _camera.aspect = 1f;
+        _initialSize = _camera.orthographicSize;
     }
 
     private void Start()
@@ -29,6 +31,7 @@ public class MinimapLighting : MonoBehaviour
         _atlas = CodexOverlayController.Instance;
         _detail = _atlas.BindMinimap(_terrain);
         _detail.transform.SetAsFirstSibling();
+        _markers = new MinimapMarkerRenderer(_terrain.rectTransform);
     }
 
     private void Update()
@@ -51,32 +54,19 @@ public class MinimapLighting : MonoBehaviour
             Quaternion.Euler(90f, heading, 0f));
         _terrain.rectTransform.localRotation = Quaternion.Euler(0f, 0f, heading);
         float span = 2f * _camera.orthographicSize;
-        _atlas.PositionMap(_terrain, _detail, new Vector2(point.x, point.z),
-            Vector2.one * span, _terrain.rectTransform.rect.width / span);
+        Vector2 centre = new(point.x, point.z);
+        float diameter = _terrain.rectTransform.rect.width;
+        _atlas.PositionMap(_terrain, _detail, centre, Vector2.one * span, diameter / span);
+        _markers.Render(centre, heading, diameter, span, _initialSize / _camera.orthographicSize);
     }
 
-    internal Image CreateMarker(Sprite sprite, string label, float fraction)
+    private void OnDisable()
     {
-        var obj = new GameObject(label, typeof(RectTransform), typeof(Image));
-        obj.layer = _terrain.gameObject.layer;
-        obj.transform.SetParent(_terrain.transform, false);
-        var marker = obj.GetComponent<Image>();
-        marker.sprite = sprite;
-        marker.raycastTarget = false;
-        marker.preserveAspect = true;
-        marker.rectTransform.sizeDelta = Vector2.one * (_terrain.rectTransform.rect.width * fraction);
-        return marker;
+        _markers?.Hide();
     }
 
-    internal void PositionMarker(Image marker, Transform source)
+    private void OnDestroy()
     {
-        Vector3 offset = source.position - transform.position;
-        Vector2 relative = new Vector2(offset.x, offset.z) / (2f * _camera.orthographicSize);
-        marker.enabled = relative.sqrMagnitude <= .25f;
-        if (marker.enabled)
-        {
-            marker.rectTransform.anchoredPosition = relative * _terrain.rectTransform.rect.width;
-            marker.rectTransform.localRotation = Quaternion.Euler(0f, 0f, -source.eulerAngles.y);
-        }
+        _markers?.Dispose();
     }
 }
