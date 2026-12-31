@@ -12,6 +12,8 @@ namespace SaintAveline.Persistence
         internal sealed class Waypoint
         {
             public string Name;
+            public int Icon;
+            public bool RemoveOnArrival;
             public Vector3 Position;
         }
 
@@ -57,7 +59,14 @@ namespace SaintAveline.Persistence
             int index = 0;
             foreach (var pair in _player.LabeledPoints)
             {
-                points[index++] = new Waypoint { Name = pair.Key, Position = pair.Value };
+                var options = _player.OptionsFor(pair.Key);
+                points[index++] = new Waypoint
+                {
+                    Name = pair.Key,
+                    Position = pair.Value,
+                    Icon = options.Icon,
+                    RemoveOnArrival = options.RemoveOnArrival
+                };
             }
             return points;
         }
@@ -83,7 +92,7 @@ namespace SaintAveline.Persistence
             foreach (var point in state.Waypoints)
             {
                 if (point == null || string.IsNullOrWhiteSpace(point.Name) || point.Name != point.Name.Trim() ||
-                    !names.Add(point.Name) || !float.IsFinite(point.Position.sqrMagnitude))
+                    point.Icon < 0 || !names.Add(point.Name) || !float.IsFinite(point.Position.sqrMagnitude))
                 {
                     throw new InvalidDataException("Invalid or duplicate player waypoint.");
                 }
@@ -96,9 +105,11 @@ namespace SaintAveline.Persistence
             _player.RestoreHealth(state.Health, state.MaxHealth);
             var points = _player.LabeledPoints;
             points.Clear();
+            _player.WaypointSettings.Clear();
             foreach (var point in state.Waypoints)
             {
                 points.Add(point.Name, point.Position);
+                _player.WaypointSettings.Add(point.Name, new WaypointOptions(point.Icon, point.RemoveOnArrival));
             }
             if (_player.TryGetComponent<MapLabeler>(out var labeler))
             {

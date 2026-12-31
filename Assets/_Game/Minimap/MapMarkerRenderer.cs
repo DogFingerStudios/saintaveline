@@ -63,9 +63,9 @@ internal abstract class MapMarkerRenderer
         _visibleCount = count;
     }
 
-    public void Hide() => HideFrom(0);
+    public virtual void Hide() => HideFrom(0);
 
-    public void Dispose()
+    public virtual void Dispose()
     {
         foreach (var image in _pool)
         {

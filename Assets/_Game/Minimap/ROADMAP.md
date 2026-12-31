@@ -104,8 +104,24 @@ Discovery is a prerequisite for both maps and the legend. Visibility, hours, cat
 
 ## Phase 6 — Waypoints
 
-- [ ] Place, name and remove waypoints from the world map. Support custom icons.
-- [ ] Show minimap edge and distance cues. Support optional removal on arrival and save/load.
+- [x] Place, name and remove waypoints from the world map. Support custom icons.
+- [x] Show minimap edge and distance cues. Support optional removal on arrival and save/load.
+
+### Placing and editing
+
+Press **M** and right-click the chart to create a waypoint. Enter a unique name, cycle **Icon**, choose **Keep on arrival** or **Clear on arrival**, then save. Right-click the icon again to rename it, change settings or remove it. **Esc** cancels editing. Left-click selection, dragging and zoom still work outside the editor. Saving a waypoint enables the Waypoint legend category.
+
+The map projects the clicked point onto the first surface hit from above using the player's ground layers. A roof or elevated road may be hit. For an NPC destination, choose a walkable spot or use the existing **comma** tool to mark a specific surface in person. Both tools share the player's named points, world rings, NPC **Go To** destinations and save data.
+
+The minimap clamps waypoints to its edge and shows horizontal distance. Permanent points stay until removed. Temporary points clear when the player comes within **Arrival Radius** (5 m by default) during gameplay. The player's **Map Labeler** component holds this radius and **Waypoint Icons**. Append sprites to the palette to keep existing save indices stable. Older points default to the first icon and remain on arrival.
+
+### Play Mode verification
+
+- [ ] Place a point after panning and zooming. Check that typing M leaves the editor open and Esc cancels.
+- [ ] Rename a waypoint, change its icon and check duplicate name handling and deletion.
+- [ ] Check edge distance and orientation while moving, rotating and zooming.
+- [ ] Compare permanent and temporary points before and after save/load and arrival.
+- [ ] Confirm the comma tool and NPC Go To menu share chart destinations.
 
 ## Phase 7 — Performance and authoring tools
 

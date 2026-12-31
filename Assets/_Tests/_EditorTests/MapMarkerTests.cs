@@ -97,6 +97,20 @@ public sealed class MapMarkerTests
     }
 
     [Test]
+    public void ChartWaypointPlacementInvertsProjectionAfterPanAndZoom()
+    {
+        var centre = new Vector2(-320, 460);
+        var point = new Vector2(110, -63);
+        foreach (float pixels in new[] { .14f, 1f, 4.32f })
+        {
+            var xz = WorldMapMarkerRenderer.Unproject(point, centre, pixels);
+            Assert.IsTrue(WorldMapMarkerRenderer.Project(new Vector3(xz.x, 73, xz.y), centre, pixels,
+                new Rect(-400, -200, 800, 400), 22, out var projected));
+            Assert.That(Vector2.Distance(point, projected), Is.LessThan(.001f));
+        }
+    }
+
+    [Test]
     public void WorldProjectionUsesXZAndCullsOnlyFullyOutsideIcons()
     {
         var view = new Rect(-200, -100, 400, 200);

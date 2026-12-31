@@ -79,6 +79,24 @@ public class MapMarker : MonoBehaviour
         };
     }
 
+    public virtual bool ShowDistance => false;
+
+    protected void ConfigurePoint(MarkerCategory category, int priority, float size, Color color)
+    {
+        _category = category;
+        _priority = priority;
+        _size = size;
+        _color = color;
+        _tracking = TrackingMode.Static;
+        _clampToEdge = true;
+        _showLabel = true;
+    }
+
+    protected void SetIcon(Sprite icon)
+    {
+        _minimapIcon = icon;
+    }
+
     public void SetAlert(bool active)
     {
         _alert = active;

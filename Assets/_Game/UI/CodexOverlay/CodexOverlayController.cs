@@ -67,6 +67,7 @@ public partial class CodexOverlayController : MonoBehaviour
         }
 
         _player = entity;
+        _labeler = entity.GetComponent<MapLabeler>();
         _previous = UIManager.Instance.SetState(false, CursorLockMode.None, true);
         if (_root == null)
         {
@@ -119,6 +120,14 @@ public partial class CodexOverlayController : MonoBehaviour
 
     private void ProcessInput()
     {
+        if (EditingWaypoint)
+        {
+            if (Input.GetKeyDown(KeyCode.Escape))
+            {
+                DismissWaypoint();
+            }
+            return;
+        }
         if (Input.GetKeyDown(KeyCode.M) || Input.GetKeyDown(KeyCode.Escape))
         {
             Close();
@@ -133,6 +142,11 @@ public partial class CodexOverlayController : MonoBehaviour
         RectTransformUtility.ScreenPointToLocalPointInRectangle(_view, mouse, null, out var point);
         bool inside = _view.rect.Contains(point);
         bool overControls = OverControls(mouse);
+        if (inside && !overControls && Input.GetMouseButtonDown(1))
+        {
+            OpenWaypoint(point);
+            return;
+        }
         if (Input.GetMouseButtonDown(0))
         {
             _pressed = inside && !overControls;
@@ -323,6 +337,8 @@ public partial class CodexOverlayController : MonoBehaviour
             }
         }
 
+        _waypointHint = Label(_view, "Right-click to place or edit a waypoint", 18);
+        Place(_waypointHint.rectTransform, .5f, 1, 0, -88, 460, 30);
         _hints = Box(_view, "Navigation hints", Color.clear);
         Place(_hints, 1, 0, -409, 60, 430, 48);
         for (int i = 0; i < 2; i++)

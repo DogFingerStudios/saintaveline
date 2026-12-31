@@ -201,6 +201,44 @@ public sealed class WorldPersistenceTests
     }
 
     [Test]
+    public void WaypointEditsPersistAndOnlyTemporaryPointsClearOnArrival()
+    {
+        var player = CreatePlayer();
+        var labeler = AddMapLabeler(player);
+        var position = new Vector3(35, 0, -50);
+        labeler.SavePoint("Pier", position, default);
+        labeler.SavePoint("Dock", position, new WaypointOptions(2, true), "Pier");
+        labeler.SavePoint("Home", position, new WaypointOptions(1, false));
+        Assert.IsFalse(player.LabeledPoints.ContainsKey("Pier"));
+        new GameSession(_storage, "Game", () => 0).WithPlayer(player).Save("Destinations");
+        RemoveWorld();
+        CreateWorld();
+        player = CreatePlayer();
+        labeler = AddMapLabeler(player);
+        SessionLoad.PrepareLatest(_storage, "Game", () => 0).Complete("Game", player);
+        Assert.AreEqual(2, player.OptionsFor("Dock").Icon);
+        Assert.IsTrue(player.OptionsFor("Dock").RemoveOnArrival);
+        labeler.CheckArrivals(position + Vector3.right * 6);
+        Assert.AreEqual(2, player.LabeledPoints.Count);
+        labeler.CheckArrivals(position + Vector3.right * 5);
+        Assert.IsFalse(player.LabeledPoints.ContainsKey("Dock"));
+        Assert.IsFalse(player.WaypointSettings.ContainsKey("Dock"));
+        Assert.AreEqual(position, player.LabeledPoints["Home"]);
+        labeler.RemovePoint("Home");
+        Assert.IsEmpty(player.LabeledPoints);
+        Assert.IsEmpty(player.WaypointSettings);
+        Assert.IsFalse(Array.Exists(player.gameObject.scene.GetRootGameObjects(), root => root.GetComponent<WaypointMapMarker>()));
+    }
+
+    [Test]
+    public void LegacyWaypointDefaultsToFirstIconAndStaysOnArrival()
+    {
+        var state = JsonUtility.FromJson<PlayerPersistence.Waypoint>(@"{""Name"":""Pier"",""Position"":{""x"":2,""y"":3,""z"":4}}");
+        Assert.AreEqual(0, state.Icon);
+        Assert.IsFalse(state.RemoveOnArrival);
+    }
+
+    [Test]
     public void WaypointsRestoreNamesAndWorldMarkersBeforeStart()
     {
         var player = CreatePlayer();

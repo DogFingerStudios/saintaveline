@@ -54,6 +54,7 @@ public partial class CodexOverlayController
         _selection = Symbol(_view, ChartMark.Shape.Diamond, _amber);
         _tooltip = Rounded(_view, "Marker details");
         _title = Label(_tooltip, "", 21);
+        _title.richText = false;
         _title.color = _mint;
         _title.alignment = TextAlignmentOptions.Left;
         _title.overflowMode = TextOverflowModes.Ellipsis;
@@ -110,7 +111,7 @@ public partial class CodexOverlayController
         RefreshFilters();
         Vector2 mouse = Input.mousePosition;
         RectTransformUtility.ScreenPointToLocalPointInRectangle(_view, mouse, null, out var point);
-        var hover = !_dragging && _view.rect.Contains(point) && !OverControls(mouse)
+        var hover = !EditingWaypoint && !_dragging && _view.rect.Contains(point) && !OverControls(mouse)
             ? _markers.HitTest(point) : default;
         if (_click)
         {
@@ -153,6 +154,7 @@ public partial class CodexOverlayController
         if (index == _labels.Count)
         {
             var label = Label(_labelLayer, "", 17);
+            label.richText = false;
             label.overflowMode = TextOverflowModes.Ellipsis;
             label.rectTransform.sizeDelta = new Vector2(190, 26);
             var shadow = label.gameObject.AddComponent<Shadow>();

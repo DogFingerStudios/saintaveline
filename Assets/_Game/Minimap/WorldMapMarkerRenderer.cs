@@ -91,11 +91,17 @@ internal sealed class WorldMapMarkerRenderer : MapMarkerRenderer
         return view.Overlaps(new Rect(point - Vector2.one * (size * .5f), Vector2.one * size));
     }
 
-    public Target HitTest(Vector2 point)
+    internal static Vector2 Unproject(Vector2 point, Vector2 centre, float pixels) => centre + point / pixels;
+
+    public Target HitTest(Vector2 point, MapMarker.MarkerCategory? category = null)
     {
         for (int i = _targets.Count - 1; i >= 0; i--)
         {
             Target target = _targets[i];
+            if (!target.Marker || (category.HasValue && target.Marker.Category != category.Value))
+            {
+                continue;
+            }
             float radius = Mathf.Max(12f, target.Radius);
             if ((target.Position - point).sqrMagnitude <= radius * radius)
             {
