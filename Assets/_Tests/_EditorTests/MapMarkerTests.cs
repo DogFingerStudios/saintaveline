@@ -6,6 +6,88 @@ using UnityEngine;
 public sealed class MapMarkerTests
 {
     [Test]
+    public void LandmarkHoursHandleMidnightAndClosingBoundary()
+    {
+        Assert.IsTrue(LandmarkMapMarker.IsOpen(9, 9, 17));
+        Assert.IsFalse(LandmarkMapMarker.IsOpen(17, 9, 17));
+        Assert.IsTrue(LandmarkMapMarker.IsOpen(23, 20, 6));
+        Assert.IsTrue(LandmarkMapMarker.IsOpen(0, 20, 6));
+        Assert.IsFalse(LandmarkMapMarker.IsOpen(6, 20, 6));
+        Assert.IsTrue(LandmarkMapMarker.IsOpen(12, 0, 0));
+    }
+
+    private sealed class FailingObjective : Task
+    {
+        public FailingObjective(TaskSO data) : base(data)
+        {
+        }
+
+        public override void ManualUpdate()
+        {
+            Complete(false);
+        }
+    }
+
+    [Test]
+    public void ConcurrentFailureRetiresOtherObjectives()
+    {
+        var data = ScriptableObject.CreateInstance<TaskSO>();
+        data.StartMessage = data.FailureMessage = string.Empty;
+        data.MinimapIcon = new GameObject("Objective");
+        data.MinimapIcon.AddComponent<MissionMapMarker>();
+        var pending = new Task(data);
+        var failure = new FailingObjective(data);
+        try
+        {
+            var handler = new TaskHandlerAsync();
+            handler.Tasks.Add(pending);
+            handler.Tasks.Add(failure);
+            bool? result = null;
+            handler.OnAllTasksCompleted += success => result = success;
+            handler.StartMission();
+            Assert.IsTrue(pending.MinimapIconObject.GetComponent<MissionMapMarker>().IsVisible);
+            handler.ManualUpdate();
+            Assert.AreEqual(false, result);
+            Assert.IsFalse(pending.MinimapIconObject.activeSelf);
+            Assert.IsFalse(failure.MinimapIconObject.activeSelf);
+        }
+        finally
+        {
+            Object.DestroyImmediate(pending.MinimapIconObject);
+            Object.DestroyImmediate(failure.MinimapIconObject);
+            Object.DestroyImmediate(data.MinimapIcon);
+            Object.DestroyImmediate(data);
+        }
+    }
+
+    [Test]
+    public void HazardCanBeClearedAndRenewedWithoutDisablingSource()
+    {
+        var obj = new GameObject("Warning");
+        try
+        {
+            var marker = obj.AddComponent<HazardMapMarker>();
+            marker.SetHazardActive(false);
+            var normal = marker.ColorAt(0);
+            Assert.IsFalse(marker.IsVisible);
+            marker.SetHazardActive(true);
+            Assert.IsTrue(marker.IsVisible);
+            Assert.AreNotEqual(normal, marker.ColorAt(0));
+            marker.ShowForSeconds(0);
+            Assert.IsFalse(marker.IsVisible);
+            marker.SetHazardActive(true);
+            marker.SetHazardActive(false);
+            Assert.AreEqual(normal, marker.ColorAt(0));
+            Assert.IsFalse(marker.IsVisible);
+            Assert.IsTrue(obj.activeSelf);
+        }
+        finally
+        {
+            Object.DestroyImmediate(obj);
+        }
+    }
+
+    [Test]
     public void WorldProjectionUsesXZAndCullsOnlyFullyOutsideIcons()
     {
         var view = new Rect(-200, -100, 400, 200);

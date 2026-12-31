@@ -18,14 +18,15 @@ internal abstract class MapMarkerRenderer
 
     protected virtual Sprite IconFor(MapMarker marker) => marker.MinimapIcon;
 
-    protected void Draw()
+    protected void Draw(Vector3 player)
     {
         int count = 0;
         var markers = MapMarkerRegistry.Markers;
         for (int i = 0; i < markers.Count; i++)
         {
             MapMarker marker = markers[i];
-            if (!marker.IsVisible || !TryProject(marker, out var position, out float rotation, out float size))
+            if (!marker.IsVisible || !marker.AllowsLocation(player) ||
+                !TryProject(marker, out var position, out float rotation, out float size))
             {
                 continue;
             }

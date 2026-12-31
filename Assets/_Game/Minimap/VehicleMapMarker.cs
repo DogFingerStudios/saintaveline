@@ -1,17 +1,15 @@
-// AI: Hide a parked vehicle symbol while the player is controlling that vehicle.
+// AI: Apply occupancy and fuel rules to powered vehicles in both map views.
 using UnityEngine;
 
-public sealed class VehicleMapMarker : MapMarker
+public sealed class VehicleMapMarker : EntityMapMarker<PoweredVehicle>
 {
     [SerializeField] private bool _hideWhenOccupied = true;
-    private PoweredVehicle _vehicle;
+    [SerializeField] private bool _hideWhenEmpty;
+    [SerializeField, Range(0f, 100f)] private float _lowFuelPercent = 15f;
 
-    public override bool IsVisible => base.IsVisible && _vehicle && _vehicle.isActiveAndEnabled &&
-        (!_hideWhenOccupied || !_vehicle.IsOccupied);
-
-    protected override void OnEnable()
-    {
-        _vehicle = GetComponentInParent<PoweredVehicle>();
-        base.OnEnable();
-    }
+    protected override MarkerCategory DefaultCategory => MarkerCategory.Vehicle;
+    public override bool IsVisible => base.IsVisible && Entity.isActiveAndEnabled &&
+        (!_hideWhenOccupied || !Entity.IsOccupied) && (!_hideWhenEmpty || Entity.FuelPercent > 0);
+    protected override bool IsAlert => base.IsAlert ||
+        (Entity && _lowFuelPercent > 0 && Entity.FuelPercent <= _lowFuelPercent);
 }

@@ -215,7 +215,7 @@ public partial class CodexOverlayController : MonoBehaviour
         var world = _atlas.world;
         _centre = Vector2.Max(world.Origin, Vector2.Min(world.Origin + Vector2.one * world.size, _centre));
         PositionMap(_terrain, _detail, _centre, visible, pixels, _span <= 2250);
-        _markers.Render(_centre, pixels, _atlas.world.size * .69f / _span);
+        _markers.Render(_player.transform.position, _centre, pixels, _atlas.world.size * .69f / _span);
         RefreshMarkerUI();
         float metres = _span >= 7000 ? 2000 : _span >= 3500 ? 1000 : _span >= 1800 ? 500 :
             _span >= 800 ? 200 : _span >= 400 ? 100 : 50;

@@ -51,8 +51,34 @@ Set **Show On World Map** independently of **Show On Minimap**. **World Map Icon
 
 ## Phase 4 — Gameplay visibility
 
-- [ ] Extend vehicle rules and add character, mission, landmark and hazard markers.
-- [ ] Support indoor rules, temporary markers and event-driven appearance changes.
+- [x] Extend vehicle rules and add character, mission, landmark and hazard markers.
+- [x] Support indoor rules, temporary markers and event-driven appearance changes.
+
+### Gameplay rules
+
+Use one marker per icon. The specialized components inherit the same appearance, category, tracking and map settings. Both views apply gameplay rules before projection. Hidden markers also leave the chart legend when no other marker represents that category.
+
+| Component | Behaviour |
+| --- | --- |
+| CharacterMapMarker | Attach to a character or child. Health events update the alert tint at 25% by default. Death hides the icon by default. Character name and description are optional. |
+| VehicleMapMarker | Shares health rules. Hides occupied vehicles by default. Fuel at or below 15% triggers an alert. Hiding empty vehicles is optional. |
+| MissionMapMarker | Bind through the task's Minimap Icon prefab. Only active objectives appear. Timed tasks alert in the final 15 seconds by default. |
+| LandmarkMapMarker | Opening hour is inclusive and closing hour exclusive. Equal hours mean always open. Overnight hours are supported. Disable Hide When Closed to use the alert appearance after closing. |
+| HazardMapMarker | Starts hidden by default. Connect a UnityEvent to `SetHazardActive(bool)`. True renews the warning for Duration seconds, false clears it. Zero duration keeps it active until cleared. |
+
+Choose **Initial Visibility** to override the component default. Gameplay events can call `SetVisible(bool)`, `SetAlert(bool)` or `ShowForSeconds(float)`. Timers use scaled Unity time. Explicit visibility cancels the timer and other gameplay rules still apply. Alerts use **Alert Color** and optionally override both sprites with **Alert Icon**.
+
+**Player Location** defaults to Anywhere. Indoors Only and Outdoors Only share a lazy upward shelter check at the player's position every 0.15 seconds using weather collision layers. This approximates indoor space. An awning may count as indoors and ceilings more than 10 metres above the probe may be missed.
+
+The player and the two objective prefabs use the new components. The truck and boat inherit the extended rules. Place landmarks and hazards explicitly and assign their sprites and gameplay events.
+
+### Play Mode verification
+
+- [ ] Damage and heal a character. Check the alert, death and restored health on both maps.
+- [ ] Check occupied, low-fuel, empty and damaged vehicles.
+- [ ] Check objective countdown, success, failure and concurrent task cleanup.
+- [ ] Test indoor visibility and overnight landmark hours while panning the chart.
+- [ ] Trigger, renew, expire and clear a hazard. Verify icon and legend cleanup.
 
 ## Phase 5 — Discovery and persistence
 

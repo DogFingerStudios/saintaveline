@@ -1,8 +1,6 @@
+// AI: Advance concurrent objectives and retire remaining markers when an objective fails.
 using System.Collections.Generic;
 
-// NOTE: The "aync" in this class name is a lie. This is not a traditional type
-// of asynchronicity, this is more about having multiple tasks in progress at
-// the same time
 public class TaskHandlerAsync : TaskHandlerBase
 {
     List<Task> _inProcessTasks = new();
@@ -27,13 +25,17 @@ public class TaskHandlerAsync : TaskHandlerBase
         if (task.State == TaskState.Failed)
         {
             _succeeded = false;
+            foreach (var pending in _inProcessTasks)
+            {
+                pending.MinimapIconObject?.SetActive(false);
+            }
             _inProcessTasks.Clear();
         }
     }
 
     public override void ManualUpdate()
     {
-        for (int i = _inProcessTasks.Count - 1; i >= 0; i--)
+        for (int i = _inProcessTasks.Count - 1; i >= 0 && _succeeded; i--)
         {
             var task = _inProcessTasks[i];
             task.ManualUpdate();

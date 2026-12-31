@@ -8,6 +8,8 @@ public class MapMarker : MonoBehaviour
         Generic, Player, Mission, Vehicle, Family, Companion, Landmark, Business, Service, Hazard, Waypoint
     }
 
+    public enum InitialVisibility { Default, Visible, Hidden }
+    public enum LocationRule { Anywhere, OutdoorsOnly, IndoorsOnly }
     public enum TrackingMode { Dynamic, Static, EventDriven }
 
     [Header("Appearance")]
@@ -29,6 +31,12 @@ public class MapMarker : MonoBehaviour
     [Tooltip("Metres from the player. Zero means unlimited.")]
     [SerializeField, Min(0)] private float _maximumDistance;
     [SerializeField] private bool _clampToEdge;
+    [Tooltip("Indoor rules use overhead cover at the player, independently of map panning.")]
+    [SerializeField] private LocationRule _playerLocation;
+    [Header("Gameplay")]
+    [SerializeField] private InitialVisibility _initialVisibility;
+    [SerializeField] private Sprite _alertIcon;
+    [SerializeField] private Color _alertColor = new Color32(224, 95, 72, 255);
     [Header("World Map")]
     [SerializeField] private bool _showOnWorldMap = true;
     [Tooltip("Leave empty to use the minimap icon.")]
@@ -42,10 +50,56 @@ public class MapMarker : MonoBehaviour
     [SerializeField] private Transform _target;
     [SerializeField] private Vector3 _localOffset;
 
+    private double _expiresAt = double.PositiveInfinity;
+    private bool _visible = true;
+    private bool _alert;
     private Pose _cachedPose;
     private string _fallbackName;
     public bool ShowOnWorldMap => _showOnWorldMap;
-    public Sprite WorldMapIcon => _worldMapIcon ? _worldMapIcon : _minimapIcon;
+    public Sprite WorldMapIcon => ResolveIcon(_worldMapIcon ? _worldMapIcon : _minimapIcon);
+    private Sprite ResolveIcon(Sprite normal) => _alertIcon && IsAlert ? _alertIcon : normal;
+    protected virtual bool IsAlert => _alert;
+    protected virtual MarkerCategory DefaultCategory => MarkerCategory.Generic;
+
+    protected virtual bool HiddenByDefault => false;
+
+    protected virtual void Reset()
+    {
+        _category = DefaultCategory;
+    }
+
+    protected virtual void Awake()
+    {
+        Visible = _initialVisibility switch
+        {
+            InitialVisibility.Hidden => false,
+            InitialVisibility.Visible => true,
+            _ => !HiddenByDefault
+        };
+    }
+
+    public void SetAlert(bool active)
+    {
+        _alert = active;
+    }
+
+    public void SetVisible(bool visible)
+    {
+        Visible = visible;
+    }
+
+    public void ShowForSeconds(float seconds)
+    {
+        Visible = seconds > 0;
+        _expiresAt = Time.timeAsDouble + seconds;
+    }
+
+    internal bool AllowsLocation(Vector3 player)
+    {
+        return _playerLocation == LocationRule.Anywhere ||
+            MapMarkerRegistry.UnderCover(player) == (_playerLocation == LocationRule.IndoorsOnly);
+    }
+
     public MarkerCategory Category => _category;
     public bool ShowLabel => _showLabel;
     public string DisplayName => string.IsNullOrWhiteSpace(_displayName) ? (_fallbackName ??= name) : _displayName;
@@ -57,9 +111,17 @@ public class MapMarker : MonoBehaviour
         _description = description;
     }
 
-    public bool Visible { get; set; } = true;
+    public bool Visible
+    {
+        get => _visible && (double.IsPositiveInfinity(_expiresAt) || Time.timeAsDouble < _expiresAt);
+        set
+        {
+            _visible = value;
+            _expiresAt = double.PositiveInfinity;
+        }
+    }
     public virtual bool IsVisible => Visible;
-    public Sprite MinimapIcon => _minimapIcon;
+    public Sprite MinimapIcon => ResolveIcon(_minimapIcon);
     public bool ShowOnMinimap => _showOnMinimap;
     public bool ClampToEdge => _clampToEdge;
     public int Priority => _priority;
@@ -105,6 +167,10 @@ public class MapMarker : MonoBehaviour
 
     public float SizeAt(float zoom) => _scaleWithZoom ? _size * zoom : _size;
 
-    public Color ColorAt(float time) => _pulseSpeed <= 0f ? _color :
-        Color.Lerp(_color, _pulseColor, .5f + .5f * Mathf.Sin(time * _pulseSpeed));
+    public Color ColorAt(float time)
+    {
+        Color tint = IsAlert ? _alertColor : _color;
+        return _pulseSpeed <= 0f ? tint :
+            Color.Lerp(tint, _pulseColor, .5f + .5f * Mathf.Sin(time * _pulseSpeed));
+    }
 }

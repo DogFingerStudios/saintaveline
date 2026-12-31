@@ -57,7 +57,7 @@ public class MinimapLighting : MonoBehaviour
         Vector2 centre = new(point.x, point.z);
         float diameter = _terrain.rectTransform.rect.width;
         _atlas.PositionMap(_terrain, _detail, centre, Vector2.one * span, diameter / span);
-        _markers.Render(centre, heading, diameter, span, _initialSize / _camera.orthographicSize);
+        _markers.Render(point, heading, diameter, span, _initialSize / _camera.orthographicSize);
     }
 
     private void OnDisable()

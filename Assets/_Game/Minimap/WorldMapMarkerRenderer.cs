@@ -45,14 +45,14 @@ internal sealed class WorldMapMarkerRenderer : MapMarkerRenderer
         }
     }
 
-    public void Render(Vector2 centre, float pixels, float zoom)
+    public void Render(Vector3 player, Vector2 centre, float pixels, float zoom)
     {
         _centre = centre;
         _pixels = pixels;
         _zoom = zoom;
         _targets.Clear();
         _legend.Clear();
-        Draw();
+        Draw(player);
     }
 
     protected override Sprite IconFor(MapMarker marker) => marker.WorldMapIcon;

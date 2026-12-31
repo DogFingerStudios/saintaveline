@@ -21,6 +21,7 @@ public class Task
     // things to do when assigning a new host (like updating UI, etc).
     public CharacterEntity? Host { get; set; }
 
+    public virtual float RemainingSeconds => float.PositiveInfinity;
     public string Name => Data.Name;
     public string Description => Data.Description;
     public string StartMessage => Data.StartMessage;
@@ -68,7 +69,11 @@ public class Task
         if (Data.MinimapIcon != null)
         {
             MinimapIconObject = UnityEngine.Object.Instantiate(Data.MinimapIcon, Data.Location, Data.MinimapIcon.transform.rotation);
-            if (MinimapIconObject.TryGetComponent<MapMarker>(out var marker))
+            if (MinimapIconObject.TryGetComponent<MissionMapMarker>(out var objective))
+            {
+                objective.Bind(this);
+            }
+            else if (MinimapIconObject.TryGetComponent<MapMarker>(out var marker))
             {
                 marker.SetDetails(Name, Description);
             }

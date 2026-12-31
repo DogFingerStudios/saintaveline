@@ -13,14 +13,14 @@ internal sealed class MinimapMarkerRenderer : MapMarkerRenderer
     {
     }
 
-    public void Render(Vector2 centre, float heading, float diameter, float span, float zoom)
+    public void Render(Vector3 player, float heading, float diameter, float span, float zoom)
     {
-        _centre = centre;
+        _centre = new Vector2(player.x, player.z);
         _heading = heading;
         _radius = diameter * .5f;
         _pixelsPerMetre = diameter / span;
         _zoom = zoom;
-        Draw();
+        Draw(player);
     }
 
     protected override bool TryProject(MapMarker marker, out Vector2 position, out float rotation, out float size)

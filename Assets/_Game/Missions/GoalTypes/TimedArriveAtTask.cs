@@ -1,3 +1,4 @@
+// AI: Track arrival before a deadline and expose remaining time to the HUD and map.
 using System;
 using UnityEngine;
 
@@ -9,6 +10,7 @@ public class TimedArriveAtTask : Task
     public Transform ChracterTransform => Host!.transform;
 
     private float _timeLeft = 0f;
+    public override float RemainingSeconds => _timeLeft;
     public string TimeLeftFormatted => TimeSpan.FromSeconds(_timeLeft).ToString(@"mm\:ss");
 
     public TimedArriveAtTask(TimedArriveAtTaskSO data)
