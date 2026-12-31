@@ -111,6 +111,8 @@ Discovery is a prerequisite for both maps and the legend. Visibility, hours, cat
 
 Press **M** and right-click the chart to create a waypoint. Enter a unique name, cycle **Icon**, choose **Keep on arrival** or **Clear on arrival**, then save. Right-click the icon again to rename it, change settings or remove it. **Esc** cancels editing. Left-click selection, dragging and zoom still work outside the editor. Saving a waypoint enables the Waypoint legend category.
 
+During gameplay, press **comma (,)** and left-click a surface to open the same **New waypoint** dialog. Choose the icon and arrival behaviour, then click **Save** or press **Enter** in the name field. **Esc** cancels either placement or naming. Duplicate names leave the existing point untouched.
+
 The map projects the clicked point onto the first surface hit from above using the player's ground layers. A roof or elevated road may be hit. For an NPC destination, choose a walkable spot or use the existing **comma** tool to mark a specific surface in person. Both tools share the player's named points, world rings, NPC **Go To** destinations and save data.
 
 The minimap clamps waypoints to its edge and shows horizontal distance. Permanent points stay until removed. Temporary points clear when the player comes within **Arrival Radius** (5 m by default) during gameplay. The player's **Map Labeler** component holds this radius and **Waypoint Icons**. Append sprites to the palette to keep existing save indices stable. Older points default to the first icon and remain on arrival.

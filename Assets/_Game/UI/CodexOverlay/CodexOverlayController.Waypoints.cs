@@ -1,4 +1,4 @@
-// AI: Edit named player destinations from the chart using the existing map label input and marker palette.
+// AI: Share waypoint creation, validation and appearance between world placement and the chart editor.
 using TMPro;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -15,6 +15,7 @@ public partial class CodexOverlayController
     private Vector3 _destination;
     private int _iconIndex;
     private bool _clearOnArrival;
+    private System.Action _onWaypointClosed;
 
     private bool EditingWaypoint => _waypointDialog && _waypointDialog.gameObject.activeSelf;
 
@@ -28,11 +29,9 @@ public partial class CodexOverlayController
         var hit = _markers.HitTest(point, MapMarker.MarkerCategory.Waypoint);
         _editingName = hit.Marker is WaypointMapMarker ? hit.Marker.DisplayName : null;
         var player = _labeler.Owner;
-        var options = default(WaypointOptions);
         if (_editingName != null)
         {
             _destination = player.LabeledPoints[_editingName];
-            options = player.OptionsFor(_editingName);
         }
         else
         {
@@ -44,10 +43,26 @@ public partial class CodexOverlayController
             }
         }
         _waypointHint.text = "Right-click to place or edit a waypoint";
+        ShowWaypointDialog(_root, _editingName == null ? default : player.OptionsFor(_editingName));
+    }
+
+    internal void OpenWorldWaypoint(MapLabeler labeler, Transform parent, Vector3 destination, System.Action onClosed)
+    {
+        _labeler = labeler;
+        _editingName = null;
+        _destination = destination;
+        _onWaypointClosed = onClosed;
+        ShowWaypointDialog(parent, default);
+    }
+
+    private void ShowWaypointDialog(Transform parent, WaypointOptions options)
+    {
         if (!_waypointDialog)
         {
-            BuildWaypointDialog();
+            BuildWaypointDialog(parent);
         }
+        _waypointDialog.SetParent(parent, false);
+        _waypointDialog.SetAsLastSibling();
         _waypointDialog.gameObject.SetActive(true);
         _waypointTitle.text = _editingName == null ? "New waypoint" : "Edit waypoint";
         _deletePoint.gameObject.SetActive(_editingName != null);
@@ -76,22 +91,25 @@ public partial class CodexOverlayController
             return;
         }
         _labeler.SavePoint(label, _destination, new WaypointOptions(_iconIndex, _clearOnArrival), _editingName);
-        if (!_markers.IsShown(MapMarker.MarkerCategory.Waypoint))
+        if (_markers != null && !_markers.IsShown(MapMarker.MarkerCategory.Waypoint))
         {
             _markers.Toggle(MapMarker.MarkerCategory.Waypoint);
         }
         DismissWaypoint();
     }
 
-    private void DismissWaypoint()
+    internal void DismissWaypoint()
     {
         EventSystem.current.SetSelectedGameObject(null);
         _waypointDialog.gameObject.SetActive(false);
+        var closed = _onWaypointClosed;
+        _onWaypointClosed = null;
+        closed?.Invoke();
     }
 
-    private void BuildWaypointDialog()
+    private void BuildWaypointDialog(Transform parent)
     {
-        _waypointDialog = Box(_root, "Waypoint editor", new Color(0, .04f, .05f, .64f));
+        _waypointDialog = Box(parent, "Waypoint editor", new Color(0, .04f, .05f, .64f));
         Stretch(_waypointDialog, 0, 0, 0, 0);
         _waypointDialog.GetComponent<Image>().raycastTarget = true;
         var panel = Rounded(_waypointDialog, "Destination");

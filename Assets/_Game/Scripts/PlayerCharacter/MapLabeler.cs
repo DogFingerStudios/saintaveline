@@ -1,8 +1,7 @@
-// AI: Name player waypoints and display a world marker for each confirmed or restored position.
+// AI: Pick world positions for the shared waypoint editor and maintain saved destinations and arrival markers.
 using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
-using UnityEngine.UI;
 
 public class MapLabeler : MonoBehaviour
 {
@@ -47,11 +46,9 @@ public class MapLabeler : MonoBehaviour
     }
 
     private GameObject _circleInstance;
-    private GameObject _dialogInstance;
 
     private Camera _mainCamera;
     private Vector3 _lastHitPoint;
-    private Vector3 _savedPosition;
     private MapLabelingState _currentState = MapLabelingState.Idle;
     private PlayerEntity _playerStats;
     internal PlayerEntity Owner => _playerStats ??= GetComponent<PlayerEntity>();
@@ -79,29 +76,25 @@ public class MapLabeler : MonoBehaviour
         _crossHair.SetActive(false);
 
         _circleInstance = Instantiate(_circlePrefab);
+        _lastHitPoint = Vector3.positiveInfinity;
     }
 
     private void ProcessInput()
     {
+        if (Input.GetKeyDown(KeyCode.Escape))
+        {
+            if (_currentState == MapLabelingState.Labeling)
+            {
+                CodexOverlayController.Instance.DismissWaypoint();
+                return;
+            }
+            FinishPlacement();
+            return;
+        }
+
         if (_currentState == MapLabelingState.MarkingMap)
         {
             HandleMarkingMap();
-        }
-
-        if (Input.GetKeyDown(KeyCode.Escape))
-        {
-            if (_currentState == MapLabelingState.MarkingMap)
-            {
-                Destroy(_circleInstance);
-                _circleInstance = null;
-            }
-
-            CleanupInstances();
-
-            _currentState = MapLabelingState.Idle;
-            _crossHair.SetActive(true);
-            Cursor.lockState = CursorLockMode.Locked;
-            Cursor.visible = false;
         }
     }
 
@@ -120,41 +113,12 @@ public class MapLabeler : MonoBehaviour
 
             if (Input.GetMouseButtonDown(0))
             {
-                _savedPosition = hitInfo.point;
                 _currentState = MapLabelingState.Labeling;
-                ShowLabelNameDialog();
+                Cursor.lockState = CursorLockMode.None;
+                Cursor.visible = true;
+                CodexOverlayController.Instance.OpenWorldWaypoint(this, _uiCanvas.transform, hitInfo.point, FinishPlacement);
             }
         }
-    }
-
-    private void ShowLabelNameDialog()
-    {
-        Cursor.lockState = CursorLockMode.None;
-        Cursor.visible = true;
-
-        _dialogInstance = Instantiate(_labelDialogPrefab, _uiCanvas.transform, worldPositionStays: false);
-
-        Button confirmBtn = _dialogInstance.transform.Find("ButtonContainer/ConfirmButton").GetComponent<Button>();
-        confirmBtn.onClick.AddListener(() => ConfirmButtonClicked());
-
-        Button cancelBtn = _dialogInstance.transform.Find("ButtonContainer/CancelButton").GetComponent<Button>();
-        cancelBtn.onClick.AddListener(() => CancelButtonClicked());
-    }
-
-    private void ConfirmButtonClicked()
-    {
-        var inputField = _dialogInstance.transform.Find("LabelInputField").GetComponent<TMP_InputField>();
-        string labelName = inputField.text.Trim();
-        if (string.IsNullOrEmpty(labelName))
-        {
-            return;
-        }
-
-        _currentState = MapLabelingState.Idle;
-        RestoreUI();
-        CleanupInstances();
-
-        SavePoint(labelName, _savedPosition, Owner.OptionsFor(labelName));
     }
 
     internal void SavePoint(string label, Vector3 position, WaypointOptions options, string previous = null)
@@ -255,34 +219,14 @@ public class MapLabeler : MonoBehaviour
         }
     }
 
-    private void CancelButtonClicked()
+    private void FinishPlacement()
     {
         _currentState = MapLabelingState.Idle;
-        RestoreUI();
-        CleanupInstances();
-    }
-
-    private void CleanupInstances()
-    {
-        if (_dialogInstance != null)
-        {
-            Destroy(_dialogInstance);
-            _dialogInstance = null;
-        }
-
-        if (_circleInstance != null)
-        {
-            Destroy(_circleInstance);
-            _circleInstance = null;
-        }
-
-        InputManager.Instance.SetInputState(InputState.Gameplay);
-    }
-
-    private void RestoreUI()
-    {
+        Destroy(_circleInstance);
+        _circleInstance = null;
         _crossHair.SetActive(true);
         Cursor.lockState = CursorLockMode.Locked;
         Cursor.visible = false;
+        InputManager.Instance.ReturnToGameplay();
     }
 }
