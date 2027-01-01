@@ -849,7 +849,8 @@ public sealed class SettlementDetail : MonoBehaviour
             {
                 lastLevel = 1;
             }
-            if (prefab.name == "PF_OfficeBuilding_Exterior" && label.StartsWith("Door.", StringComparison.Ordinal))
+            if (prefab.name is "PF_OfficeBuilding_Exterior" or "PF_OfficeBuilding_2Story_Exterior" &&
+                label.StartsWith("Door.", StringComparison.Ordinal))
             {
                 lastLevel = 1;
             }
