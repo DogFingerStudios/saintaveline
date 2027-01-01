@@ -1,4 +1,4 @@
-// AI: Verify zone precedence, saved discoveries, entry delays and return notifications with a controlled clock.
+// AI: Verify zone precedence, saved discoveries, map markers, entry delays and return notifications with a controlled clock.
 using System.Collections.Generic;
 using NUnit.Framework;
 using UnityEditor;
@@ -177,6 +177,72 @@ public sealed class ZoneManagerTests
         _manager.OnTriggerEnter(old);
         Visit(3);
         Assert.That(_messages[1], Is.EqualTo((_assets[0], true, 4f)));
+    }
+
+    [TestCase(true, true)]
+    [TestCase(false, true)]
+    [TestCase(true, false)]
+    public void SharedMarkerFollowsDiscoveryAndSlotChanges(bool minimap, bool worldMap)
+    {
+        var first = Volume(10);
+        first.transform.position = new Vector3(5, 0, 8);
+        var second = Volume(20, _assets[0]);
+        var disabled = Volume(0);
+        var data = _assets[0];
+        data.Name = "Test pier";
+        data.Description = "Landing";
+        var icon = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/_Game/Minimap/BoatMapIcon.png");
+        Assert.That(icon, Is.Not.Null);
+        var settings = new SerializedObject(data);
+        settings.FindProperty("_mode").intValue = (int)ZoneNotificationMode.Disabled;
+        settings.FindProperty("_showOnMinimap").boolValue = minimap;
+        settings.FindProperty("_showOnWorldMap").boolValue = worldMap;
+        settings.FindProperty("_markerIcon").objectReferenceValue = icon;
+        settings.FindProperty("_markerOffset").vector3Value = new Vector3(2, 0, -3);
+        settings.ApplyModifiedPropertiesWithoutUndo();
+        var layer = _manager.gameObject.AddComponent<ZoneMapLayer>();
+        var binding = new SerializedObject(layer);
+        binding.FindProperty("_manager").objectReferenceValue = _manager;
+        binding.ApplyModifiedPropertiesWithoutUndo();
+        layer.Build(new[] { first.GetComponent<Zone>(), second.GetComponent<Zone>(), disabled.GetComponent<Zone>() });
+        layer.OnEnable();
+        try
+        {
+            var markers = layer.GetComponentsInChildren<ZoneMapMarker>(true);
+            Assert.That(markers.Length, Is.EqualTo(1));
+            var marker = markers[0];
+            Assert.That(marker.gameObject.activeSelf, Is.False);
+            _manager.OnTriggerEnter(second);
+            _manager.Evaluate(0);
+            Assert.That(marker.gameObject.activeSelf, Is.False);
+            _manager.Evaluate(.5);
+            Assert.That(marker.gameObject.activeSelf, Is.True);
+            Assert.That(_messages, Is.Empty);
+            Assert.That(marker.ShowOnMinimap, Is.EqualTo(minimap));
+            Assert.That(marker.ShowOnWorldMap, Is.EqualTo(worldMap));
+            Assert.That(marker.WorldMapIcon, Is.EqualTo(icon));
+            Assert.That(marker.MinimapIcon, Is.EqualTo(icon));
+            Assert.That(marker.DisplayName, Is.EqualTo(data.Name));
+            Assert.That(marker.Description, Is.EqualTo(data.Description));
+            Assert.That(marker.Category, Is.EqualTo(MapMarker.MarkerCategory.Landmark));
+            Assert.That(marker.WorldPose.position, Is.EqualTo(new Vector3(7, 0, 5)));
+            Assert.That(marker.ClampToEdge, Is.False);
+
+            var saved = _manager.CaptureDiscoveries();
+            _manager.RestoreDiscoveries(System.Array.Empty<string>());
+            Assert.That(marker.gameObject.activeSelf, Is.False);
+            _manager.RestoreDiscoveries(saved);
+            _manager.RestoreDiscoveries(saved);
+            _manager.OnTriggerEnter(first);
+            Visit(2);
+            Assert.That(marker.gameObject.activeSelf, Is.True);
+            Assert.That(_discoveries.Count, Is.EqualTo(1));
+            Assert.That(layer.GetComponentsInChildren<ZoneMapMarker>(true).Length, Is.EqualTo(1));
+        }
+        finally
+        {
+            layer.OnDisable();
+        }
     }
 
     [TestCase(ZoneNotificationMode.Disabled, 0, false)]

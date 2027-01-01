@@ -1,8 +1,9 @@
-// AI: SaveManagerTests exercises persistence in isolated directories without touching player data.
+// AI: SaveManagerTests exercises save dialog routing and persistence in isolated directories without touching player data.
 using System;
 using System.IO;
 using NUnit.Framework;
 using SaintAveline.Persistence;
+using UnityEngine.UIElements;
 
 public sealed class SaveManagerTests
 {
@@ -58,6 +59,34 @@ public sealed class SaveManagerTests
         {
             Directory.Delete(_directory, true);
         }
+    }
+
+    [Test]
+    public void SaveWithoutSessionOffersOnlyBackAndNeverOpensLoad()
+    {
+        var screen = new VisualElement();
+        bool closed = false;
+        var dialog = new SaveGameDialog(screen, null, null, () => closed = true,
+            _ => Assert.Fail("Unexpected load."), SaveGameDialog.Mode.Save);
+        Assert.AreEqual("Save Game", screen.Q<Label>(className: "save-title").text);
+        Assert.IsNull(screen.Q<Button>(className: "save-primary"));
+        Assert.AreEqual("Back", screen.Q<Button>().text);
+        dialog.Back();
+        Assert.IsTrue(closed);
+    }
+
+    [TestCase(true)]
+    [TestCase(false)]
+    public void ExplicitDialogModeControlsNewSaveAndPrimaryAction(bool saving)
+    {
+        var storage = new SaveFileStorage(_directory);
+        var session = new GameSession(storage, "Game", () => 0);
+        var screen = new VisualElement();
+        var mode = saving ? SaveGameDialog.Mode.Save : SaveGameDialog.Mode.Load;
+        new SaveGameDialog(screen, null, storage, () => { }, _ => Assert.Fail("Unexpected load."), mode, session);
+        Assert.AreEqual(saving ? "Save Game" : "Load Game", screen.Q<Label>(className: "save-title").text);
+        Assert.AreEqual(saving ? "Save" : "Load", screen.Q<Button>(className: "save-primary").text);
+        Assert.AreEqual(saving, screen.Q<Button>(className: "save-row") != null);
     }
 
     [Test]

@@ -1,7 +1,7 @@
 <!-- AI: Track zone selection, discovery notifications, persistence and map integration for Saint Aveline. -->
 # Zone discovery roadmap
 
-**Unity 6000.x · Phases 1–2 implemented · Unity verification pending**
+**Unity 6000.x · Phases 1–3 implemented · Unity verification pending**
 
 The highest-priority active zone identifies the player's location. Notification settings control what the player sees. They never change which zone wins.
 
@@ -71,8 +71,26 @@ Only discoveries persist. The first visit to a known location after loading uses
 
 ## Phase 3 — Optional map markers
 
-- [ ] Configure marker visibility, icon and position per location. Reveal enabled markers on discovery through the existing map system.
-- [ ] Restore markers from saved discoveries. Verify one marker per location across revisits, shared volumes and reloads.
+- [x] Add independent world map and minimap options, a sprite and a position offset to each `ZoneData` asset.
+- [x] Reuse the shared `MapMarker` registry, Landmark category, labels, filters and clustering. Keep off-screen pier icons off the minimap edge.
+- [x] Build one inactive marker per configured location under `ZoneRoot`. Reveal it on discovery independently of HUD notifications.
+- [x] Synchronize markers after history restoration and when the layer is re-enabled. Reuse Phase 2 save IDs without replaying discovery events.
+- [x] Enable Xa-1 Pier and Xa-2 Pier on both maps using the existing boat sprite. Leave other zone markers off.
+- [x] Compile GameCore and EditorTests, check both pier bindings and run the standalone marker cases with substitute Unity APIs.
+
+### Configuring a location
+
+Select the location's `ZoneData` asset before entering Play Mode. Under **Discovery marker**, assign **Marker Icon** and enable **Show On World Map**, **Show On Minimap** or both. A missing icon or two unchecked options disables the marker.
+
+**Marker Offset** uses world metres from the centre of the first matching trigger under `ZoneRoot` in hierarchy order. Use X and Z to move the pin. The location name and description come from the same asset. The map layer indexes authored zones at startup.
+
+### Unity acceptance checks
+
+- [ ] Start a new game. Verify both pier icons remain hidden until discovery.
+- [ ] Discover Xa-1 Pier. Check the nearby minimap, world map details and Landmark filter. Xa-2 Pier should stay hidden.
+- [ ] Revisit and cross shared volumes. Verify one stationary marker per location even with notifications disabled.
+- [ ] Switch between saves with different discoveries and start a new game. Check that old markers disappear without replaying discovery events.
+- [ ] Test each map separately, a custom icon, a position offset and an unassigned icon.
 
 ## Phase 4 — Optional world reactions
 

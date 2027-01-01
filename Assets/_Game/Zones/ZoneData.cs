@@ -1,4 +1,4 @@
-// AI: Share location identity, notification policy and timing across zone volumes.
+// AI: Share location identity, map settings and notification policy across zone volumes.
 #nullable enable
 using UnityEngine;
 
@@ -27,6 +27,19 @@ public class ZoneData : ScriptableObject
     [SerializeField, Min(0), Tooltip("Seconds between announcements of this location. Set to zero for every return.")]
     private float _revisitCooldown = 60f;
     [SerializeField] private AudioClip? _discoverySound;
+
+    [Header("Discovery marker")]
+    [SerializeField] private bool _showOnWorldMap;
+    [SerializeField] private bool _showOnMinimap;
+    [SerializeField] private Sprite? _markerIcon;
+    [SerializeField, Tooltip("World metres from the first volume centre in ZoneRoot hierarchy order.")]
+    private Vector3 _markerOffset;
+
+    public bool ShowOnWorldMap => _showOnWorldMap;
+    public bool ShowOnMinimap => _showOnMinimap;
+    public Sprite? MarkerIcon => _markerIcon;
+    public Vector3 MarkerOffset => _markerOffset;
+    public bool HasMarker => (_showOnWorldMap || _showOnMinimap) && _markerIcon;
 
     public float EntryDelay => _entryDelay;
     public float RevisitCooldown => _revisitCooldown;

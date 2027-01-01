@@ -15,6 +15,9 @@ public class ZoneManager : MonoBehaviour
     public event Action<ZoneData> LocationDiscovered;
     public event Action<ZoneData, bool, float> NotificationRequested;
 
+    internal event Action DiscoveriesRestored;
+    internal bool HasDiscovered(string locationId) => _visits.ContainsKey(locationId);
+
     internal string[] CaptureDiscoveries()
     {
         var ids = new string[_visits.Count];
@@ -33,6 +36,7 @@ public class ZoneManager : MonoBehaviour
         {
             _visits.Add(id, double.NegativeInfinity);
         }
+        DiscoveriesRestored?.Invoke();
     }
 
     internal void OnTriggerEnter(Collider other)

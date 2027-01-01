@@ -1,4 +1,4 @@
-// AI: Manage named saves in both menus and allow manual saves during gameplay.
+// AI: Present the requested save or load action even when gameplay session startup fails.
 using System;
 using System.Collections.Generic;
 using UnityEngine;
@@ -7,6 +7,12 @@ using SaintAveline.Persistence;
 
 internal sealed class SaveGameDialog
 {
+    internal enum Mode
+    {
+        Load,
+        Save
+    }
+
     private readonly ISaveCatalog _catalog;
     private readonly GameSession _session;
     private readonly Button _primary;
@@ -30,16 +36,26 @@ internal sealed class SaveGameDialog
     private readonly Button _back;
 
     public SaveGameDialog(VisualElement screen, Sprite background, ISaveCatalog catalog, Action close,
-        Action<SaveSlot> load, GameSession session = null, string previewJpeg = null)
+        Action<SaveSlot> load, Mode mode, GameSession session = null, string previewJpeg = null)
     {
         _screen = screen;
         _close = close;
         _load = load;
         _catalog = catalog;
-        _session = session;
+        bool saving = mode == Mode.Save;
+        _session = saving ? session : null;
         _previewJpeg = previewJpeg;
-        bool saving = session != null;
         StyleScreen(screen, background);
+
+        if (saving && session == null)
+        {
+            Add(screen, _frame, "save-card");
+            Add(_frame, new Label("Save Game"), "save-title");
+            Add(_frame, new Label("Saving is unavailable because the game session failed to start. Check the player log for details."), "save-details");
+            _back = ActionButton(_frame, "Back", close);
+            _back.Focus();
+            return;
+        }
 
         Add(screen, _frame, "save-frame");
         var header = Add(_frame, new VisualElement(), "save-line");

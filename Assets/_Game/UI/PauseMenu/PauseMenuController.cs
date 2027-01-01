@@ -37,8 +37,8 @@ public class PauseMenuController : MonoBehaviour
         _root = _screen.Q("Root");
         var save = _root.Q<Button>("btnSave");
         var load = _root.Q<Button>("btnLoad");
-        save.clicked += () => OpenBrowser(save, Session);
-        load.clicked += () => OpenBrowser(load);
+        save.clicked += () => OpenBrowser(save, SaveGameDialog.Mode.Save);
+        load.clicked += () => OpenBrowser(load, SaveGameDialog.Mode.Load);
         _resume = _root.Q<Button>("btnResume");
         _resume.clicked += ResumeGame;
         _root.Query<Button>(className: "pm-button").ForEach(ConfigureChoice);
@@ -104,7 +104,7 @@ public class PauseMenuController : MonoBehaviour
         ResumeGame();
     }
 
-    private void OpenBrowser(Button source, GameSession session = null)
+    private void OpenBrowser(Button source, SaveGameDialog.Mode mode)
     {
         OpenOverlay();
         _browser = new SaveGameDialog(_overlay, null, Storage, () =>
@@ -112,7 +112,7 @@ public class PauseMenuController : MonoBehaviour
             ClearOverlay();
             SetMenuVisible(true);
             (source.enabledSelf ? source : _root.Q<Button>("btnSave")).Focus();
-        }, LoadSave, session, _previewJpeg);
+        }, LoadSave, mode, Session, _previewJpeg);
     }
 
     private void LoadSave(SaveSlot slot)
