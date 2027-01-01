@@ -1,77 +1,72 @@
+// AI: Display the baked atlas in the HUD and project pooled markers over it.
 using UnityEngine;
-using UnityEngine.Rendering;
+using UnityEngine.UI;
 
+[DefaultExecutionOrder(-10)]
 public class MinimapLighting : MonoBehaviour
 {
-    private Transform _transform;
     [SerializeField] private Camera _camera;
-    [SerializeField] private Light _minimapLight;
-    [SerializeField] private Transform _target; // player transform
+    [SerializeField] private RawImage _terrain;
+    [SerializeField] private Transform _target;
     [SerializeField] private float _heightOffset = 50f;
-
-    private Vector3 _cachedRot;
-    private Vector3 _cachedPos;
-
     [SerializeField] private float _minSize = 10f;
     [SerializeField] private float _maxSize = 500f;
     [SerializeField] private float _zoomSpeed = 10f;
+    public bool RotateWithPlayerDirection;
 
-    public bool RotateWithPlayerDirection = false;
+    private MinimapMarkerRenderer _markers;
+    private float _initialSize;
+    private RawImage _detail;
+    private CodexOverlayController _atlas;
 
 
     private void Awake()
     {
-        _transform = transform;
+        _camera.enabled = false;
+        _initialSize = _camera.orthographicSize;
     }
 
-    void Update()
+    private void Start()
     {
-        _cachedPos = _target.transform.position;
-        _cachedPos.y = _heightOffset;
-        _transform.position = _cachedPos;
+        _atlas = CodexOverlayController.Instance;
+        _detail = _atlas.BindMinimap(_terrain);
+        _detail.transform.SetAsFirstSibling();
+        _markers = new MinimapMarkerRenderer(_terrain.rectTransform);
+    }
 
-        if (Input.GetKeyDown(KeyCode.Minus) && _camera.orthographicSize < _maxSize)
+    private void Update()
+    {
+        if (Input.GetKeyDown(KeyCode.Minus))
         {
-            _camera.orthographicSize += _zoomSpeed;
+            _camera.orthographicSize = Mathf.Min(_maxSize, _camera.orthographicSize + _zoomSpeed);
         }
-        else if (Input.GetKeyDown(KeyCode.Equals) && _camera.orthographicSize > _minSize)
+        else if (Input.GetKeyDown(KeyCode.Equals))
         {
-            _camera.orthographicSize -= _zoomSpeed;
-        }
-
-        if (RotateWithPlayerDirection)
-        {
-            _cachedRot = _transform.eulerAngles;
-            _cachedRot.y = _target.transform.eulerAngles.y;
-            _transform.eulerAngles = _cachedRot;
+            _camera.orthographicSize = Mathf.Max(_minSize, _camera.orthographicSize - _zoomSpeed);
         }
     }
 
-    void OnEnable()
+    private void LateUpdate()
     {
-        RenderPipelineManager.beginCameraRendering += OnBeginCameraRendering;
-        RenderPipelineManager.endCameraRendering += OnEndCameraRendering;
+        Vector3 point = _target.position;
+        float heading = RotateWithPlayerDirection ? _target.eulerAngles.y : 0f;
+        transform.SetPositionAndRotation(new Vector3(point.x, _heightOffset, point.z),
+            Quaternion.Euler(90f, heading, 0f));
+        _terrain.rectTransform.localRotation = Quaternion.Euler(0f, 0f, heading);
+        float span = 2f * _camera.orthographicSize;
+        Vector2 centre = new(point.x, point.z);
+        float diameter = _terrain.rectTransform.rect.width;
+        _atlas.PositionMap(_terrain, _detail, centre, Vector2.one * span, diameter / span);
+        _markers.Render(point, heading, diameter, span, _initialSize / _camera.orthographicSize);
     }
 
-    void OnDisable()
+    private void OnDisable()
     {
-        RenderPipelineManager.beginCameraRendering -= OnBeginCameraRendering;
-        RenderPipelineManager.endCameraRendering -= OnEndCameraRendering;
+        _markers?.Hide();
     }
 
-    void OnBeginCameraRendering(ScriptableRenderContext context, Camera cam)
+    private void OnDestroy()
     {
-        if (cam == _camera)
-        {
-            _minimapLight.enabled = true;
-        }
-    }
-
-    void OnEndCameraRendering(ScriptableRenderContext context, Camera cam)
-    {
-        if (cam == _camera)
-        {
-            _minimapLight.enabled = false;
-        }
+        _markers?.Dispose();
     }
 }

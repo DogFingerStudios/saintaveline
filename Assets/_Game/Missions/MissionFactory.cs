@@ -1,11 +1,9 @@
+// AI: Build mission tasks from their definitions and assign the host.
 using System;
-using UnityEngine;
 
 public struct MissionConfig
 {
     public CharacterEntity Host;
-    public Camera MinimapCamera;
-    public RectTransform MinimapParent;
 }
 
 public class MissionFactory

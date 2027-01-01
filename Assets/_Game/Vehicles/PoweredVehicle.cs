@@ -19,6 +19,7 @@ public abstract class PoweredVehicle : GameEntity, ITraversalTarget, IStorageCon
     private int _selected;
 
     public InventorySlots Slots => _slots ??= new InventorySlots(_cargoCapacity);
+    public abstract bool IsOccupied { get; }
     public virtual Vector3 AccessPosition => transform.position;
     public virtual bool IsAccessible => this && isActiveAndEnabled;
     public virtual string TransferName => name;

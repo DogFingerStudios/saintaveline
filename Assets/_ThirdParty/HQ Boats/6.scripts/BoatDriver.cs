@@ -442,6 +442,8 @@ public class BoatDriver : PoweredVehicle
     }
 
     // AI: convenience for external systems
+    public override bool IsOccupied => IsPiloting();
+
     public bool IsPiloting()
     {
         return _isPiloting;

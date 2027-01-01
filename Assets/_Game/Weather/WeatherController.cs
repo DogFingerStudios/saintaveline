@@ -546,13 +546,19 @@ namespace KeepDriving
             return offset.sqrMagnitude < fill;
         }
 
+        internal static bool HasCover(Vector3 origin, int layers)
+        {
+            return Physics.Raycast(origin, Vector3.up, 10f, layers, QueryTriggerInteraction.Ignore);
+        }
+
+        internal static int ShelterLayers => Instance ? Instance._shelterLayers.value : Physics.DefaultRaycastLayers;
+
         private void UpdatePrecipitation(Vector3 wind, Vector3 snowWind, float dt)
         {
             Vector3 cameraPosition = _view.transform.position;
             if (Time.time >= _nextShelterCheck)
             {
-                _sheltered = Physics.Raycast(cameraPosition + Vector3.up * .1f, Vector3.up,
-                    10f, _shelterLayers, QueryTriggerInteraction.Ignore);
+                _sheltered = HasCover(cameraPosition + Vector3.up * .1f, _shelterLayers);
                 _nextShelterCheck = Time.time + .15f;
             }
 

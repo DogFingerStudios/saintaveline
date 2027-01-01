@@ -6,10 +6,16 @@ using UnityEngine.SceneManagement;
 
 public class PlayerEntity : CharacterEntity
 {
+    internal MapDiscoveryTracker Discoveries { get; set; }
+
     public override string InventoryTitle => "Inventory";
     public override string TransferName => "Player";
 
     internal override IAmmunition AmmunitionFor(IAmmunition magazine) => magazine;
+
+    internal Dictionary<string, WaypointOptions> WaypointSettings { get; } = new();
+    internal WaypointOptions OptionsFor(string label) =>
+        WaypointSettings.TryGetValue(label, out var options) ? options : default;
 
     private Dictionary<string, Vector3> _labeledPoints = new Dictionary<string, Vector3>();
     public Dictionary<string, Vector3> LabeledPoints { get => _labeledPoints; set => _labeledPoints = value; }
@@ -29,6 +35,10 @@ public class PlayerEntity : CharacterEntity
 
     protected override void Update()
     {
+        if (Health > 0 && !SceneLoader.IsLoading)
+        {
+            Discoveries?.Visit(transform.position);
+        }
         if (Health <= 0)
         {
             SceneManager.LoadScene("GameOver");

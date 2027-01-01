@@ -1,3 +1,4 @@
+// AI: Shade the main pier decks and stairs with worn board edges, salt deposits and tidal staining.
 Shader "Saint Aveline/Pier Timber"
 {
     Properties
@@ -83,6 +84,7 @@ Shader "Saint Aveline/Pier Timber"
                 float2 footprint = fwidth(metres);
                 float2 grainPos = metres;
                 float seam = 0;
+                float lip = 0;
                 float tone = 1;
                 #ifndef _PIER_STAIRS
                     // AI: Break the broad solid decking into courses without changing collision.
@@ -91,6 +93,8 @@ Shader "Saint Aveline/Pier Timber"
                     float seed = frac(sin(floor(board+0.5) * 17.13) * 437.2);
                     float fade = 1 - smoothstep(0.18,0.85,width);
                     seam = top ? (1 - smoothstep(0.006,0.016 + width,abs(frac(board)-0.5))) * fade : 0;
+                    // AI: Abrade only the thin timber edges bordering the dark board gaps.
+                    lip = top ? (1 - smoothstep(0.016, 0.085, abs(frac(board) - 0.5))) * fade : 0;
                     tone = top ? 1 + (seed-0.5)*0.32*fade : 1;
                     grainPos.y += top ? seed * 3.7 : 0;
                 #endif
@@ -121,6 +125,12 @@ Shader "Saint Aveline/Pier Timber"
                 surface.smoothness = saturate(_Smoothness + 0.36*damp + (value-0.2)*0.3 - stain*0.04 - seam*0.12);
                 surface.occlusion = 1-0.65*seam;
                 surface.albedo *= 1-0.68*seam;
+                // AI: Dry salt collects above the wet band and worn grain catches light on treads.
+                half salt = saturate(1.0 - abs(height - 0.88) * 3.2) * stain;
+                half rubbed = saturate(lip + 0.48 * split) * (1.0 - seam) * (1.0 - damp);
+                surface.albedo = lerp(surface.albedo, half3(0.38, 0.31, 0.23), rubbed * patchiness * 0.52);
+                surface.albedo += half3(0.057, 0.054, 0.047) * salt;
+                surface.smoothness = saturate(surface.smoothness + 0.10 * rubbed - 0.08 * salt);
                 surface.alpha = 1;
                 surface.normalTS = half3(0,0,1);
                 InputData lighting;

@@ -109,6 +109,7 @@ namespace SaintAveline.Persistence
             _inventory.Bind(player);
             _traversal.Bind(player);
             _npcs.Bind(player);
+            player.Discoveries = new MapDiscoveryTracker();
             _objects.Bind(player);
             _vehicles.Bind(player);
             _items.Bind(player);

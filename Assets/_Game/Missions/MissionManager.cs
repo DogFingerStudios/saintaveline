@@ -1,6 +1,6 @@
+// AI: Run the player mission and publish task state for the HUD and world map.
 #nullable enable
 using System;
-using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
 
@@ -8,16 +8,12 @@ public class MissionManager : MonoBehaviour
 {
     public static MissionManager Instance { get; private set; } = null!;
 
-    [SerializeField] private RectTransform MinimapUIObject = null!;
     [SerializeField] private MissionSO InitialMission = null!;
     [SerializeField] private MissionOverlayController MissionOverlay = null!;
 
-    // we assume that the minimap camera is a child of the minimap object
-    [SerializeField] private Camera MinimapCamera = null!;
     [SerializeField] private TextMeshProUGUI TaskTimerText = null!;
 
     Mission? CurrentMission;
-    public IReadOnlyList<Task>? MapTasks => CurrentMission?.Tasks;
     RunOnce _init = null!;
 
     public event Action<Mission> OnMissionStarted = null!;
@@ -32,11 +28,6 @@ public class MissionManager : MonoBehaviour
         else
         {
             Instance = this;
-        }
-
-        if (MinimapCamera == null)
-        {
-            throw new Exception("Minimap camera not assigned.");
         }
 
         if (InitialMission == null)
@@ -59,9 +50,7 @@ public class MissionManager : MonoBehaviour
 
         MissionConfig config = new()
         {
-            Host = entity,
-            MinimapCamera = MinimapCamera,
-            MinimapParent = MinimapUIObject
+            Host = entity
         };
 
         CurrentMission =

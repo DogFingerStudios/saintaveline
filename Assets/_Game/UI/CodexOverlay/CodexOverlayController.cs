@@ -1,19 +1,17 @@
 // AI: Control the codex and map overlay.
-using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.Serialization;
 using UnityEngine.UI;
 
-public class CodexOverlayController : MonoBehaviour
+public partial class CodexOverlayController : MonoBehaviour
 {
     [System.Serializable]
     private class Layer
     {
         public float minX = 0, minZ = 0, size = 0;
         public Vector2 Origin => new Vector2(minX, minZ);
-        public Vector2 Centre => Origin + Vector2.one * (size / 2);
     }
 
     [System.Serializable]
@@ -39,13 +37,12 @@ public class CodexOverlayController : MonoBehaviour
     private static readonly Color _mint = new Color32(165, 255, 243, 255);
     private readonly TMP_Text[] _tabs = new TMP_Text[3];
     private readonly TMP_Text[] _ticks = new TMP_Text[4];
-    private readonly List<RectTransform> _objectives = new List<RectTransform>();
     private Atlas _atlas;
     private CharacterEntity _player;
     private UIManagerState _previous;
-    private RectTransform _root, _view, _detail, _heading, _scale, _hints;
+    private RectTransform _root, _view, _scale, _hints;
     private RectTransform _navigation, _tools, _close, _highlight, _legend;
-    private RawImage _terrain;
+    private RawImage _terrain, _detail;
     private float _lastDistance;
     private Vector2 _centre, _lastPointer;
     private float _span;
@@ -70,6 +67,7 @@ public class CodexOverlayController : MonoBehaviour
         }
 
         _player = entity;
+        _labeler = entity.GetComponent<MapLabeler>();
         _previous = UIManager.Instance.SetState(false, CursorLockMode.None, true);
         if (_root == null)
         {
@@ -91,7 +89,7 @@ public class CodexOverlayController : MonoBehaviour
         {
             return;
         }
-        _dragging = false;
+        ResetPointer();
         EventSystem.current.SetSelectedGameObject(null);
         _root.gameObject.SetActive(false);
         _canvas.enabled = false;
@@ -101,7 +99,7 @@ public class CodexOverlayController : MonoBehaviour
 
     private void SelectTab(int index)
     {
-        _dragging = false;
+        ResetPointer();
         for (int i = 0; i < _tabs.Length; i++)
         {
             bool active = i == index;
@@ -122,6 +120,14 @@ public class CodexOverlayController : MonoBehaviour
 
     private void ProcessInput()
     {
+        if (EditingWaypoint)
+        {
+            if (Input.GetKeyDown(KeyCode.Escape))
+            {
+                DismissWaypoint();
+            }
+            return;
+        }
         if (Input.GetKeyDown(KeyCode.M) || Input.GetKeyDown(KeyCode.Escape))
         {
             Close();
@@ -135,23 +141,31 @@ public class CodexOverlayController : MonoBehaviour
         Vector2 mouse = Input.mousePosition;
         RectTransformUtility.ScreenPointToLocalPointInRectangle(_view, mouse, null, out var point);
         bool inside = _view.rect.Contains(point);
-        bool overControls = RectTransformUtility.RectangleContainsScreenPoint(_navigation, mouse)
-            || RectTransformUtility.RectangleContainsScreenPoint(_tools, mouse)
-            || RectTransformUtility.RectangleContainsScreenPoint(_close, mouse)
-            || RectTransformUtility.RectangleContainsScreenPoint(_legend, mouse);
+        bool overControls = OverControls(mouse);
+        if (inside && !overControls && Input.GetMouseButtonDown(1))
+        {
+            OpenWaypoint(point);
+            return;
+        }
         if (Input.GetMouseButtonDown(0))
         {
-            _dragging = inside && !overControls;
+            _pressed = inside && !overControls;
             _lastPointer = point;
         }
-        if (!Input.GetMouseButton(0))
+        if (_pressed && Input.GetMouseButton(0))
         {
-            _dragging = false;
+            Vector2 delta = point - _lastPointer;
+            if (_dragging || delta.sqrMagnitude > 16f)
+            {
+                _dragging = true;
+                _centre -= delta * (_span / ViewLength);
+                _lastPointer = point;
+            }
         }
-        if (_dragging)
+        if (_pressed && !Input.GetMouseButton(0))
         {
-            _centre -= (point - _lastPointer) * (_span / ViewLength);
-            _lastPointer = point;
+            _click = !_dragging && inside && !overControls && Input.GetMouseButtonUp(0);
+            _pressed = _dragging = false;
         }
 
         float wheel = Input.mouseScrollDelta.y;
@@ -176,6 +190,33 @@ public class CodexOverlayController : MonoBehaviour
         }
     }
 
+    internal RawImage BindMinimap(RawImage terrain)
+    {
+        terrain.texture = _world;
+        terrain.raycastTarget = false;
+        return Texture(terrain.transform, _harbour);
+    }
+
+    // AI: Both views use metres along X/Z. Clip the detail quad to avoid drawing the entire harbour at close zoom.
+    internal void PositionMap(RawImage terrain, RawImage detail, Vector2 centre, Vector2 visible,
+        float pixels, bool showDetail = true)
+    {
+        Vector2 origin = centre - visible * .5f;
+        var world = _atlas.world;
+        terrain.uvRect = new Rect((origin - world.Origin) / world.size, visible / world.size);
+
+        var harbour = _atlas.harbour;
+        Vector2 min = Vector2.Max(origin, harbour.Origin);
+        Vector2 max = Vector2.Min(origin + visible, harbour.Origin + Vector2.one * harbour.size);
+        detail.enabled = showDetail && max.x > min.x && max.y > min.y;
+        if (detail.enabled)
+        {
+            detail.uvRect = new Rect((min - harbour.Origin) / harbour.size, (max - min) / harbour.size);
+            detail.rectTransform.sizeDelta = (max - min) * pixels;
+            detail.rectTransform.anchoredPosition = ((min + max) * .5f - centre) * pixels;
+        }
+    }
+
     private void RefreshMap()
     {
         var size = _view.rect.size;
@@ -186,20 +227,10 @@ public class CodexOverlayController : MonoBehaviour
         float pixels = ViewLength / _span;
         Vector2 visible = size / pixels;
         var world = _atlas.world;
-        var harbour = _atlas.harbour;
-        // AI: The ocean texture clamps at the edges so the player can be centred even near the coast.
         _centre = Vector2.Max(world.Origin, Vector2.Min(world.Origin + Vector2.one * world.size, _centre));
-        Vector2 origin = (_centre - visible / 2 - world.Origin) / world.size;
-        Vector2 extent = visible / world.size;
-        _terrain.uvRect = new Rect(origin, extent);
-
-        // AI: Both bakes use Unity X/Z in metres. RectMask2D clips the harbour overlay to the map.
-        _detail.gameObject.SetActive(_span <= 2250);
-        _detail.sizeDelta = Vector2.one * (harbour.size * pixels);
-        _detail.anchoredPosition = (harbour.Centre - _centre) * pixels;
-        _heading.anchoredPosition = (Position(_player.transform) - _centre) * pixels;
-        _heading.localRotation = Quaternion.Euler(0, 0, -_player.transform.eulerAngles.y);
-        DrawObjectives(pixels);
+        PositionMap(_terrain, _detail, _centre, visible, pixels, _span <= 2250);
+        _markers.Render(_player.transform.position, _centre, pixels, _atlas.world.size * .69f / _span);
+        RefreshMarkerUI();
         float metres = _span >= 7000 ? 2000 : _span >= 3500 ? 1000 : _span >= 1800 ? 500 :
             _span >= 800 ? 200 : _span >= 400 ? 100 : 50;
         _scale.sizeDelta = new Vector2(metres * pixels, 2);
@@ -212,37 +243,6 @@ public class CodexOverlayController : MonoBehaviour
                 _ticks[i].text = (metres >= 1000 ? value / 1000 : value).ToString("0.##")
                     + (i == 3 ? metres >= 1000 ? " km" : " m" : "");
             }
-        }
-    }
-
-    private void DrawObjectives(float pixels)
-    {
-        int count = 0;
-        var tasks = MissionManager.Instance != null ? MissionManager.Instance.MapTasks : null;
-        if (tasks != null)
-        {
-            for (int i = 0; i < tasks.Count; i++)
-            {
-                var task = tasks[i];
-                if (task.State != TaskState.InProgress || task.MinimapIconObject == null)
-                {
-                    continue;
-                }
-                if (count == _objectives.Count)
-                {
-                    var marker = Symbol(_view, ChartMark.Shape.Diamond, _amber);
-                    Place(marker, 0.5f, 0.5f, 0, 0, 32, 32);
-                    marker.SetSiblingIndex(_heading.GetSiblingIndex());
-                    _objectives.Add(marker);
-                }
-                var diamond = _objectives[count++];
-                diamond.gameObject.SetActive(true);
-                diamond.anchoredPosition = (Position(task.MinimapIconObject.transform) - _centre) * pixels;
-            }
-        }
-        for (int i = count; i < _objectives.Count; i++)
-        {
-            _objectives[i].gameObject.SetActive(false);
         }
     }
 
@@ -261,12 +261,10 @@ public class CodexOverlayController : MonoBehaviour
         _terrain = Texture(_view, _world);
         _terrain.color = new Color32(189, 255, 235, 255);
         Stretch(_terrain.rectTransform, 0, 0, 0, 0);
-        var harbour = Texture(_view, _harbour);
-        harbour.color = _terrain.color;
-        _detail = harbour.rectTransform;
+        _detail = Texture(_view, _harbour);
+        _detail.color = _terrain.color;
         Stretch(Symbol(_view, ChartMark.Shape.Grid, _mint), 34, 24, 34, 34);
-        _heading = Symbol(_view, ChartMark.Shape.Arrow, _ivory);
-        Place(_heading, 0.5f, 0.5f, 0, 0, 28, 34);
+        BuildMarkerLayers();
 
         var compass = Symbol(_view, ChartMark.Shape.Compass, _ivory);
         Place(compass, 1, 1, -102, -155, 105, 105);
@@ -300,16 +298,7 @@ public class CodexOverlayController : MonoBehaviour
     private void BuildLegend()
     {
         _legend = Rounded(_view, "Legend");
-        Place(_legend, 0, 0, 150, 176, 216, 118);
-        Place(Symbol(_legend, ChartMark.Shape.Arrow, _ivory), 0, 0.5f, 37, 25, 24, 29);
-        Place(Symbol(_legend, ChartMark.Shape.Diamond, _amber), 0, 0.5f, 37, -25, 33, 33);
-        for (int i = 0; i < 2; i++)
-        {
-            var caption = Label(_legend, i == 0 ? "Player" : "Objective", 24);
-            caption.characterSpacing = 5;
-            caption.alignment = TextAlignmentOptions.Left;
-            Place(caption.rectTransform, 0, 0.5f, 137, 25 - 50 * i, 142, 42);
-        }
+        BuildCategoryFilters();
 
         _scale = Box(_view, "Metric scale", _ivory);
         Place(_scale, 0, 0, 57, 60, 240, 2);
@@ -348,6 +337,8 @@ public class CodexOverlayController : MonoBehaviour
             }
         }
 
+        _waypointHint = Label(_view, "Right-click to place or edit a waypoint", 18);
+        Place(_waypointHint.rectTransform, .5f, 1, 0, -88, 460, 30);
         _hints = Box(_view, "Navigation hints", Color.clear);
         Place(_hints, 1, 0, -409, 60, 430, 48);
         for (int i = 0; i < 2; i++)

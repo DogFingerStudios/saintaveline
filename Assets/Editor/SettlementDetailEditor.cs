@@ -1,3 +1,4 @@
+// AI: Pair placed buildings with their exterior prefabs and refresh settlement detail assignments.
 using System.Collections.Generic;
 using UnityEditor;
 using UnityEditor.SceneManagement;
@@ -47,7 +48,8 @@ public sealed class SettlementDetailEditor : Editor
                     relative != "AI_Built_Models/FinalDawn/FinalDawn.prefab" &&
                     relative != "AI_Built_Models/PoliceStation/PoliceStation.prefab" &&
                     path != _radio + "RadioShed.prefab" &&
-                    model != "PF_OfficeBuilding" && model != "PFB_Building_Full" && model != "PFB_Building_Base")
+                    model != "PF_OfficeBuilding" && model != "PF_OfficeBuilding_2Story" &&
+                    model != "PFB_Building_Full" && model != "PFB_Building_Base")
                 {
                     return false;
                 }

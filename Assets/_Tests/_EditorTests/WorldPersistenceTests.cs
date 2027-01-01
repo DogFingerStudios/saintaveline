@@ -201,6 +201,44 @@ public sealed class WorldPersistenceTests
     }
 
     [Test]
+    public void WaypointEditsPersistAndOnlyTemporaryPointsClearOnArrival()
+    {
+        var player = CreatePlayer();
+        var labeler = AddMapLabeler(player);
+        var position = new Vector3(35, 0, -50);
+        labeler.SavePoint("Pier", position, default);
+        labeler.SavePoint("Dock", position, new WaypointOptions(2, true), "Pier");
+        labeler.SavePoint("Home", position, new WaypointOptions(1, false));
+        Assert.IsFalse(player.LabeledPoints.ContainsKey("Pier"));
+        new GameSession(_storage, "Game", () => 0).WithPlayer(player).Save("Destinations");
+        RemoveWorld();
+        CreateWorld();
+        player = CreatePlayer();
+        labeler = AddMapLabeler(player);
+        SessionLoad.PrepareLatest(_storage, "Game", () => 0).Complete("Game", player);
+        Assert.AreEqual(2, player.OptionsFor("Dock").Icon);
+        Assert.IsTrue(player.OptionsFor("Dock").RemoveOnArrival);
+        labeler.CheckArrivals(position + Vector3.right * 6);
+        Assert.AreEqual(2, player.LabeledPoints.Count);
+        labeler.CheckArrivals(position + Vector3.right * 5);
+        Assert.IsFalse(player.LabeledPoints.ContainsKey("Dock"));
+        Assert.IsFalse(player.WaypointSettings.ContainsKey("Dock"));
+        Assert.AreEqual(position, player.LabeledPoints["Home"]);
+        labeler.RemovePoint("Home");
+        Assert.IsEmpty(player.LabeledPoints);
+        Assert.IsEmpty(player.WaypointSettings);
+        Assert.IsFalse(Array.Exists(player.gameObject.scene.GetRootGameObjects(), root => root.GetComponent<WaypointMapMarker>()));
+    }
+
+    [Test]
+    public void LegacyWaypointDefaultsToFirstIconAndStaysOnArrival()
+    {
+        var state = JsonUtility.FromJson<PlayerPersistence.Waypoint>(@"{""Name"":""Pier"",""Position"":{""x"":2,""y"":3,""z"":4}}");
+        Assert.AreEqual(0, state.Icon);
+        Assert.IsFalse(state.RemoveOnArrival);
+    }
+
+    [Test]
     public void WaypointsRestoreNamesAndWorldMarkersBeforeStart()
     {
         var player = CreatePlayer();
@@ -1254,6 +1292,62 @@ public sealed class WorldPersistenceTests
         });
         control.ApplyValue(WorldValue.Toggle(false));
         return control;
+    }
+
+    [Test]
+    public void DiscoveryPersistsByIdWithoutReplayingEventsAndResetsForNewGame()
+    {
+        string id = Guid.NewGuid().ToString("N");
+        var discovery = Placed<MapDiscovery>(id);
+        var marker = discovery.GetComponent<MapMarker>();
+        var player = CreatePlayer();
+        var session = new GameSession(_storage, "Game", () => 0).WithPlayer(player);
+        Assert.IsFalse(marker.IsVisible);
+        int notifications = 0;
+        discovery.OnDiscovered.AddListener(() => notifications++);
+        discovery.Discover();
+        discovery.Discover();
+        Assert.AreEqual(1, notifications);
+        Assert.IsTrue(marker.IsVisible);
+        session.Save("Survey");
+
+        RemoveWorld();
+        CreateWorld();
+        player = CreatePlayer();
+        discovery = Placed<MapDiscovery>(id);
+        discovery.name = "Renamed pier";
+        discovery.OnDiscovered.AddListener(() => notifications++);
+        SessionLoad.PrepareLatest(_storage, "Game", () => 0).Complete("Game", player);
+        Assert.IsTrue(discovery.IsDiscovered);
+        Assert.AreEqual(1, notifications);
+        new GameSession(_storage, "Game", () => 0).WithPlayer(player);
+        Assert.IsFalse(discovery.IsDiscovered);
+    }
+
+    [Test]
+    public void DialogueCanRevealAnInactiveMarkerWithoutRevealingNearbyMarkers()
+    {
+        var node = ScriptableObject.CreateInstance<DialogNodeSO>();
+        try
+        {
+            var discovery = Placed<MapDiscovery>(Guid.NewGuid().ToString("N"));
+            var other = Placed<MapDiscovery>(Guid.NewGuid().ToString("N"));
+            var setup = new UnityEditor.SerializedObject(discovery);
+            var nodes = setup.FindProperty("_revealOnDialogue");
+            nodes.arraySize = 1;
+            nodes.GetArrayElementAtIndex(0).objectReferenceValue = node;
+            setup.ApplyModifiedPropertiesWithoutUndo();
+            discovery.gameObject.SetActive(false);
+            var player = CreatePlayer();
+            new GameSession(_storage, "Game", () => 0).WithPlayer(player);
+            player.Discoveries.EnterDialogue(node);
+            Assert.IsTrue(discovery.IsDiscovered);
+            Assert.IsFalse(other.IsDiscovered);
+        }
+        finally
+        {
+            UnityEngine.Object.DestroyImmediate(node);
+        }
     }
 
     [Test]
