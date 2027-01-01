@@ -1,7 +1,7 @@
 <!-- AI: Track the mission HUD redesign, notification rules and Unity acceptance checks. -->
 # Mission and task UI roadmap
 
-**Unity 6000.x · Phase 1 implemented · Play Mode verification pending**
+**Unity 6000.x · Phases 1 and 2 implemented · Play Mode verification pending**
 
 Keep the player's view clear. Use the upper-left tracker for ongoing guidance, a cinematic title for mission events and a compact strip for task results.
 
@@ -26,16 +26,24 @@ The tracker uses a three-second hold and a 0.25-second fade. Inspector controls 
 
 ### Phase 1 implementation notes
 
-The tracker uses the existing task prefab, the Arvo title font and the same gradient helper as zone notifications. The mission factory now accepts concurrent timed objectives. The HUD shows the nearest active deadline, rounded up to whole seconds. A failed mission cancels remaining rows immediately while the failed row finishes its fade. Mission and task messages still use BottomTypewriter.
+The tracker uses the existing task prefab, the Arvo title font and the same gradient helper as zone notifications. The mission factory now accepts concurrent timed objectives. The HUD shows the nearest active deadline, rounded up to whole seconds. A failed mission cancels remaining rows immediately while the failed row finishes its fade. Phase 1 retained BottomTypewriter for both mission and task messages.
 
 GameCore, EditorTests and PlayModeTests compiled against Unity 6000.3.10f1. Nine isolated countdown checks passed. The new MissionTrackerTests still need a Play Mode run.
 
 ## Phase 2 — Cinematic mission announcements
 
-- [ ] Use MissionManager's start and completion events. Replace its BottomTypewriter calls with a top-center view showing a status icon, short horizontal rules, uppercase status, large ivory title and optional message.
-- [ ] Read StartMessage, SuccessMessage and FailureMessage from existing mission data. Show the title and status when the message is blank.
-- [ ] Reserve room for a visible countdown, health bar and tracker. Use a soft dark gradient and text shadow. Keep the horizon clear.
-- [ ] On mission end, briefly mark the final row and fade the tracker as the result appears. Prioritize a result over a still-visible start announcement.
+- [x] Use MissionManager's start and completion events. Replace its BottomTypewriter calls with a top-center view showing a status icon, short horizontal rules, uppercase status, large ivory title and optional message.
+- [x] Read StartMessage, SuccessMessage and FailureMessage from existing mission data. Show the title and status when the message is blank.
+- [x] Reserve room for a visible countdown, health bar and tracker. Use a soft dark gradient and text shadow. Keep the horizon clear.
+- [x] On mission end, briefly mark the final row and fade the tracker as the result appears. Prioritize a result over a still-visible start announcement.
+
+### Phase 2 implementation notes
+
+One top-center announcement replaces the previous one immediately. Starts and successes hold for five seconds, failures for six. The heading and mission name remain visible without a message. The announcement uses the tracker title font and shared HUD colors. The map and mission symbols share the same drawing primitives.
+
+The announcement sits below an active countdown and moves up when it clears. At mission end the tracker holds the final result for 0.9 seconds and fades over 0.4 seconds. Starting another mission resets the fade. Only task messages still use BottomTypewriter in the mission system. Pagination and adjustable timing remain in Phase 4.
+
+GameCore, EditorTests and PlayModeTests compiled. Six isolated content checks and nine countdown checks passed. Play Mode verification is pending for announcement placement, blank messages, result replacement and tracker fading.
 
 ## Phase 3 — Task updates and result priority
 

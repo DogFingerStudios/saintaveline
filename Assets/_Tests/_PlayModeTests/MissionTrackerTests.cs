@@ -105,7 +105,7 @@ public sealed class MissionTrackerTests
         var failed = _mission.Tasks[1];
         failed.State = TaskState.Failed;
         _tracker.CompleteTask(failed);
-        _tracker.EndMission();
+        _tracker.EndMission(Result(false));
         var rows = _canvas.GetComponentsInChildren<TaskLabelController>();
         Assert.AreEqual(1, rows.Length);
         Assert.IsNotNull(rows[0].transform.Find("Result/Cross"));
@@ -113,6 +113,78 @@ public sealed class MissionTrackerTests
         _tracker.AddMission(new Mission(_data, default));
         Assert.IsTrue(_tracker.MissionDescription.gameObject.activeSelf);
         Assert.IsEmpty(_canvas.GetComponentsInChildren<TaskLabelController>());
+    }
+
+    private sealed class FinalTask : Task
+    {
+        public FinalTask(TaskSO data) : base(data)
+        {
+        }
+
+        public void Finish(bool success)
+        {
+            Complete(success);
+        }
+    }
+
+    private Mission Result(bool success)
+    {
+        _data.ConcurrentTasks = false;
+        var data = _data.Tasks[0];
+        data.StartMessage = data.SuccessMessage = data.FailureMessage = string.Empty;
+        var final = new FinalTask(data);
+        var mission = new Mission(_data, default);
+        mission.Tasks.Add(final);
+        mission.StartMission();
+        final.Finish(success);
+        return mission;
+    }
+
+    [UnityTest]
+    public IEnumerator StartLeavesRoomForTimerAndOmitsBlankMessage()
+    {
+        var panel = (RectTransform)_canvas.transform.Find("Mission announcement");
+        _data.StartMessage = "   ";
+        _tracker.AddMission(new Mission(_data, default));
+        var timer = Label("Timer");
+        _tracker.SetCountdown(timer);
+        yield return null;
+        Assert.AreEqual("MISSION STARTED", panel.Find("Status").GetComponent<TextMeshProUGUI>().text);
+        Assert.AreEqual(_data.Name, panel.Find("Title").GetComponent<TextMeshProUGUI>().text);
+        Assert.IsFalse(panel.Find("Message").gameObject.activeSelf);
+        float timedY = panel.anchoredPosition.y;
+        timer.enabled = false;
+        yield return null;
+        Assert.Greater(panel.anchoredPosition.y, timedY);
+    }
+
+    [TestCase(true, "MISSION COMPLETE", "Home safe")]
+    [TestCase(false, "MISSION FAILED", "Curfew began")]
+    public void ResultReplacesStart(bool success, string status, string message)
+    {
+        _data.SuccessMessage = "Home safe";
+        _data.FailureMessage = "Curfew began";
+        _tracker.EndMission(Result(success));
+        var panel = _canvas.transform.Find("Mission announcement");
+        Assert.AreEqual(status, panel.Find("Status").GetComponent<TextMeshProUGUI>().text);
+        Assert.AreEqual(message, panel.Find("Message").GetComponent<TextMeshProUGUI>().text);
+        Assert.IsTrue(panel.Find("Message").gameObject.activeSelf);
+    }
+
+    [UnityTest]
+    public IEnumerator TrackerFadesBeforeResultExpires()
+    {
+        var task = _mission.Tasks[0];
+        task.State = TaskState.Completed;
+        _tracker.CompleteTask(task);
+        _tracker.EndMission(Result(true));
+        Assert.IsTrue(_tracker.MissionOverlayPanel.activeSelf);
+        yield return new WaitForSeconds(1.5f);
+        Assert.IsFalse(_tracker.MissionOverlayPanel.activeSelf);
+        var panel = _canvas.transform.Find("Mission announcement");
+        Assert.IsTrue(panel.gameObject.activeSelf);
+        yield return new WaitForSeconds(4.3f);
+        Assert.IsFalse(panel.gameObject.activeSelf);
     }
 }
 #endif

@@ -5,6 +5,8 @@ using UnityEngine.UI;
 
 internal static class HudPanelStyle
 {
+    public static readonly Color Gold = new Color32(255, 209, 88, 255);
+    public static readonly Color Coral = new Color32(255, 138, 121, 255);
     public static readonly Color Mint = new Color32(163, 215, 187, 255);
     public static readonly Color Ivory = new Color32(244, 242, 228, 255);
     public static readonly Color Ink = new Color32(9, 32, 30, 255);

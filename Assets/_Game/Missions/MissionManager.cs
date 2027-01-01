@@ -74,7 +74,9 @@ public class MissionManager : MonoBehaviour
         _currentMission.OnTaskStarted += _missionOverlay.AddTask;
         _currentMission.OnTaskCompleted += _missionOverlay.CompleteTask;
 
-        _missionOverlay.AddMission(_currentMission);
+        _missionOverlay.SetCountdown(_taskTimerText);
+        OnMissionStarted += _missionOverlay.AddMission;
+        OnMissionCompleted += _missionOverlay.EndMission;
         _currentMission.StartMission();
     }
 
@@ -122,11 +124,6 @@ public class MissionManager : MonoBehaviour
 
     void MissionStartedHandler(Mission mission)
     {
-        if (mission.StartMessage != string.Empty)
-        {
-            BottomTypewriter.Instance.Enqueue(mission.StartMessage);
-        }
-
         this.OnMissionStarted?.Invoke(mission);
     }
 
@@ -137,22 +134,12 @@ public class MissionManager : MonoBehaviour
             throw new Exception("_currentMission is null in MissionCompleteHandler.");
         }
 
-        if (mission.State == MissionState.Completed
-                && !mission.SuccessMessage.Equals(string.Empty))
-        {
-            BottomTypewriter.Instance.Enqueue(mission.SuccessMessage);
-        }
-        else if (mission.State == MissionState.Failed
-                && !mission.FailureMessage.Equals(string.Empty))
-        {
-            BottomTypewriter.Instance.Enqueue(mission.FailureMessage);
-        }
-
         mission.OnTaskStarted -= _missionOverlay.AddTask;
         mission.OnTaskCompleted -= _missionOverlay.CompleteTask;
-        _missionOverlay.EndMission();
         UpdateCountdown(null);
         this.OnMissionCompleted?.Invoke(mission);
+        OnMissionStarted -= _missionOverlay.AddMission;
+        OnMissionCompleted -= _missionOverlay.EndMission;
         _currentMission = null;
     }
 }

@@ -16,6 +16,15 @@ public class MissionOverlayController : MonoBehaviour
     private readonly Dictionary<Task, TaskLabelController> _overlayTasks = new();
     private Texture2D _gradient;
     private bool _ended;
+    private MissionAnnouncement _announcement;
+    private CanvasGroup _tracker;
+    private TextMeshProUGUI _countdown;
+    private float _fadeStart;
+
+    internal void SetCountdown(TextMeshProUGUI countdown)
+    {
+        _countdown = countdown;
+    }
 
     private void Awake()
     {
@@ -46,6 +55,9 @@ public class MissionOverlayController : MonoBehaviour
         StyleLabel(MissionDescription, 21f);
         var divider = HudPanelStyle.Image("Divider", TaskListParent, HudPanelStyle.Border);
         divider.gameObject.AddComponent<LayoutElement>().preferredHeight = 1.5f;
+        _tracker = MissionOverlayPanel.AddComponent<CanvasGroup>();
+        _tracker.blocksRaycasts = false;
+        _announcement = new MissionAnnouncement((RectTransform)TaskListParent.parent, MissionTitle.font);
         MissionOverlayPanel.SetActive(false);
     }
 
@@ -62,14 +74,21 @@ public class MissionOverlayController : MonoBehaviour
         label.richText = false;
     }
 
-    public void AddMission(Mission mission)
+    private void ClearRows()
     {
         foreach (var row in _overlayTasks.Values)
         {
             row.Dismiss();
         }
         _overlayTasks.Clear();
+    }
+
+    public void AddMission(Mission mission)
+    {
+        ClearRows();
         _ended = false;
+        _tracker.alpha = 1f;
+        _announcement.Show(mission, MissionState.InProgress);
         MissionTitle.text = mission.Name;
         MissionDescription.text = mission.Data.ShortDescription;
         MissionDescription.gameObject.SetActive(!string.IsNullOrWhiteSpace(mission.Data.ShortDescription));
@@ -98,9 +117,11 @@ public class MissionOverlayController : MonoBehaviour
         }
     }
 
-    public void EndMission()
+    public void EndMission(Mission mission)
     {
         _ended = true;
+        _announcement.Show(mission, mission.State);
+        _fadeStart = Time.time + .9f;
         // AI: Concurrent failure cancels siblings without a completion event.
         foreach (var task in new List<Task>(_overlayTasks.Keys))
         {
@@ -122,8 +143,25 @@ public class MissionOverlayController : MonoBehaviour
         }
     }
 
+    private void LateUpdate()
+    {
+        _announcement.Tick(_countdown != null && _countdown.isActiveAndEnabled);
+        if (!_ended || !MissionOverlayPanel.activeSelf || Time.time < _fadeStart)
+        {
+            return;
+        }
+
+        _tracker.alpha = 1f - Mathf.SmoothStep(0, 1, (Time.time - _fadeStart) / .4f);
+        if (_tracker.alpha <= 0f)
+        {
+            MissionOverlayPanel.SetActive(false);
+            ClearRows();
+        }
+    }
+
     private void OnDestroy()
     {
+        _announcement?.Dispose();
         Destroy(_gradient);
     }
 }

@@ -5,8 +5,6 @@ using UnityEngine;
 
 public class TaskLabelController : MonoBehaviour
 {
-    private static readonly Color _gold = new Color32(255, 209, 88, 255);
-    private static readonly Color _coral = new Color32(255, 138, 121, 255);
     private const float _hold = 3f;
     private const float _fade = .25f;
 
@@ -35,12 +33,12 @@ public class TaskLabelController : MonoBehaviour
         badge.rectTransform.anchorMin = badge.rectTransform.anchorMax = new Vector2(1, .5f);
         badge.rectTransform.sizeDelta = new Vector2(60, 26);
         badge.rectTransform.anchoredPosition = new Vector2(-46, 0);
-        HudPanelStyle.Label(badge, 17f, _gold);
+        HudPanelStyle.Label(badge, 17f, HudPanelStyle.Gold);
         badge.alignment = TextAlignmentOptions.Right;
         badge.characterSpacing = 6f;
         badge.text = "NEW";
 
-        _icon = Box(transform, "Diamond", _gold, 11, 0, 17, 17, 45);
+        _icon = Box(transform, "Diamond", HudPanelStyle.Gold, 11, 0, 17, 17, 45);
         Box(_icon, "Inset", HudPanelStyle.Ink, 0, 0, 11, 11);
         _deadline = Time.time + _hold;
     }
@@ -56,7 +54,7 @@ public class TaskLabelController : MonoBehaviour
         RemoveHighlight();
         _icon.gameObject.SetActive(false);
         bool success = state == TaskState.Completed;
-        _label.color = success ? HudPanelStyle.Mint : _coral;
+        _label.color = success ? HudPanelStyle.Mint : HudPanelStyle.Coral;
         var box = Box(transform, "Result", _label.color, 11, 0, 22, 22);
         if (success)
         {
