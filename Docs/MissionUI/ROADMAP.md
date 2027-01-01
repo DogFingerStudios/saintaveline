@@ -1,0 +1,60 @@
+<!-- AI: Track the mission HUD redesign, notification rules and Unity acceptance checks. -->
+# Mission and task UI roadmap
+
+**Unity 6000.x · Phase 1 implemented · Play Mode verification pending**
+
+Keep the player's view clear. Use the upper-left tracker for ongoing guidance, a cinematic title for mission events and a compact strip for task results.
+
+| Event | Presentation | Accent | Default hold |
+| --- | --- | --- | --- |
+| Mission started | Top center, diamond | Gold | 5 s |
+| Mission complete | Top center, circled check | Mint | 5 s |
+| Mission failed | Top center, circled cross | Coral | 6 s |
+| Task started | Tracker row with NEW | Gold | 3 s highlight |
+| Task complete | Bottom center, checked square | Mint | 3 s |
+| Task failed | Bottom center, crossed square | Coral | 4 s |
+
+The tracker uses a three-second hold and a 0.25-second fade. Inspector controls are planned for Phase 4. A task failure currently ends the mission in both task handlers. The mission result takes precedence. A standalone failure strip applies only if gameplay permits a nonterminal failure in the future. This work preserves mission rules.
+
+## Phase 1 — Upper-left tracker
+
+- [x] Reuse MissionOverlayController, TaskLabelController, the task prefab and HudPanelStyle. Use the mission name as the heading, followed by the short description and a divider. Omit empty descriptions.
+- [x] Use a translucent pine gradient, mint left border and ivory lettering. Replace continuous pulsing with a gold diamond and temporary NEW highlight. Keep active rows readable after the highlight ends.
+- [x] Show all active parallel tasks. Mark finished rows with a mint check or coral cross and fade them out after three seconds. Remove retired rows from the layout and task dictionary.
+- [x] Preserve the countdown and map markers. Completing an unrelated parallel task must leave the active countdown visible.
+- [x] Reset the tracker between missions. Keep existing message delivery until each replacement is ready.
+
+### Phase 1 implementation notes
+
+The tracker uses the existing task prefab, the Arvo title font and the same gradient helper as zone notifications. The mission factory now accepts concurrent timed objectives. The HUD shows the nearest active deadline, rounded up to whole seconds. A failed mission cancels remaining rows immediately while the failed row finishes its fade. Mission and task messages still use BottomTypewriter.
+
+GameCore, EditorTests and PlayModeTests compiled against Unity 6000.3.10f1. Nine isolated countdown checks passed. The new MissionTrackerTests still need a Play Mode run.
+
+## Phase 2 — Cinematic mission announcements
+
+- [ ] Use MissionManager's start and completion events. Replace its BottomTypewriter calls with a top-center view showing a status icon, short horizontal rules, uppercase status, large ivory title and optional message.
+- [ ] Read StartMessage, SuccessMessage and FailureMessage from existing mission data. Show the title and status when the message is blank.
+- [ ] Reserve room for a visible countdown, health bar and tracker. Use a soft dark gradient and text shadow. Keep the horizon clear.
+- [ ] On mission end, briefly mark the final row and fade the tracker as the result appears. Prioritize a result over a still-visible start announcement.
+
+## Phase 3 — Task updates and result priority
+
+- [ ] Route task presentation through the existing task callbacks. Remove the three direct BottomTypewriter calls in Task.cs. Keep inventory, observations and other messages unchanged.
+- [ ] Show authored task start instructions under the highlighted tracker row. Display task results in a dark bottom-center strip with a status icon, label, thin divider and task name. Allow an optional second line for result text.
+- [ ] Resolve task results after the owning mission finishes its update. Serial handlers report a task before starting the next task or ending the mission. Concurrent handlers can defer the mission result until the end of ManualUpdate.
+- [ ] Queue distinct results in order. When a mission ends, suppress its redundant final strip and discard stale queued results for that mission. Preserve a useful final task explanation if the mission result has no message.
+- [ ] Defer strips during dialogue and avoid vehicle prompts. Keep the new objective visible in the tracker while the previous result is displayed.
+
+## Phase 4 — Timing, layout and verification
+
+- [ ] Share animation, text measurement and timing logic across views. Expose hold durations, fade and slide settings through the Inspector. Freeze notification time while paused.
+- [ ] Wrap mission text at approximately 45% of available width. Show up to four lines per page and crossfade longer messages under a fixed heading. Extend holds by reading length. Wrap or paginate long task text without clipping.
+- [ ] Clear pending notifications on session changes. Test event ordering, empty messages, cancellation and timing independently of rendering.
+
+### Top five Play Mode checks
+
+1. [ ] Start Welcome Home. Verify the tracker, first objective, title and countdown fit together without a lower-left notice.
+2. [ ] Finish a nonfinal task. Verify one bottom strip, a fading completed row and a highlighted next objective.
+3. [ ] Complete or fail the final task in both serial and concurrent missions. Verify one mission result and no duplicate task strip.
+4. [ ] Finish several parallel objectives together. Verify result order, remaining rows, map markers and the active timer.
+5. [ ] Test long and empty messages, pause, dialogue, vehicle prompts and scene reload at different aspect ratios. Check for overlap, clipped text and stale messages.

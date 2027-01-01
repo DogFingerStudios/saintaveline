@@ -31,17 +31,7 @@ public sealed class ZoneNotificationUI : MonoBehaviour
         _group.blocksRaycasts = false;
         _group.interactable = false;
         var background = panel.GetComponent<RawImage>();
-        background.raycastTarget = false;
-        _gradient = new Texture2D(4, 1, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp };
-        _gradient.SetPixels(new[] { Color.white, Color.white, Color.white, new Color(1, 1, 1, 0) });
-        _gradient.Apply(false, true);
-        background.texture = _gradient;
-        background.color = HudPanelStyle.Ink;
-        var accent = HudPanelStyle.Image("Accent", _strip, HudPanelStyle.Mint).rectTransform;
-        accent.anchorMin = Vector2.zero;
-        accent.anchorMax = Vector2.up;
-        accent.offsetMin = Vector2.zero;
-        accent.offsetMax = new Vector2(6, 0);
+        _gradient = HudPanelStyle.FadingPanel(background, HudPanelStyle.Ink, 6f);
         _title = Label("Location", 27, HudPanelStyle.Ivory, 0);
         _heading = Label("Discovery", 18, HudPanelStyle.Mint, 46);
         _heading.text = "LOCATION DISCOVERED";
