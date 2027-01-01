@@ -13,6 +13,9 @@ public enum ZoneNotificationMode
 [CreateAssetMenu(fileName = "NewZone", menuName = "Game/Zone")]
 public class ZoneData : ScriptableObject
 {
+    [SerializeField, HideInInspector] private string _locationId = System.Guid.NewGuid().ToString("N");
+    public string LocationId => _locationId;
+
     public string Name = null!;
     [TextArea] public string Description = null!;
 
@@ -40,3 +43,31 @@ public class ZoneData : ScriptableObject
         };
     }
 }
+
+#if UNITY_EDITOR
+// AI: Copy the asset GUID into new or duplicated locations so builds need no editor API.
+internal sealed class ZoneIdentityImporter : UnityEditor.AssetPostprocessor
+{
+    private static void OnPostprocessAllAssets(string[] imported, string[] deleted, string[] moved, string[] previous)
+    {
+        foreach (string path in imported)
+        {
+            if (!path.EndsWith(".asset", System.StringComparison.OrdinalIgnoreCase) ||
+                UnityEditor.AssetDatabase.GetMainAssetTypeAtPath(path) != typeof(ZoneData))
+            {
+                continue;
+            }
+
+            var zone = UnityEditor.AssetDatabase.LoadAssetAtPath<ZoneData>(path);
+            string guid = UnityEditor.AssetDatabase.AssetPathToGUID(path);
+            if (zone && zone.LocationId != guid)
+            {
+                var serialized = new UnityEditor.SerializedObject(zone);
+                serialized.FindProperty("_locationId").stringValue = guid;
+                serialized.ApplyModifiedPropertiesWithoutUndo();
+                UnityEditor.AssetDatabase.SaveAssetIfDirty(zone);
+            }
+        }
+    }
+}
+#endif

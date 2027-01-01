@@ -1,4 +1,4 @@
-// AI: Verify zone precedence, delayed discovery and return notifications with a controlled clock.
+// AI: Verify zone precedence, saved discoveries, entry delays and return notifications with a controlled clock.
 using System.Collections.Generic;
 using NUnit.Framework;
 using UnityEditor;
@@ -137,6 +137,46 @@ public sealed class ZoneManagerTests
         _manager.OnTriggerExit(second);
         Visit(70);
         Assert.That(_messages.Count, Is.EqualTo(1));
+    }
+
+    [Test]
+    public void RestoredNestedLocationUsesReturnStyleBeforeParentDiscovery()
+    {
+        var town = Volume(10);
+        var park = Volume(20);
+        _manager.OnTriggerEnter(park);
+        Visit(0);
+        var saved = _manager.CaptureDiscoveries();
+        Assert.That(saved, Is.EqualTo(new[] { _assets[1].LocationId }));
+        _assets[1].Name = "Renamed park";
+        _manager.RestoreDiscoveries(saved);
+        _manager.OnTriggerEnter(town);
+        _manager.OnTriggerEnter(park);
+        Visit(1);
+        Assert.That(_messages[1], Is.EqualTo((_assets[1], false, 2f)));
+        Assert.That(_discoveries.Count, Is.EqualTo(1));
+        _manager.OnTriggerExit(park);
+        Visit(2);
+        Assert.That(_messages[2], Is.EqualTo((_assets[0], true, 4f)));
+    }
+
+    [Test]
+    public void SwitchingHistoryCancelsPendingEntryAndReplacesVisits()
+    {
+        var old = Volume(10);
+        var next = Volume(20);
+        _manager.OnTriggerEnter(old);
+        Visit(0);
+        _manager.OnTriggerEnter(next);
+        _manager.Evaluate(1);
+        _manager.RestoreDiscoveries(System.Array.Empty<string>());
+        Visit(2);
+        Assert.That(_manager.CurrentZone, Is.Null);
+        Assert.That(_manager.CaptureDiscoveries(), Is.Empty);
+        Assert.That(_discoveries.Count, Is.EqualTo(1));
+        _manager.OnTriggerEnter(old);
+        Visit(3);
+        Assert.That(_messages[1], Is.EqualTo((_assets[0], true, 4f)));
     }
 
     [TestCase(ZoneNotificationMode.Disabled, 0, false)]

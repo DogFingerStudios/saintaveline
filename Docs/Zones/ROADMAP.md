@@ -1,7 +1,7 @@
 <!-- AI: Track zone selection, discovery notifications, persistence and map integration for Saint Aveline. -->
 # Zone discovery roadmap
 
-**Unity 6000.x · Phase 1 implemented · Play Mode verification pending**
+**Unity 6000.x · Phases 1–2 implemented · Unity verification pending**
 
 The highest-priority active zone identifies the player's location. Notification settings control what the player sees. They never change which zone wins.
 
@@ -53,8 +53,21 @@ Use Downtown (0), Xa-1 Pier (10) and Waterfront Pub (20) as an illustrative nest
 
 ## Phase 2 — Save discovery history
 
-- [ ] Give each location a stable identifier. Store discovered IDs per save slot through the existing save system.
-- [ ] Restore history before announcing the loaded location. Test new games, older saves, slot changes and loading inside nested zones.
+- [x] Store the Unity asset GUID on each `ZoneData`. New and duplicated assets receive their own IDs on import. Keep the asset’s .meta file when moving or renaming it.
+- [x] Save sorted, unique discovery IDs in `player.body` version 3. Validate them before applying the save and preserve unknown valid IDs.
+- [x] Start new games and legacy player versions 1–2 with empty discovery history. Replace history, pending entries and cooldowns on load.
+- [x] Restore before applying the player pose and defer zone evaluation during loading. Rebuild overlap membership from physics callbacks and select the highest priority as in Phase 1.
+- [x] Verify all ten asset IDs and compile GameCore and EditorTests. Standalone checks passed for nested visits, history replacement, player data round trips, legacy migration and invalid IDs using substitute Unity APIs.
+
+Only discoveries persist. The first visit to a known location after loading uses the return style immediately after the entry delay. The configured revisit cooldown applies again after that announcement.
+
+### Unity acceptance checks
+
+- [ ] Run ZoneManagerTests and WorldPersistenceTests in Edit Mode, including the two-slot save and load test.
+- [ ] Save at Xa-1 Pier and continue. Confirm the name appears without the discovery heading or sound.
+- [ ] Load inside Steward’s Rest Park and verify Downtown remains suppressed until the player leaves the park.
+- [ ] Alternate slots with different discoveries, then start a new game. Check for leaked history or pending labels.
+- [ ] Load an older save, verify its existing waypoints, discover a zone, save and reload.
 
 ## Phase 3 — Optional map markers
 

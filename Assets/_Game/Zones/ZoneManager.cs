@@ -1,4 +1,4 @@
-// AI: Select the active zone and track delayed discoveries and repeat notifications per location.
+// AI: Select the active zone and track saved discoveries separately from session cooldowns.
 using System;
 using System.Collections.Generic;
 using UnityEngine;
@@ -6,7 +6,7 @@ using UnityEngine;
 public class ZoneManager : MonoBehaviour
 {
     private readonly List<(Collider Trigger, Zone Zone)> _activeZones = new();
-    private readonly Dictionary<ZoneData, double> _visits = new();
+    private readonly Dictionary<string, double> _visits = new(StringComparer.Ordinal);
     private ZoneData _location;
     private double _due = double.PositiveInfinity;
 
@@ -14,6 +14,26 @@ public class ZoneManager : MonoBehaviour
     public event Action<ZoneData> LocationChanged;
     public event Action<ZoneData> LocationDiscovered;
     public event Action<ZoneData, bool, float> NotificationRequested;
+
+    internal string[] CaptureDiscoveries()
+    {
+        var ids = new string[_visits.Count];
+        _visits.Keys.CopyTo(ids, 0);
+        Array.Sort(ids, StringComparer.Ordinal);
+        return ids;
+    }
+
+    internal void RestoreDiscoveries(string[] ids)
+    {
+        // AI: Discard triggers from the old pose. Enter and stay callbacks rebuild membership.
+        _activeZones.Clear();
+        Select(null, 0);
+        _visits.Clear();
+        foreach (string id in ids)
+        {
+            _visits.Add(id, double.NegativeInfinity);
+        }
+    }
 
     internal void OnTriggerEnter(Collider other)
     {
@@ -49,7 +69,10 @@ public class ZoneManager : MonoBehaviour
     private void LateUpdate()
     {
         // AI: Resolve all physics callbacks together before announcing any location.
-        Evaluate(Time.timeAsDouble);
+        if (!SceneLoader.IsLoading)
+        {
+            Evaluate(Time.timeAsDouble);
+        }
     }
 
     internal void Evaluate(double now)
@@ -78,14 +101,14 @@ public class ZoneManager : MonoBehaviour
 
         _due = double.PositiveInfinity;
         var location = _location;
-        bool first = !_visits.TryGetValue(location, out double last);
+        bool first = !_visits.TryGetValue(location.LocationId, out double last);
         if (!first && now - last < location.RevisitCooldown)
         {
             return;
         }
 
         float duration = location.Duration(first, out bool heading);
-        _visits[location] = duration > 0 ? now : double.NegativeInfinity;
+        _visits[location.LocationId] = duration > 0 ? now : double.NegativeInfinity;
         if (first)
         {
             LocationDiscovered?.Invoke(location);
