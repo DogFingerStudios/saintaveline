@@ -24432,22 +24432,6 @@ PrefabInstance:
       propertyPath: m_Enabled
       value: 0
       objectReference: {fileID: 0}
-    - target: {fileID: 7372389442317748442, guid: a2b5870c8eacfc54180c7dd032aff380, type: 3}
-      propertyPath: _priority
-      value: 20
-      objectReference: {fileID: 0}
-    - target: {fileID: 7372389442317748442, guid: a2b5870c8eacfc54180c7dd032aff380, type: 3}
-      propertyPath: _zoneName
-      value: "Steward\u2019s Rest Park"
-      objectReference: {fileID: 0}
-    - target: {fileID: 7372389442317748442, guid: a2b5870c8eacfc54180c7dd032aff380, type: 3}
-      propertyPath: _zoneDescription
-      value: 'Local records differ on whom this monument depicts.
-
-        It stands
-        instead for the role of stewardship itself, as understood by the people of
-        Saint Aveline after The Drift.'
-      objectReference: {fileID: 0}
     - target: {fileID: 7981640431565225457, guid: a2b5870c8eacfc54180c7dd032aff380, type: 3}
       propertyPath: _data
       value: 
@@ -29064,14 +29048,6 @@ PrefabInstance:
       propertyPath: m_Enabled
       value: 0
       objectReference: {fileID: 0}
-    - target: {fileID: 7372389442317748442, guid: a2b5870c8eacfc54180c7dd032aff380, type: 3}
-      propertyPath: _priority
-      value: 10
-      objectReference: {fileID: 0}
-    - target: {fileID: 7372389442317748442, guid: a2b5870c8eacfc54180c7dd032aff380, type: 3}
-      propertyPath: _zoneName
-      value: Downtown Saint Aveline
-      objectReference: {fileID: 0}
     - target: {fileID: 7981640431565225457, guid: a2b5870c8eacfc54180c7dd032aff380, type: 3}
       propertyPath: _data
       value: 
@@ -30456,6 +30432,7 @@ GameObject:
   - component: {fileID: 645656551}
   - component: {fileID: 645656550}
   - component: {fileID: 645656552}
+  - component: {fileID: 645656553}
   m_Layer: 5
   m_Name: MiniMapMask
   m_TagString: Untagged
@@ -30463,6 +30440,19 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
+--- !u!114 &645656553
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 645656548}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 14183846a1e647f7ab8c01df04deec81, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: GameCore::ZoneNotificationUI
+  _manager: {fileID: 1417590822}
 --- !u!224 &645656549
 RectTransform:
   m_ObjectHideFlags: 0
@@ -71247,14 +71237,6 @@ PrefabInstance:
       propertyPath: m_Enabled
       value: 0
       objectReference: {fileID: 0}
-    - target: {fileID: 7372389442317748442, guid: a2b5870c8eacfc54180c7dd032aff380, type: 3}
-      propertyPath: _priority
-      value: 10
-      objectReference: {fileID: 0}
-    - target: {fileID: 7372389442317748442, guid: a2b5870c8eacfc54180c7dd032aff380, type: 3}
-      propertyPath: _zoneName
-      value: Downtown Saint Aveline
-      objectReference: {fileID: 0}
     - target: {fileID: 7981640431565225457, guid: a2b5870c8eacfc54180c7dd032aff380, type: 3}
       propertyPath: _data
       value: 
@@ -73425,22 +73407,6 @@ PrefabInstance:
     - target: {fileID: 6880182088939083743, guid: a2b5870c8eacfc54180c7dd032aff380, type: 3}
       propertyPath: m_Enabled
       value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 7372389442317748442, guid: a2b5870c8eacfc54180c7dd032aff380, type: 3}
-      propertyPath: _priority
-      value: 20
-      objectReference: {fileID: 0}
-    - target: {fileID: 7372389442317748442, guid: a2b5870c8eacfc54180c7dd032aff380, type: 3}
-      propertyPath: _zoneName
-      value: "Steward\u2019s Rest Park"
-      objectReference: {fileID: 0}
-    - target: {fileID: 7372389442317748442, guid: a2b5870c8eacfc54180c7dd032aff380, type: 3}
-      propertyPath: _zoneDescription
-      value: 'Local records differ on whom this monument depicts.
-
-        It stands
-        instead for the role of stewardship itself, as understood by the people of
-        Saint Aveline after The Drift.'
       objectReference: {fileID: 0}
     - target: {fileID: 7981640431565225457, guid: a2b5870c8eacfc54180c7dd032aff380, type: 3}
       propertyPath: _data
@@ -94601,18 +94567,14 @@ PrefabInstance:
       propertyPath: m_Enabled
       value: 0
       objectReference: {fileID: 0}
-    - target: {fileID: 7372389442317748442, guid: a2b5870c8eacfc54180c7dd032aff380, type: 3}
-      propertyPath: _priority
-      value: 10
-      objectReference: {fileID: 0}
-    - target: {fileID: 7372389442317748442, guid: a2b5870c8eacfc54180c7dd032aff380, type: 3}
-      propertyPath: _zoneName
-      value: Trummersiel Dock
-      objectReference: {fileID: 0}
     - target: {fileID: 7981640431565225457, guid: a2b5870c8eacfc54180c7dd032aff380, type: 3}
       propertyPath: _data
       value: 
       objectReference: {fileID: 11400000, guid: ba4325a39a2de4093b35387b16b08f79, type: 2}
+    - target: {fileID: 7981640431565225457, guid: a2b5870c8eacfc54180c7dd032aff380, type: 3}
+      propertyPath: _priority
+      value: 10
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -94962,14 +94924,14 @@ PrefabInstance:
       propertyPath: m_Enabled
       value: 0
       objectReference: {fileID: 0}
-    - target: {fileID: 7372389442317748442, guid: a2b5870c8eacfc54180c7dd032aff380, type: 3}
+    - target: {fileID: 7981640431565225457, guid: a2b5870c8eacfc54180c7dd032aff380, type: 3}
       propertyPath: _priority
       value: 10
       objectReference: {fileID: 0}
-    - target: {fileID: 7372389442317748442, guid: a2b5870c8eacfc54180c7dd032aff380, type: 3}
-      propertyPath: _zoneName
-      value: Lowmark Island
-      objectReference: {fileID: 0}
+    - target: {fileID: 7981640431565225457, guid: a2b5870c8eacfc54180c7dd032aff380, type: 3}
+      propertyPath: _data
+      value:
+      objectReference: {fileID: 11400000, guid: 4854323d7dc2c4841914523a7f0ef9f2, type: 2}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -97949,18 +97911,14 @@ PrefabInstance:
       propertyPath: m_Enabled
       value: 0
       objectReference: {fileID: 0}
-    - target: {fileID: 7372389442317748442, guid: a2b5870c8eacfc54180c7dd032aff380, type: 3}
-      propertyPath: _priority
-      value: 10
-      objectReference: {fileID: 0}
-    - target: {fileID: 7372389442317748442, guid: a2b5870c8eacfc54180c7dd032aff380, type: 3}
-      propertyPath: _zoneName
-      value: Trummersiel Dock
-      objectReference: {fileID: 0}
     - target: {fileID: 7981640431565225457, guid: a2b5870c8eacfc54180c7dd032aff380, type: 3}
       propertyPath: _data
       value: 
       objectReference: {fileID: 11400000, guid: 56d7e9430f193b746a2235579520066e, type: 2}
+    - target: {fileID: 7981640431565225457, guid: a2b5870c8eacfc54180c7dd032aff380, type: 3}
+      propertyPath: _priority
+      value: 10
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -104217,14 +104175,6 @@ PrefabInstance:
     - target: {fileID: 6880182088939083743, guid: a2b5870c8eacfc54180c7dd032aff380, type: 3}
       propertyPath: m_Enabled
       value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 7372389442317748442, guid: a2b5870c8eacfc54180c7dd032aff380, type: 3}
-      propertyPath: _priority
-      value: 10
-      objectReference: {fileID: 0}
-    - target: {fileID: 7372389442317748442, guid: a2b5870c8eacfc54180c7dd032aff380, type: 3}
-      propertyPath: _zoneName
-      value: Downtown Saint Aveline
       objectReference: {fileID: 0}
     - target: {fileID: 7981640431565225457, guid: a2b5870c8eacfc54180c7dd032aff380, type: 3}
       propertyPath: _data
