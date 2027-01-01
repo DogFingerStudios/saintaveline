@@ -457,8 +457,7 @@ public partial class CodexOverlayController : MonoBehaviour
 }
 
 // AI: Draw chart details directly in the canvas so the grid and symbols stay sharp at any zoom.
-[RequireComponent(typeof(CanvasRenderer))]
-internal sealed class ChartMark : MaskableGraphic
+internal sealed class ChartMark : HudMark
 {
     public enum Shape
     {
@@ -570,41 +569,6 @@ internal sealed class ChartMark : MaskableGraphic
             Line(mesh, a - Vector2.right * 5, a + Vector2.right * 3, 1.4f, tick);
             Line(mesh, b - Vector2.right * 3, b + Vector2.right * 5, 1.4f, tick);
         }
-    }
-
-    private static Vector2 Unit(float radians) => new Vector2(Mathf.Cos(radians), Mathf.Sin(radians));
-
-    private static void Ring(VertexHelper mesh, float radius, float width, Color32 tint)
-    {
-        const float step = 2 * Mathf.PI / 56;
-        for (int i = 0; i < 56; i++)
-        {
-            Line(mesh, Unit(i * step) * radius, Unit((i + 1) * step) * radius, width, tint);
-        }
-    }
-
-    private static void Diamond(VertexHelper mesh, float radius, float width, Color32 tint)
-    {
-        const float step = Mathf.PI / 2;
-        for (int i = 0; i < 4; i++)
-        {
-            Line(mesh, Unit(i * step) * radius, Unit((i + 1) * step) * radius, width, tint);
-        }
-    }
-
-    private static void Line(VertexHelper mesh, Vector2 a, Vector2 b, float width, Color32 tint)
-    {
-        Vector2 direction = (b - a).normalized * (width / 2);
-        Vector2 offset = Vector2.Perpendicular(direction);
-        a -= direction * 0.4f;
-        b += direction * 0.4f;
-        int first = mesh.currentVertCount;
-        mesh.AddVert(a - offset, tint, Vector2.zero);
-        mesh.AddVert(a + offset, tint, Vector2.zero);
-        mesh.AddVert(b + offset, tint, Vector2.zero);
-        mesh.AddVert(b - offset, tint, Vector2.zero);
-        mesh.AddTriangle(first, first + 1, first + 2);
-        mesh.AddTriangle(first, first + 2, first + 3);
     }
 
     private static void Triangle(VertexHelper mesh, Vector2 a, Vector2 b, Vector2 c, Color32 tint)

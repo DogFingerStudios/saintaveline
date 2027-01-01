@@ -5,6 +5,8 @@ using UnityEngine.UI;
 
 internal static class HudPanelStyle
 {
+    public static readonly Color Gold = new Color32(255, 209, 88, 255);
+    public static readonly Color Coral = new Color32(255, 138, 121, 255);
     public static readonly Color Mint = new Color32(163, 215, 187, 255);
     public static readonly Color Ivory = new Color32(244, 242, 228, 255);
     public static readonly Color Ink = new Color32(9, 32, 30, 255);
@@ -20,6 +22,23 @@ internal static class HudPanelStyle
         image.raycastTarget = false;
         image.color = color;
         return image;
+    }
+
+    // AI: The owning view releases the generated texture when destroyed.
+    public static Texture2D FadingPanel(RawImage background, Color color, float width)
+    {
+        background.raycastTarget = false;
+        var gradient = new Texture2D(4, 1, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp };
+        gradient.SetPixels(new[] { Color.white, Color.white, Color.white, new Color(1, 1, 1, 0) });
+        gradient.Apply(false, true);
+        background.texture = gradient;
+        background.color = color;
+        var accent = Image("Accent", background.transform, Mint).rectTransform;
+        accent.anchorMin = Vector2.zero;
+        accent.anchorMax = Vector2.up;
+        accent.offsetMin = Vector2.zero;
+        accent.offsetMax = new Vector2(width, 0);
+        return gradient;
     }
 
     public static Image Decorate(Image panel)

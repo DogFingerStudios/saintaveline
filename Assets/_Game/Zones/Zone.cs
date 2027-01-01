@@ -1,3 +1,4 @@
+// AI: Define a trigger volume and its selection priority within overlapping locations.
 #nullable enable
 using UnityEngine;
 

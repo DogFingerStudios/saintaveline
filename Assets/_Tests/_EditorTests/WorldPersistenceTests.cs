@@ -1,4 +1,4 @@
-// AI: Exercise clock, weather, world objects, loose pickups, vehicle cargo, player waypoints, inventory transfers, traversal and NPC behavior and persistence with isolated saves, plus Editor overlay controls.
+// AI: Exercise clock, weather, world objects, loose pickups, vehicle cargo, player waypoints and zone discoveries, inventory transfers, traversal and NPC behavior and persistence with isolated saves, plus Editor overlay controls.
 using System;
 using System.IO;
 using System.Reflection;
@@ -198,6 +198,75 @@ public sealed class WorldPersistenceTests
             "Assets/_Game/VFX/AreaSelectionMarker/AreaSelectionMarker.prefab");
         setup.ApplyModifiedPropertiesWithoutUndo();
         return labeler;
+    }
+
+    [Test]
+    public void ZoneHistoryFollowsTheSelectedSlotAndResetsForNewGames()
+    {
+        var player = CreatePlayer();
+        var manager = player.gameObject.AddComponent<ZoneManager>();
+        var session = new GameSession(_storage, "Game", () => 0).WithPlayer(player);
+        var first = new[] { Guid.NewGuid().ToString("N") };
+        var second = new[] { Guid.NewGuid().ToString("N") };
+        manager.RestoreDiscoveries(first);
+        var slotA = session.Save("First pier");
+        manager.RestoreDiscoveries(second);
+        var slotB = session.Save("Second pier");
+
+        void CheckSlot(Guid id, string[] expected)
+        {
+            var slot = System.Linq.Enumerable.First(_storage.Discover().Slots, item => item.Id == id);
+            new SessionLoad(_storage, slot, "Game", () => 0).Complete("Game", player);
+            Assert.That(manager.CaptureDiscoveries(), Is.EqualTo(expected));
+        }
+
+        CheckSlot(slotA, first);
+        CheckSlot(slotB, second);
+        new GameSession(_storage, "Game", () => 0).WithPlayer(player);
+        Assert.That(manager.CaptureDiscoveries(), Is.Empty);
+    }
+
+    [TestCase(1)]
+    [TestCase(2)]
+    public void LegacyPlayerSectionsClearZoneHistory(int version)
+    {
+        var player = CreatePlayer();
+        var manager = player.gameObject.AddComponent<ZoneManager>();
+        var body = new PlayerPersistence();
+        body.Bind(player);
+        manager.RestoreDiscoveries(new[] { Guid.NewGuid().ToString("N") });
+        string json = @"{""Version"":" + version + @",""Rotation"":{""w"":1},""Health"":100,""MaxHealth"":100,""Waypoints"":[]}";
+        body.PrepareRestore(json)();
+        Assert.That(manager.CaptureDiscoveries(), Is.Empty);
+    }
+
+    [TestCase("invalid")]
+    [TestCase("duplicate")]
+    public void InvalidZoneIdsFailBeforeRestoringPlayer(string issue)
+    {
+        var player = CreatePlayer();
+        var manager = player.gameObject.AddComponent<ZoneManager>();
+        var body = new PlayerPersistence();
+        body.Bind(player);
+        string id = Guid.NewGuid().ToString("N");
+        manager.RestoreDiscoveries(new[] { id });
+        var state = body.ReadState(body.CaptureState());
+        state.DiscoveredZones = issue == "duplicate" ? new[] { id, id } : new[] { "invalid" };
+        Assert.Throws<InvalidDataException>(() => body.PrepareRestore(JsonUtility.ToJson(state)));
+        Assert.That(manager.CaptureDiscoveries(), Is.EqualTo(new[] { id }));
+    }
+
+    [Test]
+    public void ZoneAssetIdentitiesMatchTheirMetadata()
+    {
+        var guids = UnityEditor.AssetDatabase.FindAssets("t:ZoneData", new[] { "Assets/_Game/Zones" });
+        Assert.That(guids, Is.Not.Empty);
+        foreach (string guid in guids)
+        {
+            var path = UnityEditor.AssetDatabase.GUIDToAssetPath(guid);
+            var data = UnityEditor.AssetDatabase.LoadAssetAtPath<ZoneData>(path);
+            Assert.That(data.LocationId, Is.EqualTo(guid), path);
+        }
     }
 
     [Test]

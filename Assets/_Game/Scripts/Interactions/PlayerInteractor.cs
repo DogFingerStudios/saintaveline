@@ -35,6 +35,8 @@ public class PlayerInteractor : MonoBehaviour
     public Color highlightColor = Color.green;
     public TextMeshProUGUI? helpTextUI;
     private InteractionPanel? _panel;
+    internal RectTransform? VisibleHint => helpTextUI && helpTextUI.isActiveAndEnabled && _panel != null
+        ? (RectTransform)helpTextUI.transform.parent : null;
     private Camera _camera = null!;
     private Collider? _focusCollider;
     private Vector3 _localHit;

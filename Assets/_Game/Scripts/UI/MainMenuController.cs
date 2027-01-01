@@ -110,7 +110,7 @@ public class MainMenuController : MonoBehaviour
         if (screen != null)
         {
             _browser = new SaveGameDialog(screen, _menuBackground, _storage, () => CloseDialog(button),
-                slot => SceneLoader.LoadSave(_panelSettings, _storage, slot, _browser.ShowError));
+                slot => SceneLoader.LoadSave(_panelSettings, _storage, slot, _browser.ShowError), SaveGameDialog.Mode.Load);
             if (error != null)
             {
                 _browser.ShowError(error);

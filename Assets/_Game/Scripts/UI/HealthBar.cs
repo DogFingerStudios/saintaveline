@@ -1,4 +1,4 @@
-// AI: Bind the player's fixed health track to health changes.
+// AI: Keep the player's health track at the safe upper-right corner and update its fill.
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -10,6 +10,8 @@ public class HealthBar : MonoBehaviour
 
     private GameEntity _entity;
     private RectTransform _rect;
+    private RectTransform _canvasRect;
+    private Vector2 _cornerOffset;
 
     private static readonly Color _healthy = new Color32(80, 242, 16, 255);
     private static readonly Color _wounded = new Color32(255, 204, 0, 255);
@@ -24,22 +26,33 @@ public class HealthBar : MonoBehaviour
         }
 
         _rect = (RectTransform)transform;
+        _canvasRect = (RectTransform)_rect.parent;
+        _cornerOffset = _rect.anchoredPosition;
         _entity.OnHealthChanged += UpdateBar;
         _healthSlider.minValue = 0f;
         UpdateBar(_entity.Health);
     }
 
-    private void OnEnable()
+    private void LateUpdate()
     {
-        HudPanelStyle.Place(_rect, Vector2.one);
+        // AI: Keep the prefab anchor through canvas resizes. Only screen cutouts add an inset.
+        var screen = new Vector2(Screen.width, Screen.height);
+        var offset = _cornerOffset - SafeInset(screen, Screen.safeArea, _canvasRect.rect.size);
+        if (_rect.anchoredPosition != offset)
+        {
+            _rect.anchoredPosition = offset;
+        }
     }
 
-    private void OnRectTransformDimensionsChange()
+    internal static Vector2 SafeInset(Vector2 screen, Rect safe, Vector2 canvas)
     {
-        if (_rect && isActiveAndEnabled)
+        if (screen.x <= 0 || screen.y <= 0 || safe.width <= 0 || safe.height <= 0)
         {
-            HudPanelStyle.Place(_rect, Vector2.one);
+            return Vector2.zero;
         }
+
+        var pixels = Vector2.Max(Vector2.zero, screen - safe.max);
+        return new Vector2(pixels.x * canvas.x / screen.x, pixels.y * canvas.y / screen.y);
     }
 
     private void OnDestroy()

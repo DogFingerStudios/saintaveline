@@ -10,8 +10,6 @@ using UnityEngine.SceneManagement;
 [InitializeOnLoad]
 public static class WorldObjectIds
 {
-    private const string _orbFolder = "Assets/_ThirdParty/Buildings/Open_Residential_Buildings/ORB_";
-
     static WorldObjectIds()
     {
         EditorSceneManager.sceneSaving += (scene, _) => AssignAutomaticIds(scene);
@@ -27,7 +25,7 @@ public static class WorldObjectIds
         };
     }
 
-    // AI: Each placed apartment door or map discovery needs its own save key.
+    // AI: Each placed world switch needs its own save key, including doors and light switches.
     private static void AssignAutomaticIds(Scene scene)
     {
         if (!scene.isLoaded || EditorSceneManager.IsPreviewScene(scene) ||
@@ -70,19 +68,11 @@ public static class WorldObjectIds
                 {
                     continue;
                 }
-                var component = (MonoBehaviour)item;
-                if (automaticOnly && component is not MapDiscovery)
+                if (automaticOnly && item is not WorldSwitch)
                 {
-                    if (component is not DoorMech)
-                    {
-                        continue;
-                    }
-                    string path = PrefabUtility.GetPrefabAssetPathOfNearestInstanceRoot(component);
-                    if (string.IsNullOrEmpty(path) || !path.StartsWith(_orbFolder, StringComparison.Ordinal))
-                    {
-                        continue;
-                    }
+                    continue;
                 }
+                var component = (MonoBehaviour)item;
                 var serialized = new SerializedObject(component);
                 string key = Guid.NewGuid().ToString("N");
                 used.Add(key);

@@ -1,20 +1,26 @@
 // AI: Run the player mission and publish task state for the HUD and world map.
 #nullable enable
 using System;
+using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
+using UnityEngine.Serialization;
 
 public class MissionManager : MonoBehaviour
 {
     public static MissionManager Instance { get; private set; } = null!;
 
-    [SerializeField] private MissionSO InitialMission = null!;
-    [SerializeField] private MissionOverlayController MissionOverlay = null!;
+    [FormerlySerializedAs("InitialMission")]
+    [SerializeField] private MissionSO _initialMission = null!;
+    [FormerlySerializedAs("MissionOverlay")]
+    [SerializeField] private MissionOverlayController _missionOverlay = null!;
 
-    [SerializeField] private TextMeshProUGUI TaskTimerText = null!;
+    [FormerlySerializedAs("TaskTimerText")]
+    [SerializeField] private TextMeshProUGUI _taskTimerText = null!;
 
-    Mission? CurrentMission;
-    RunOnce _init = null!;
+    private int? _displayedSeconds;
+    private Mission? _currentMission;
+    private RunOnce _init = null!;
 
     public event Action<Mission> OnMissionStarted = null!;
     public event Action<Mission> OnMissionCompleted = null!;
@@ -23,18 +29,20 @@ public class MissionManager : MonoBehaviour
     {
         if (Instance != null && Instance != this)
         {
-            Destroy(this.gameObject);
+            Destroy(gameObject);
+            return;
         }
-        else
+        Instance = this;
+
+        if (_initialMission == null)
         {
-            Instance = this;
+            throw new Exception("_initialMission not assigned.");
         }
 
-        if (InitialMission == null)
+        if (_taskTimerText != null)
         {
-            throw new Exception("InitialMission not assigned.");
+            _taskTimerText.enabled = false;
         }
-
         _init = new RunOnce()
         {
             PreCalls = 1,
@@ -42,7 +50,6 @@ public class MissionManager : MonoBehaviour
         };
     }
 
-    // This function will be called in `Update()`
     void Initialization()
     {
         var player = GameObject.FindWithTag("Player");
@@ -53,83 +60,110 @@ public class MissionManager : MonoBehaviour
             Host = entity
         };
 
-        CurrentMission =
-            MissionFactory.Instance.CreateMissionFromSO(InitialMission, config);
+        _currentMission =
+            MissionFactory.Instance.CreateMissionFromSO(_initialMission, config);
 
-        if (CurrentMission == null)
+        if (_currentMission == null)
         {
-            throw new Exception("CurrentMission is null after creation in Initialization.");
+            throw new Exception("_currentMission is null after creation in Initialization.");
         }
 
-        CurrentMission.OnMissionStarted += MissionStartedHandler;
-        CurrentMission.OnMissionCompleted += MissionCompleteHandler;
+        _currentMission.OnMissionStarted += MissionStartedHandler;
+        _currentMission.OnMissionCompleted += MissionCompleteHandler;
 
-        CurrentMission.OnTaskStarted += TaskStartedHandler;
-        CurrentMission.OnTaskCompleted += TaskCompletedHandler;
-        CurrentMission.OnTaskTick += TaskTickHandler;
-        
-        MissionOverlay.AddMission(CurrentMission);
-        CurrentMission.StartMission();
+        _currentMission.OnTaskStarted += _missionOverlay.AddTask;
+        _currentMission.OnTaskCompleted += _missionOverlay.CompleteTask;
+
+        _missionOverlay.SetCountdown(_taskTimerText);
+        OnMissionStarted += _missionOverlay.AddMission;
+        OnMissionCompleted += _missionOverlay.EndMission;
+        _currentMission.StartMission();
     }
 
     void Update()
     {
         _init.Run();
+        if (_currentMission != null)
+        {
+            _currentMission.ManualUpdate();
+            _missionOverlay.ResolveTaskResults();
+        }
+        UpdateCountdown(CountdownSeconds(_currentMission?.Tasks));
+    }
 
-        if (CurrentMission == null) return;
+    // AI: Select after all parallel updates so callback order cannot hide another deadline.
+    internal static int? CountdownSeconds(List<Task>? tasks)
+    {
+        if (tasks == null)
+        {
+            return null;
+        }
 
-        CurrentMission.ManualUpdate();
+        float nearest = float.PositiveInfinity;
+        foreach (var task in tasks)
+        {
+            if (task.State == TaskState.InProgress)
+            {
+                nearest = Math.Min(nearest, task.RemainingSeconds);
+            }
+        }
+
+        return float.IsPositiveInfinity(nearest) ? null : (int)Math.Ceiling(Math.Max(0f, nearest));
+    }
+
+    private void UpdateCountdown(int? seconds)
+    {
+        if (_taskTimerText == null || _displayedSeconds == seconds)
+        {
+            return;
+        }
+
+        _displayedSeconds = seconds;
+        _taskTimerText.enabled = seconds.HasValue;
+        if (seconds.HasValue)
+        {
+            _taskTimerText.SetText(TimeSpan.FromSeconds(seconds.Value).ToString(@"mm\:ss"));
+        }
     }
 
     void MissionStartedHandler(Mission mission)
     {
-        if (mission.StartMessage != string.Empty)
-        {
-            BottomTypewriter.Instance.Enqueue(mission.StartMessage);
-        }
-
         this.OnMissionStarted?.Invoke(mission);
     }
 
     void MissionCompleteHandler(Mission mission)
     {
-        if (CurrentMission == null)
+        if (_currentMission == null)
         {
-            throw new Exception("CurrentMission is null in MissionCompleteHandler.");
+            throw new Exception("_currentMission is null in MissionCompleteHandler.");
         }
 
-        if (mission.State == MissionState.Completed 
-                && !mission.SuccessMessage.Equals(string.Empty))
-        {
-            BottomTypewriter.Instance.Enqueue(mission.SuccessMessage);
-        }
-        else if (mission.State == MissionState.Failed 
-                && !mission.FailureMessage.Equals(string.Empty))
-        {
-            BottomTypewriter.Instance.Enqueue(mission.FailureMessage);
-        }
-
+        UpdateCountdown(null);
         this.OnMissionCompleted?.Invoke(mission);
-        CurrentMission = null;
+        Detach(mission);
     }
 
-    void TaskStartedHandler(Task task)
+    private void Detach(Mission mission)
     {
-        MissionOverlay.AddTask(task);
-        TaskTimerText.enabled = task is TimedArriveAtTask;
+        mission.OnMissionStarted -= MissionStartedHandler;
+        mission.OnMissionCompleted -= MissionCompleteHandler;
+        mission.OnTaskStarted -= _missionOverlay.AddTask;
+        mission.OnTaskCompleted -= _missionOverlay.CompleteTask;
+        OnMissionStarted -= _missionOverlay.AddMission;
+        OnMissionCompleted -= _missionOverlay.EndMission;
+        _currentMission = null;
     }
 
-    void TaskCompletedHandler(Task task)
+    private void OnDestroy()
     {
-        MissionOverlay.CompleteTask(task);
-        TaskTimerText.enabled = false;
-    }
-
-    private void TaskTickHandler(Task task)
-    {
-        if (TaskTimerText != null && task is TimedArriveAtTask taat)
+        if (Instance != this)
         {
-            TaskTimerText.SetText(taat.TimeLeftFormatted);
+            return;
         }
+        if (_currentMission != null)
+        {
+            Detach(_currentMission);
+        }
+        Instance = null!;
     }
 }

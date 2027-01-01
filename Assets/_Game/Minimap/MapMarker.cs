@@ -121,6 +121,13 @@ public class MapMarker : MonoBehaviour
         _showLabel = true;
     }
 
+    protected void ConfigureViews(bool minimap, bool worldMap, bool clampToEdge)
+    {
+        _showOnMinimap = minimap;
+        _showOnWorldMap = worldMap;
+        _clampToEdge = clampToEdge;
+    }
+
     protected void SetIcon(Sprite icon)
     {
         _minimapIcon = icon;
