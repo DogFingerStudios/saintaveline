@@ -9,14 +9,23 @@ public class TaskLabelController : MonoBehaviour
     private const float _fade = .25f;
 
     private TextMeshProUGUI _label;
+    private TextMeshProUGUI _instruction;
     private RectTransform _highlight;
     private RectTransform _icon;
     private CanvasGroup _group;
     private float _deadline;
     private Action _retire;
 
-    public void Show(TextMeshProUGUI label, string title)
+    public void Show(TextMeshProUGUI label, string title, string instruction)
     {
+        if (!string.IsNullOrWhiteSpace(instruction))
+        {
+            // AI: Let the existing vertical layout measure wrapped instructions independently.
+            _instruction = MissionOverlayController.CreateLabel(transform.parent, "Instruction", 19f);
+            _instruction.fontStyle = FontStyles.Normal;
+            _instruction.margin = new Vector4(36, 0, 0, 0);
+            _instruction.text = instruction;
+        }
         _label = label;
         MissionOverlayController.StyleLabel(label, 23f);
         label.text = title;
@@ -38,7 +47,7 @@ public class TaskLabelController : MonoBehaviour
         badge.characterSpacing = 6f;
         badge.text = "NEW";
 
-        _icon = Box(transform, "Diamond", HudPanelStyle.Gold, 11, 0, 17, 17, 45);
+        _icon = Box(transform, "Diamond", HudPanelStyle.Gold, 11, 0, 17, 17, 45, true);
         Box(_icon, "Inset", HudPanelStyle.Ink, 0, 0, 11, 11);
         _deadline = Time.time + _hold;
     }
@@ -52,10 +61,20 @@ public class TaskLabelController : MonoBehaviour
     public void Finish(TaskState state, Action retire)
     {
         RemoveHighlight();
+        RemoveInstruction();
         _icon.gameObject.SetActive(false);
         bool success = state == TaskState.Completed;
         _label.color = success ? HudPanelStyle.Mint : HudPanelStyle.Coral;
-        var box = Box(transform, "Result", _label.color, 11, 0, 22, 22);
+        ResultIcon(transform, success);
+        _group = gameObject.AddComponent<CanvasGroup>();
+        _deadline = Time.time + _hold;
+        _retire = retire;
+        enabled = true;
+    }
+
+    internal static RectTransform ResultIcon(Transform parent, bool success)
+    {
+        var box = Box(parent, "Result", success ? HudPanelStyle.Mint : HudPanelStyle.Coral, 11, 0, 22, 22, 0, true);
         if (success)
         {
             Box(box, "Check", HudPanelStyle.Ink, -4, -2, 8, 3, -45);
@@ -66,18 +85,15 @@ public class TaskLabelController : MonoBehaviour
             Box(box, "Cross", HudPanelStyle.Ink, 0, 0, 18, 3, -45);
             Box(box, "Cross", HudPanelStyle.Ink, 0, 0, 18, 3, 45);
         }
-        _group = gameObject.AddComponent<CanvasGroup>();
-        _deadline = Time.time + _hold;
-        _retire = retire;
-        enabled = true;
+        return box;
     }
 
     // AI: Draw status marks without relying on special characters in the HUD font.
-    private RectTransform Box(Transform parent, string name, Color color, float x, float y,
-        float width, float height, float angle = 0)
+    private static RectTransform Box(Transform parent, string name, Color color, float x, float y,
+        float width, float height, float angle = 0, bool left = false)
     {
         var rect = HudPanelStyle.Image(name, parent, color).rectTransform;
-        rect.anchorMin = rect.anchorMax = parent == transform
+        rect.anchorMin = rect.anchorMax = left
             ? new Vector2(0, .5f) : new Vector2(.5f, .5f);
         rect.sizeDelta = new Vector2(width, height);
         rect.anchoredPosition = new Vector2(x, y);
@@ -105,8 +121,19 @@ public class TaskLabelController : MonoBehaviour
         }
     }
 
+    private void RemoveInstruction()
+    {
+        if (_instruction != null)
+        {
+            _instruction.gameObject.SetActive(false);
+            Destroy(_instruction.gameObject);
+            _instruction = null;
+        }
+    }
+
     public void Dismiss()
     {
+        RemoveInstruction();
         gameObject.SetActive(false);
         Destroy(gameObject);
     }

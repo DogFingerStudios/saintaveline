@@ -64,6 +64,7 @@ public class ConversationManager : MonoBehaviour
     private PlayerEntity? _discoveryPlayer;
     private CharacterEntity _playerEntity = null!;
     private DialogNodeSO _currentNode = null!;
+    internal bool IsPresenting => _process != null;
     private Action? _process;
     private int _enteredFrame;
 

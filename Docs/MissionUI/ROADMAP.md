@@ -1,7 +1,7 @@
 <!-- AI: Track the mission HUD redesign, notification rules and Unity acceptance checks. -->
 # Mission and task UI roadmap
 
-**Unity 6000.x · Phases 1 and 2 implemented · Play Mode verification pending**
+**Unity 6000.x · Phases 1–3 implemented · Play Mode verification pending**
 
 Keep the player's view clear. Use the upper-left tracker for ongoing guidance, a cinematic title for mission events and a compact strip for task results.
 
@@ -41,17 +41,25 @@ GameCore, EditorTests and PlayModeTests compiled against Unity 6000.3.10f1. Nine
 
 One top-center announcement replaces the previous one immediately. Starts and successes hold for five seconds, failures for six. The heading and mission name remain visible without a message. The announcement uses the tracker title font and shared HUD colors. The map and mission symbols share the same drawing primitives.
 
-The announcement sits below an active countdown and moves up when it clears. At mission end the tracker holds the final result for 0.9 seconds and fades over 0.4 seconds. Starting another mission resets the fade. Only task messages still use BottomTypewriter in the mission system. Pagination and adjustable timing remain in Phase 4.
+The announcement sits below an active countdown and moves up when it clears. At mission end the tracker holds the final result for 0.9 seconds and fades over 0.4 seconds. Starting another mission resets the fade. Pagination and adjustable timing remain in Phase 4.
 
 GameCore, EditorTests and PlayModeTests compiled. Six isolated content checks and nine countdown checks passed. Play Mode verification is pending for announcement placement, blank messages, result replacement and tracker fading.
 
 ## Phase 3 — Task updates and result priority
 
-- [ ] Route task presentation through the existing task callbacks. Remove the three direct BottomTypewriter calls in Task.cs. Keep inventory, observations and other messages unchanged.
-- [ ] Show authored task start instructions under the highlighted tracker row. Display task results in a dark bottom-center strip with a status icon, label, thin divider and task name. Allow an optional second line for result text.
-- [ ] Resolve task results after the owning mission finishes its update. Serial handlers report a task before starting the next task or ending the mission. Concurrent handlers can defer the mission result until the end of ManualUpdate.
-- [ ] Queue distinct results in order. When a mission ends, suppress its redundant final strip and discard stale queued results for that mission. Preserve a useful final task explanation if the mission result has no message.
-- [ ] Defer strips during dialogue and avoid vehicle prompts. Keep the new objective visible in the tracker while the previous result is displayed.
+- [x] Route task presentation through the existing task callbacks. Remove the three direct BottomTypewriter calls in Task.cs. Keep inventory, observations and other messages unchanged.
+- [x] Show authored task start instructions under the highlighted tracker row. Display task results in a dark bottom-center strip with a status icon, label, thin divider and task name. Allow an optional second line for result text.
+- [x] Resolve task results after the owning mission finishes its update. Serial handlers report a task before starting the next task or ending the mission. Concurrent handlers can defer the mission result until the end of ManualUpdate.
+- [x] Queue distinct results in order. When a mission ends, suppress its redundant final strip and discard stale queued results for that mission. Preserve a useful final task explanation if the mission result has no message.
+- [x] Defer strips during dialogue and avoid vehicle prompts. Keep the new objective visible in the tracker while the previous result is displayed.
+
+### Phase 3 implementation notes
+
+Authored instructions remain below the active objective after NEW fades. Task results become eligible for display after ManualUpdate returns. Distinct tasks appear in callback order, including tasks with identical names. A mission result clears the visible strip and pending queue. The final task explanation fills a blank mission result only when the outcomes match.
+
+Dialogue pauses the visible strip and defers queued results. The strip moves above overlapping interaction hints, including truck controls. Task failure currently ends the mission, so the standalone failure strip is available for future nonterminal failures. Inventory and observation messages retain their existing delivery.
+
+GameCore, EditorTests and PlayModeTests compiled. Isolated checks passed for serial and concurrent success and failure, queue order, duplicate suppression and reset. Play Mode coverage includes tracker instructions, dialogue, prompt overlap and fallback messages. Visual verification remains pending.
 
 ## Phase 4 — Timing, layout and verification
 

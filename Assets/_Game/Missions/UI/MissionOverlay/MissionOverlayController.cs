@@ -4,6 +4,8 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
+// AI: Measure interaction hints after PlayerInteractor updates them at order 150.
+[DefaultExecutionOrder(160)]
 public class MissionOverlayController : MonoBehaviour
 {
     [SerializeField] public TextMeshProUGUI MissionTitle;
@@ -17,6 +19,14 @@ public class MissionOverlayController : MonoBehaviour
     private Texture2D _gradient;
     private bool _ended;
     private MissionAnnouncement _announcement;
+    private readonly TaskResults _results = new();
+    private TaskResultStrip _strip;
+
+    internal void ResolveTaskResults()
+    {
+        _results.Resolve();
+    }
+
     private CanvasGroup _tracker;
     private TextMeshProUGUI _countdown;
     private float _fadeStart;
@@ -58,7 +68,17 @@ public class MissionOverlayController : MonoBehaviour
         _tracker = MissionOverlayPanel.AddComponent<CanvasGroup>();
         _tracker.blocksRaycasts = false;
         _announcement = new MissionAnnouncement((RectTransform)TaskListParent.parent, MissionTitle.font);
+        _strip = new TaskResultStrip((RectTransform)TaskListParent.parent);
         MissionOverlayPanel.SetActive(false);
+    }
+
+    internal static TextMeshProUGUI CreateLabel(Transform parent, string name, float size)
+    {
+        var label = new GameObject(name, typeof(RectTransform), typeof(TextMeshProUGUI)).GetComponent<TextMeshProUGUI>();
+        label.gameObject.layer = parent.gameObject.layer;
+        label.rectTransform.SetParent(parent, false);
+        StyleLabel(label, size);
+        return label;
     }
 
     internal static void StyleLabel(TextMeshProUGUI label, float size)
@@ -86,6 +106,8 @@ public class MissionOverlayController : MonoBehaviour
     public void AddMission(Mission mission)
     {
         ClearRows();
+        _results.Clear();
+        _strip.Hide();
         _ended = false;
         _tracker.alpha = 1f;
         _announcement.Show(mission, MissionState.InProgress);
@@ -106,12 +128,12 @@ public class MissionOverlayController : MonoBehaviour
         var item = Instantiate(TaskItemPrefab, TaskListParent);
         var row = item.GetComponent<TaskLabelController>();
         _overlayTasks.Add(task, row);
-        row.Show(item, task.Name);
+        row.Show(item, task.Name, task.StartMessage);
     }
 
     public void CompleteTask(Task task)
     {
-        if (_overlayTasks.TryGetValue(task, out var row))
+        if (_overlayTasks.TryGetValue(task, out var row) && _results.Record(task))
         {
             row.Finish(task.State, () => Retire(task));
         }
@@ -120,7 +142,9 @@ public class MissionOverlayController : MonoBehaviour
     public void EndMission(Mission mission)
     {
         _ended = true;
-        _announcement.Show(mission, mission.State);
+        _announcement.Show(mission, mission.State, _results.FinalMessage(mission.State));
+        _results.Clear();
+        _strip.Hide();
         _fadeStart = Time.time + .9f;
         // AI: Concurrent failure cancels siblings without a completion event.
         foreach (var task in new List<Task>(_overlayTasks.Keys))
@@ -145,6 +169,9 @@ public class MissionOverlayController : MonoBehaviour
 
     private void LateUpdate()
     {
+        var dialogue = ConversationManager.Instance;
+        var player = PlayerInteractor.Instance;
+        _strip.Tick(_results, dialogue && dialogue.IsPresenting, player ? player.VisibleHint : null);
         _announcement.Tick(_countdown != null && _countdown.isActiveAndEnabled);
         if (!_ended || !MissionOverlayPanel.activeSelf || Time.time < _fadeStart)
         {
@@ -161,6 +188,7 @@ public class MissionOverlayController : MonoBehaviour
 
     private void OnDestroy()
     {
+        _strip?.Dispose();
         _announcement?.Dispose();
         Destroy(_gradient);
     }

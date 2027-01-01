@@ -101,15 +101,16 @@ internal sealed class MissionAnnouncement : IDisposable
         };
     }
 
-    public void Show(Mission mission, MissionState state)
+    public void Show(Mission mission, MissionState state, string fallback = null)
     {
         var notice = Content(mission, state);
         _panel.gameObject.SetActive(true);
         _status.text = notice.Status;
         _status.color = notice.Accent;
         _title.text = mission.Name;
-        _message.text = notice.Message ?? string.Empty;
-        _message.gameObject.SetActive(!string.IsNullOrWhiteSpace(notice.Message));
+        var message = string.IsNullOrWhiteSpace(notice.Message) ? fallback : notice.Message;
+        _message.text = message ?? string.Empty;
+        _message.gameObject.SetActive(!string.IsNullOrWhiteSpace(message));
         _mark.SetState(state, notice.Accent);
         _start = Time.time;
         _hold = notice.Hold;

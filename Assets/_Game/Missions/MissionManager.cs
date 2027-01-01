@@ -83,7 +83,11 @@ public class MissionManager : MonoBehaviour
     void Update()
     {
         _init.Run();
-        _currentMission?.ManualUpdate();
+        if (_currentMission != null)
+        {
+            _currentMission.ManualUpdate();
+            _missionOverlay.ResolveTaskResults();
+        }
         UpdateCountdown(CountdownSeconds(_currentMission?.Tasks));
     }
 

@@ -13,8 +13,8 @@ public enum TaskState
 
 public class Task
 {
-    private readonly TaskSO Data;
-    public T TypedData<T>() => (T)(object)Data;
+    private readonly TaskSO _data;
+    public T TypedData<T>() => (T)(object)_data;
 
     // public setter allows for the player to assign the task to someone else,
     // though we'll probably eventually want a setter function, as there may be
@@ -22,11 +22,11 @@ public class Task
     public CharacterEntity? Host { get; set; }
 
     public virtual float RemainingSeconds => float.PositiveInfinity;
-    public string Name => Data.Name;
-    public string Description => Data.Description;
-    public string StartMessage => Data.StartMessage;
-    public string SuccessMessage => Data.SuccessMessage;
-    public string FailureMessage => Data.FailureMessage;
+    public string Name => _data.Name;
+    public string Description => _data.Description;
+    public string StartMessage => _data.StartMessage;
+    public string SuccessMessage => _data.SuccessMessage;
+    public string FailureMessage => _data.FailureMessage;
 
     public Action<Task>? OnTaskStarted;
     public event Action<Task>? OnTaskCompleted;
@@ -34,7 +34,7 @@ public class Task
 
     public GameObject? MinimapIconObject { get; private set; }
 
-    public Task(TaskSO data) => this.Data = data;
+    public Task(TaskSO data) => _data = data;
 
     public TaskState State = TaskState.Inactive;
 
@@ -42,33 +42,15 @@ public class Task
     {
         MinimapIconObject?.SetActive(false);
 
-        if (success)
-        {
-            if (!this.SuccessMessage.Equals(string.Empty))
-            {
-                BottomTypewriter.Instance.Enqueue(this.SuccessMessage);
-            }
-
-            State = TaskState.Completed;
-        }
-        else
-        {
-            if (!this.FailureMessage.Equals(string.Empty))
-            {
-                BottomTypewriter.Instance.Enqueue(this.FailureMessage);
-            }
-
-            State = TaskState.Failed;
-        }
-
+        State = success ? TaskState.Completed : TaskState.Failed;
         OnTaskCompleted?.Invoke(this);
     }
 
     public virtual void Start()
     {
-        if (Data.MinimapIcon != null)
+        if (_data.MinimapIcon != null)
         {
-            MinimapIconObject = UnityEngine.Object.Instantiate(Data.MinimapIcon, Data.Location, Data.MinimapIcon.transform.rotation);
+            MinimapIconObject = UnityEngine.Object.Instantiate(_data.MinimapIcon, _data.Location, _data.MinimapIcon.transform.rotation);
             if (MinimapIconObject.TryGetComponent<MissionMapMarker>(out var objective))
             {
                 objective.Bind(this);
@@ -77,11 +59,6 @@ public class Task
             {
                 marker.SetDetails(Name, Description);
             }
-        }
-
-        if (!this.StartMessage.Equals(string.Empty))
-        {
-            BottomTypewriter.Instance.Enqueue(this.StartMessage);
         }
 
         State = TaskState.InProgress;

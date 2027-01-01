@@ -186,5 +186,99 @@ public sealed class MissionTrackerTests
         yield return new WaitForSeconds(4.3f);
         Assert.IsFalse(panel.gameObject.activeSelf);
     }
+
+    [Test]
+    public void DuplicateResultsAreIgnoredAndDistinctTasksKeepTheirOrder()
+    {
+        var results = new TaskResults();
+        var first = _mission.Tasks[0];
+        var second = _mission.Tasks[1];
+        Assert.IsTrue(results.Record(first));
+        Assert.IsFalse(results.Record(first));
+        Assert.IsTrue(results.Record(second));
+        Assert.IsNull(results.Next());
+        results.Resolve();
+        Assert.AreSame(first, results.Next());
+        Assert.AreSame(second, results.Next());
+        Assert.IsNull(results.Next());
+        results.Clear();
+        Assert.IsTrue(results.Record(first));
+    }
+
+    [TestCase(true)]
+    [TestCase(false)]
+    public void FinalTaskSuppliesMissingMissionExplanation(bool success)
+    {
+        _data.SuccessMessage = " ";
+        _data.FailureMessage = null;
+        var task = _mission.Tasks[1];
+        task.TypedData<TaskSO>().SuccessMessage = "Door unlocked";
+        task.TypedData<TaskSO>().FailureMessage = "Key lost";
+        task.State = success ? TaskState.Completed : TaskState.Failed;
+        _tracker.CompleteTask(task);
+        _tracker.EndMission(Result(success));
+        _tracker.ResolveTaskResults();
+        var message = _canvas.transform.Find("Mission announcement/Message").GetComponent<TextMeshProUGUI>();
+        Assert.AreEqual(success ? "Door unlocked" : "Key lost", message.text);
+        Assert.IsFalse(_canvas.transform.Find("Task result").gameObject.activeSelf);
+    }
+
+    [Test]
+    public void DialogueDefersAndSuspendsTheStrip()
+    {
+        var results = new TaskResults();
+        var task = _mission.Tasks[0];
+        task.State = TaskState.Completed;
+        task.TypedData<TaskSO>().SuccessMessage = "You made it.";
+        results.Record(task);
+        results.Resolve();
+        var canvas = new GameObject("Strip test", typeof(RectTransform));
+        canvas.transform.SetParent(_canvas.transform, false);
+        var rect = (RectTransform)canvas.transform;
+        rect.sizeDelta = new Vector2(1920, 1080);
+        using var strip = new TaskResultStrip(rect);
+        var panel = (RectTransform)rect.Find("Task result");
+        strip.Tick(results, true, null);
+        Assert.IsFalse(panel.gameObject.activeSelf);
+        strip.Tick(results, false, null);
+        Assert.IsTrue(panel.gameObject.activeSelf);
+        Assert.AreEqual(task.Name, panel.Find("Task name").GetComponent<TextMeshProUGUI>().text);
+        Assert.AreEqual("You made it.", panel.Find("Message").GetComponent<TextMeshProUGUI>().text);
+        var baseline = panel.anchoredPosition;
+        var hint = new GameObject("Vehicle prompt", typeof(RectTransform)).GetComponent<RectTransform>();
+        hint.SetParent(rect, false);
+        hint.anchorMin = hint.anchorMax = hint.pivot = panel.pivot;
+        hint.anchoredPosition = baseline;
+        hint.sizeDelta = new Vector2(320, 80);
+        strip.Tick(results, false, hint);
+        Assert.Greater(panel.anchoredPosition.y, baseline.y + hint.rect.height);
+        strip.Tick(results, false, null);
+        Assert.AreEqual(baseline, panel.anchoredPosition);
+        strip.Tick(results, true, null);
+        Assert.IsFalse(panel.gameObject.activeSelf);
+        strip.Tick(results, false, null);
+        Assert.IsTrue(panel.gameObject.activeSelf);
+    }
+
+    [UnityTest]
+    public IEnumerator InstructionsRetireWhileTheNextObjectiveRemainsVisible()
+    {
+        _tracker.AddMission(_mission);
+        var task = _mission.Tasks[0];
+        task.TypedData<TaskSO>().StartMessage = "Take the side road.";
+        _tracker.AddTask(task);
+        var instruction = _tracker.TaskListParent.Find("Instruction");
+        Assert.AreEqual("Take the side road.", instruction.GetComponent<TextMeshProUGUI>().text);
+        task.State = TaskState.Completed;
+        _tracker.CompleteTask(task);
+        _tracker.AddTask(_mission.Tasks[1]);
+        Assert.IsFalse(instruction.gameObject.activeSelf);
+        _tracker.ResolveTaskResults();
+        yield return null;
+        var panel = _canvas.transform.Find("Task result");
+        Assert.IsTrue(panel.gameObject.activeSelf);
+        Assert.IsFalse(panel.Find("Message").gameObject.activeSelf);
+        Assert.AreEqual(2, _canvas.GetComponentsInChildren<TaskLabelController>().Length);
+    }
 }
 #endif
