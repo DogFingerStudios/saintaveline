@@ -138,12 +138,32 @@ public class MissionManager : MonoBehaviour
             throw new Exception("_currentMission is null in MissionCompleteHandler.");
         }
 
-        mission.OnTaskStarted -= _missionOverlay.AddTask;
-        mission.OnTaskCompleted -= _missionOverlay.CompleteTask;
         UpdateCountdown(null);
         this.OnMissionCompleted?.Invoke(mission);
+        Detach(mission);
+    }
+
+    private void Detach(Mission mission)
+    {
+        mission.OnMissionStarted -= MissionStartedHandler;
+        mission.OnMissionCompleted -= MissionCompleteHandler;
+        mission.OnTaskStarted -= _missionOverlay.AddTask;
+        mission.OnTaskCompleted -= _missionOverlay.CompleteTask;
         OnMissionStarted -= _missionOverlay.AddMission;
         OnMissionCompleted -= _missionOverlay.EndMission;
         _currentMission = null;
+    }
+
+    private void OnDestroy()
+    {
+        if (Instance != this)
+        {
+            return;
+        }
+        if (_currentMission != null)
+        {
+            Detach(_currentMission);
+        }
+        Instance = null!;
     }
 }

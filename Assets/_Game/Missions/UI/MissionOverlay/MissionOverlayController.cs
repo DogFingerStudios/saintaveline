@@ -14,6 +14,7 @@ public class MissionOverlayController : MonoBehaviour
     [SerializeField] public RectTransform TaskListParent;
     [SerializeField] public GameObject MissionOverlayPanel;
     [SerializeField] private TMP_FontAsset _titleFont;
+    [SerializeField] private NoticeTiming _timing = new();
 
     private readonly Dictionary<Task, TaskLabelController> _overlayTasks = new();
     private Texture2D _gradient;
@@ -67,8 +68,8 @@ public class MissionOverlayController : MonoBehaviour
         divider.gameObject.AddComponent<LayoutElement>().preferredHeight = 1.5f;
         _tracker = MissionOverlayPanel.AddComponent<CanvasGroup>();
         _tracker.blocksRaycasts = false;
-        _announcement = new MissionAnnouncement((RectTransform)TaskListParent.parent, MissionTitle.font);
-        _strip = new TaskResultStrip((RectTransform)TaskListParent.parent);
+        _announcement = new MissionAnnouncement((RectTransform)TaskListParent.parent, MissionTitle.font, _timing);
+        _strip = new TaskResultStrip((RectTransform)TaskListParent.parent, _timing);
         MissionOverlayPanel.SetActive(false);
     }
 
@@ -103,13 +104,20 @@ public class MissionOverlayController : MonoBehaviour
         _overlayTasks.Clear();
     }
 
-    public void AddMission(Mission mission)
+    internal void ResetSession()
     {
         ClearRows();
+        _announcement.Hide();
         _results.Clear();
         _strip.Hide();
         _ended = false;
         _tracker.alpha = 1f;
+        MissionOverlayPanel.SetActive(false);
+    }
+
+    public void AddMission(Mission mission)
+    {
+        ResetSession();
         _announcement.Show(mission, MissionState.InProgress);
         MissionTitle.text = mission.Name;
         MissionDescription.text = mission.Data.ShortDescription;
@@ -128,7 +136,7 @@ public class MissionOverlayController : MonoBehaviour
         var item = Instantiate(TaskItemPrefab, TaskListParent);
         var row = item.GetComponent<TaskLabelController>();
         _overlayTasks.Add(task, row);
-        row.Show(item, task.Name, task.StartMessage);
+        row.Show(item, task.Name, task.StartMessage, _timing);
     }
 
     public void CompleteTask(Task task)
@@ -145,7 +153,7 @@ public class MissionOverlayController : MonoBehaviour
         _announcement.Show(mission, mission.State, _results.FinalMessage(mission.State));
         _results.Clear();
         _strip.Hide();
-        _fadeStart = Time.time + .9f;
+        _fadeStart = Time.time + _timing.FinalTracker;
         // AI: Concurrent failure cancels siblings without a completion event.
         foreach (var task in new List<Task>(_overlayTasks.Keys))
         {
@@ -178,7 +186,7 @@ public class MissionOverlayController : MonoBehaviour
             return;
         }
 
-        _tracker.alpha = 1f - Mathf.SmoothStep(0, 1, (Time.time - _fadeStart) / .4f);
+        _tracker.alpha = 1f - NoticeTiming.Fade(Time.time - _fadeStart, _timing.TrackerFade);
         if (_tracker.alpha <= 0f)
         {
             MissionOverlayPanel.SetActive(false);
@@ -188,6 +196,7 @@ public class MissionOverlayController : MonoBehaviour
 
     private void OnDestroy()
     {
+        _results.Clear();
         _strip?.Dispose();
         _announcement?.Dispose();
         Destroy(_gradient);

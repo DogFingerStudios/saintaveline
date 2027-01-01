@@ -14,12 +14,13 @@ internal sealed class MissionAnnouncement : IDisposable
     private readonly TextMeshProUGUI _message;
     private readonly MissionMark _mark;
     private readonly Texture2D _gradient;
-    private float _start;
-    private float _hold;
+    private readonly NoticePages _pages;
+    private readonly NoticeTiming _timing;
+    private Vector2 _rest;
     private Vector2 _size;
     private bool _timed;
 
-    public MissionAnnouncement(RectTransform canvas, TMP_FontAsset titleFont)
+    public MissionAnnouncement(RectTransform canvas, TMP_FontAsset titleFont, NoticeTiming timing)
     {
         var root = new GameObject("Mission announcement", typeof(RectTransform), typeof(CanvasGroup));
         root.layer = canvas.gameObject.layer;
@@ -41,7 +42,9 @@ internal sealed class MissionAnnouncement : IDisposable
         _status = Label("Status", 24);
         _status.characterSpacing = 14f;
         _title = Label("Title", 66, titleFont);
+        _timing = timing;
         _message = Label("Message", 26);
+        _pages = new NoticePages(timing, _group, _message, Label("Next page", 26));
         root.SetActive(false);
     }
 
@@ -90,13 +93,13 @@ internal sealed class MissionAnnouncement : IDisposable
         return texture;
     }
 
-    internal static (string Status, string Message, Color Accent, float Hold) Content(Mission mission, MissionState state)
+    internal static (string Status, string Message, Color Accent) Content(Mission mission, MissionState state)
     {
         return state switch
         {
-            MissionState.InProgress => ("MISSION STARTED", mission.StartMessage, HudPanelStyle.Gold, 5f),
-            MissionState.Completed => ("MISSION COMPLETE", mission.SuccessMessage, HudPanelStyle.Mint, 5f),
-            MissionState.Failed => ("MISSION FAILED", mission.FailureMessage, HudPanelStyle.Coral, 6f),
+            MissionState.InProgress => ("MISSION STARTED", mission.StartMessage, HudPanelStyle.Gold),
+            MissionState.Completed => ("MISSION COMPLETE", mission.SuccessMessage, HudPanelStyle.Mint),
+            MissionState.Failed => ("MISSION FAILED", mission.FailureMessage, HudPanelStyle.Coral),
             _ => throw new ArgumentOutOfRangeException(nameof(state))
         };
     }
@@ -109,13 +112,15 @@ internal sealed class MissionAnnouncement : IDisposable
         _status.color = notice.Accent;
         _title.text = mission.Name;
         var message = string.IsNullOrWhiteSpace(notice.Message) ? fallback : notice.Message;
-        _message.text = message ?? string.Empty;
-        _message.gameObject.SetActive(!string.IsNullOrWhiteSpace(message));
+        _pages.Show(message, _timing.MissionHold(state), mission.Name);
         _mark.SetState(state, notice.Accent);
-        _start = Time.time;
-        _hold = notice.Hold;
         _size = Vector2.zero;
         _group.alpha = 0f;
+    }
+
+    public void Hide()
+    {
+        _pages.Cancel();
     }
 
     public void Tick(bool timed)
@@ -125,22 +130,20 @@ internal sealed class MissionAnnouncement : IDisposable
             return;
         }
 
-        float elapsed = Time.time - _start;
-        _group.alpha = Mathf.SmoothStep(0, 1, elapsed / .18f)
-            * Mathf.SmoothStep(1, 0, (elapsed - _hold - .18f) / .35f);
-        if (elapsed >= _hold + .53f)
-        {
-            _panel.gameObject.SetActive(false);
-            return;
-        }
-
         var size = ((RectTransform)_panel.parent).rect.size;
         if (_size != size || _timed != timed)
         {
             _size = size;
             _timed = timed;
             Layout();
+            _rest = _panel.anchoredPosition;
         }
+        if (!_pages.Advance(Time.deltaTime))
+        {
+            Hide();
+            return;
+        }
+        _panel.anchoredPosition = _rest + Vector2.up * _pages.Slide;
     }
 
     private void Layout()
@@ -157,9 +160,11 @@ internal sealed class MissionAnnouncement : IDisposable
         _mark.StatusWidth = statusWidth;
 
         float height = 48 + Fit(_title, width, 48, 92, 66, 36);
-        if (_message.gameObject.activeSelf)
+        float bodyHeight = _pages.Measure(width);
+        if (_pages.HasMessage)
         {
-            height += 6 + Fit(_message, width, height + 6, 135, 26, 20);
+            Place(_message, width, height + 6, bodyHeight);
+            height += 6 + bodyHeight;
         }
         _panel.sizeDelta = new Vector2(width, height);
     }

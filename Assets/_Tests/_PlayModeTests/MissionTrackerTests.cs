@@ -236,7 +236,7 @@ public sealed class MissionTrackerTests
         canvas.transform.SetParent(_canvas.transform, false);
         var rect = (RectTransform)canvas.transform;
         rect.sizeDelta = new Vector2(1920, 1080);
-        using var strip = new TaskResultStrip(rect);
+        using var strip = new TaskResultStrip(rect, new NoticeTiming { SlideDistance = 0 });
         var panel = (RectTransform)rect.Find("Task result");
         strip.Tick(results, true, null);
         Assert.IsFalse(panel.gameObject.activeSelf);
@@ -279,6 +279,39 @@ public sealed class MissionTrackerTests
         Assert.IsTrue(panel.gameObject.activeSelf);
         Assert.IsFalse(panel.Find("Message").gameObject.activeSelf);
         Assert.AreEqual(2, _canvas.GetComponentsInChildren<TaskLabelController>().Length);
+    }
+
+    [UnityTest]
+    public IEnumerator LongMessagesUseFourLinesAndResetClearsBothViews()
+    {
+        _data.StartMessage = "One\nTwo\nThree\nFour\nFive\nSix";
+        _tracker.AddMission(new Mission(_data, default));
+        var task = _mission.Tasks[0];
+        task.TypedData<TaskSO>().SuccessMessage = _data.StartMessage;
+        _tracker.AddTask(task);
+        task.State = TaskState.Completed;
+        _tracker.CompleteTask(task);
+        _tracker.ResolveTaskResults();
+        yield return null;
+        var mission = _canvas.transform.Find("Mission announcement");
+        var strip = _canvas.transform.Find("Task result");
+        foreach (var view in new[] { mission, strip })
+        {
+            var body = view.Find("Message").GetComponent<TextMeshProUGUI>();
+            body.ForceMeshUpdate();
+            Assert.AreEqual(4, body.textInfo.lineCount);
+            Assert.AreEqual("Five\nSix", view.Find("Next page").GetComponent<TextMeshProUGUI>().text);
+        }
+        var title = (RectTransform)mission.Find("Title");
+        var position = title.anchoredPosition;
+        yield return new WaitForSeconds(5.65f);
+        Assert.AreEqual("Five\nSix", mission.Find("Message").GetComponent<TextMeshProUGUI>().text);
+        Assert.AreEqual(position, title.anchoredPosition);
+        _tracker.ResetSession();
+        yield return null;
+        Assert.IsFalse(mission.gameObject.activeSelf);
+        Assert.IsFalse(strip.gameObject.activeSelf);
+        Assert.IsFalse(_tracker.MissionOverlayPanel.activeSelf);
     }
 }
 #endif

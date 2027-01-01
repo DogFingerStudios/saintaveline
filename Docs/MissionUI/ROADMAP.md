@@ -1,7 +1,7 @@
 <!-- AI: Track the mission HUD redesign, notification rules and Unity acceptance checks. -->
 # Mission and task UI roadmap
 
-**Unity 6000.x · Phases 1–3 implemented · Play Mode verification pending**
+**Unity 6000.x · Phases 1–4 implemented · Play Mode verification pending**
 
 Keep the player's view clear. Use the upper-left tracker for ongoing guidance, a cinematic title for mission events and a compact strip for task results.
 
@@ -14,7 +14,7 @@ Keep the player's view clear. Use the upper-left tracker for ongoing guidance, a
 | Task complete | Bottom center, checked square | Mint | 3 s |
 | Task failed | Bottom center, crossed square | Coral | 4 s |
 
-The tracker uses a three-second hold and a 0.25-second fade. Inspector controls are planned for Phase 4. A task failure currently ends the mission in both task handlers. The mission result takes precedence. A standalone failure strip applies only if gameplay permits a nonterminal failure in the future. This work preserves mission rules.
+The tracker uses a three-second hold and a 0.25-second fade. Adjust these defaults in the Timing section of MissionOverlayController. A task failure currently ends the mission in both task handlers. The mission result takes precedence. A standalone failure strip applies only if gameplay permits a nonterminal failure in the future. This work preserves mission rules.
 
 ## Phase 1 — Upper-left tracker
 
@@ -41,7 +41,7 @@ GameCore, EditorTests and PlayModeTests compiled against Unity 6000.3.10f1. Nine
 
 One top-center announcement replaces the previous one immediately. Starts and successes hold for five seconds, failures for six. The heading and mission name remain visible without a message. The announcement uses the tracker title font and shared HUD colors. The map and mission symbols share the same drawing primitives.
 
-The announcement sits below an active countdown and moves up when it clears. At mission end the tracker holds the final result for 0.9 seconds and fades over 0.4 seconds. Starting another mission resets the fade. Pagination and adjustable timing remain in Phase 4.
+The announcement sits below an active countdown and moves up when it clears. At mission end the tracker holds the final result for 0.9 seconds and fades over 0.4 seconds. Starting another mission resets the fade.
 
 GameCore, EditorTests and PlayModeTests compiled. Six isolated content checks and nine countdown checks passed. Play Mode verification is pending for announcement placement, blank messages, result replacement and tracker fading.
 
@@ -63,9 +63,17 @@ GameCore, EditorTests and PlayModeTests compiled. Isolated checks passed for ser
 
 ## Phase 4 — Timing, layout and verification
 
-- [ ] Share animation, text measurement and timing logic across views. Expose hold durations, fade and slide settings through the Inspector. Freeze notification time while paused.
-- [ ] Wrap mission text at approximately 45% of available width. Show up to four lines per page and crossfade longer messages under a fixed heading. Extend holds by reading length. Wrap or paginate long task text without clipping.
-- [ ] Clear pending notifications on session changes. Test event ordering, empty messages, cancellation and timing independently of rendering.
+- [x] Share animation, text measurement and timing logic across views. Expose hold durations, fade and slide settings through the Inspector. Freeze notification time while paused.
+- [x] Wrap mission text at approximately 45% of available width. Show up to four lines per page and crossfade longer messages under a fixed heading. Extend holds by reading length. Wrap or paginate long task text without clipping.
+- [x] Clear pending notifications on session changes. Test event ordering, empty messages, cancellation and timing independently of rendering.
+
+### Phase 4 implementation notes
+
+Select MissionOverlayCanvas and expand **MissionOverlayController → Timing**. The event holds above are minimums per page. The default reading rate is 18 characters per second, counting the title on the first page. Both views use scaled time, including a 0.18-second entrance, 0.35-second exit, 0.3-second crossfade and 12 canvas units of slide. Set slide distance or individual fade durations to zero to disable them.
+
+TextMeshPro measures actual line breaks. Mission and task bodies share a four-line page limit and reserve the tallest page height so headings stay fixed. Very long task names join the paginated body. The tracker keeps its own row and final-result fade settings. Starting another mission cancels visible and queued results. Scene teardown clears the queue and detaches mission callbacks.
+
+GameCore, EditorTests and PlayModeTests compiled against Unity 6000.3.10f1. Five isolated NUnit tests passed for timing, pause, cancellation, reading length, zero-duration transitions and result ordering. Isolated serial, concurrent, announcement and countdown regression checks also passed. Unity Package Manager could not open its local socket in the sandbox, so the Play Mode checks below remain open.
 
 ### Top five Play Mode checks
 
@@ -73,4 +81,4 @@ GameCore, EditorTests and PlayModeTests compiled. Isolated checks passed for ser
 2. [ ] Finish a nonfinal task. Verify one bottom strip, a fading completed row and a highlighted next objective.
 3. [ ] Complete or fail the final task in both serial and concurrent missions. Verify one mission result and no duplicate task strip.
 4. [ ] Finish several parallel objectives together. Verify result order, remaining rows, map markers and the active timer.
-5. [ ] Test long and empty messages, pause, dialogue, vehicle prompts and scene reload at different aspect ratios. Check for overlap, clipped text and stale messages.
+5. [ ] Use a six-line message and an empty message. Pause during the page crossfade, resume, open dialogue, enter a vehicle and reload. Check the fixed heading, prompt clearance and absence of stale text at different aspect ratios.

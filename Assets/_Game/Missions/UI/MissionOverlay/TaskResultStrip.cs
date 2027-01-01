@@ -15,11 +15,12 @@ internal sealed class TaskResultStrip : IDisposable
     private readonly RectTransform _check;
     private readonly RectTransform _cross;
     private readonly RectTransform _divider;
-    private float _elapsed;
-    private float _hold;
+    private readonly NoticeTiming _timing;
+    private readonly NoticePages _pages;
+    private Task _current;
     private float _width;
 
-    public TaskResultStrip(RectTransform canvas)
+    public TaskResultStrip(RectTransform canvas, NoticeTiming timing = null)
     {
         var image = HudPanelStyle.Image("Task result", canvas, new Color32(9, 32, 30, 235));
         _panel = image.rectTransform;
@@ -33,14 +34,17 @@ internal sealed class TaskResultStrip : IDisposable
         _divider = HudPanelStyle.Image("Divider", _panel, HudPanelStyle.Border).rectTransform;
         _name = MissionOverlayController.CreateLabel(_panel, "Task name", 25);
         _message = MissionOverlayController.CreateLabel(_panel, "Message", 21);
-        _message.fontStyle = FontStyles.Normal;
+        var next = MissionOverlayController.CreateLabel(_panel, "Next page", 21);
+        _message.fontStyle = next.fontStyle = FontStyles.Normal;
+        _timing = timing ?? new NoticeTiming();
+        _pages = new NoticePages(_timing, _group, _message, next);
         Hide();
     }
 
     public void Hide()
     {
-        _panel.gameObject.SetActive(false);
-        _hold = 0;
+        _pages.Cancel();
+        _current = null;
     }
 
     public void Tick(TaskResults results, bool dialogue, RectTransform hint)
@@ -51,7 +55,7 @@ internal sealed class TaskResultStrip : IDisposable
             return;
         }
 
-        if (_hold == 0)
+        if (_current == null)
         {
             var task = results.Next();
             if (task == null)
@@ -62,15 +66,6 @@ internal sealed class TaskResultStrip : IDisposable
         }
 
         _panel.gameObject.SetActive(true);
-        _elapsed += Time.deltaTime;
-        _group.alpha = Mathf.SmoothStep(0, 1, _elapsed / .15f)
-            * Mathf.SmoothStep(1, 0, (_elapsed - _hold - .15f) / .25f);
-        if (_elapsed >= _hold + .4f)
-        {
-            Hide();
-            return;
-        }
-
         var canvas = (RectTransform)_panel.parent;
         var safe = HudPanelStyle.SafeBounds(canvas);
         float width = Mathf.Min(880, safe.width * .57f);
@@ -79,12 +74,18 @@ internal sealed class TaskResultStrip : IDisposable
             Layout(width);
         }
 
-        var position = new Vector2(safe.center.x - canvas.rect.center.x, safe.yMin - canvas.rect.yMin + 42);
+        if (!_pages.Advance(Time.deltaTime))
+        {
+            Hide();
+            return;
+        }
+
+        var position = new Vector2(safe.center.x - canvas.rect.center.x, safe.yMin - canvas.rect.yMin + 42 - _pages.Slide);
         if (hint != null)
         {
             var low = canvas.InverseTransformPoint(hint.TransformPoint(hint.rect.min));
             var high = canvas.InverseTransformPoint(hint.TransformPoint(hint.rect.max));
-            var bounds = new Rect(safe.center.x - width / 2, safe.yMin + 42, width, _panel.rect.height);
+            var bounds = new Rect(safe.center.x - width / 2, safe.yMin + 42 - _pages.Slide, width, _panel.rect.height);
             if (bounds.Overlaps(Rect.MinMaxRect(low.x, low.y, high.x, high.y)))
             {
                 position.y = high.y - canvas.rect.yMin + 16;
@@ -99,16 +100,13 @@ internal sealed class TaskResultStrip : IDisposable
     private void Show(Task task)
     {
         bool success = task.State == TaskState.Completed;
-        _elapsed = 0;
+        _current = task;
         _width = 0;
-        _hold = success ? 3f : 4f;
         _status.text = success ? "TASK COMPLETE" : "TASK FAILED";
         _status.color = success ? HudPanelStyle.Mint : HudPanelStyle.Coral;
         _check.gameObject.SetActive(success);
         _cross.gameObject.SetActive(!success);
         _name.text = task.Name;
-        _message.text = (success ? task.SuccessMessage : task.FailureMessage) ?? string.Empty;
-        _message.gameObject.SetActive(!string.IsNullOrWhiteSpace(_message.text));
     }
 
     private void Layout(float width)
@@ -118,8 +116,19 @@ internal sealed class TaskResultStrip : IDisposable
         float split = 74 + _status.GetPreferredValues(_status.text).x;
         float textWidth = Mathf.Max(1, width - split - 42);
         float nameHeight = _name.GetPreferredValues(_name.text, textWidth, Mathf.Infinity).y;
-        float messageHeight = _message.gameObject.activeSelf
-            ? _message.GetPreferredValues(_message.text, textWidth, Mathf.Infinity).y + 4 : 0;
+        bool success = _current.State == TaskState.Completed;
+        string message = success ? _current.SuccessMessage : _current.FailureMessage;
+        // AI: Exceptionally long names join the paginated text instead of displacing it.
+        bool separateName = nameHeight <= 100f;
+        _name.gameObject.SetActive(separateName);
+        if (!separateName)
+        {
+            message = (_current.Name + "\n" + message).TrimEnd();
+            nameHeight = 0;
+        }
+        _pages.Show(message, success ? _timing.TaskComplete : _timing.TaskFailed,
+            separateName ? _current.Name : string.Empty);
+        float messageHeight = _pages.Measure(textWidth) + (_pages.HasMessage ? 4 : 0);
         float height = Mathf.Max(36, nameHeight + messageHeight);
         _panel.sizeDelta = new Vector2(width, height + 28);
         _check.anchoredPosition = _cross.anchoredPosition = new Vector2(31, 0);

@@ -5,8 +5,7 @@ using UnityEngine;
 
 public class TaskLabelController : MonoBehaviour
 {
-    private const float _hold = 3f;
-    private const float _fade = .25f;
+    private NoticeTiming _timing;
 
     private TextMeshProUGUI _label;
     private TextMeshProUGUI _instruction;
@@ -16,8 +15,9 @@ public class TaskLabelController : MonoBehaviour
     private float _deadline;
     private Action _retire;
 
-    public void Show(TextMeshProUGUI label, string title, string instruction)
+    internal void Show(TextMeshProUGUI label, string title, string instruction, NoticeTiming timing)
     {
+        _timing = timing;
         if (!string.IsNullOrWhiteSpace(instruction))
         {
             // AI: Let the existing vertical layout measure wrapped instructions independently.
@@ -49,7 +49,7 @@ public class TaskLabelController : MonoBehaviour
 
         _icon = Box(transform, "Diamond", HudPanelStyle.Gold, 11, 0, 17, 17, 45, true);
         Box(_icon, "Inset", HudPanelStyle.Ink, 0, 0, 11, 11);
-        _deadline = Time.time + _hold;
+        _deadline = Time.time + _timing.NewObjective;
     }
 
     private void RemoveHighlight()
@@ -67,7 +67,7 @@ public class TaskLabelController : MonoBehaviour
         _label.color = success ? HudPanelStyle.Mint : HudPanelStyle.Coral;
         ResultIcon(transform, success);
         _group = gameObject.AddComponent<CanvasGroup>();
-        _deadline = Time.time + _hold;
+        _deadline = Time.time + _timing.FinishedRow;
         _retire = retire;
         enabled = true;
     }
@@ -114,8 +114,8 @@ public class TaskLabelController : MonoBehaviour
             enabled = false;
             return;
         }
-        _group.alpha = Mathf.Clamp01(1f - elapsed / _fade);
-        if (elapsed >= _fade)
+        _group.alpha = 1f - NoticeTiming.Fade(elapsed, _timing.RowFade);
+        if (elapsed >= _timing.RowFade)
         {
             _retire();
         }
