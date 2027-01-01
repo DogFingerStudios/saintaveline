@@ -1,4 +1,4 @@
-// AI: Select the active zone and track saved discoveries separately from session cooldowns.
+// AI: Select nested zones and dispatch confirmed visits independently of discovery and HUD cooldowns.
 using System;
 using System.Collections.Generic;
 using UnityEngine;
@@ -8,10 +8,13 @@ public class ZoneManager : MonoBehaviour
     private readonly List<(Collider Trigger, Zone Zone)> _activeZones = new();
     private readonly Dictionary<string, double> _visits = new(StringComparer.Ordinal);
     private ZoneData _location;
+    private ZoneData _confirmed;
     private double _due = double.PositiveInfinity;
 
     public Zone CurrentZone { get; private set; }
     public event Action<ZoneData> LocationChanged;
+    public event Action<ZoneData> LocationEntered;
+    public event Action<ZoneData> LocationExited;
     public event Action<ZoneData> LocationDiscovered;
     public event Action<ZoneData, bool, float> NotificationRequested;
 
@@ -30,6 +33,8 @@ public class ZoneManager : MonoBehaviour
     {
         // AI: Discard triggers from the old pose. Enter and stay callbacks rebuild membership.
         _activeZones.Clear();
+        // AI: Replacing a save is not a gameplay exit from the previous location.
+        _confirmed = null;
         Select(null, 0);
         _visits.Clear();
         foreach (string id in ids)
@@ -106,18 +111,19 @@ public class ZoneManager : MonoBehaviour
         _due = double.PositiveInfinity;
         var location = _location;
         bool first = !_visits.TryGetValue(location.LocationId, out double last);
-        if (!first && now - last < location.RevisitCooldown)
-        {
-            return;
-        }
-
         float duration = location.Duration(first, out bool heading);
-        _visits[location.LocationId] = duration > 0 ? now : double.NegativeInfinity;
+        bool announce = duration > 0 && (first || now - last >= location.RevisitCooldown);
+        if (first || announce)
+        {
+            _visits[location.LocationId] = announce ? now : double.NegativeInfinity;
+        }
+        _confirmed = location;
+        LocationEntered?.Invoke(location);
         if (first)
         {
             LocationDiscovered?.Invoke(location);
         }
-        if (duration > 0 && _location == location)
+        if (announce && _location == location)
         {
             NotificationRequested?.Invoke(location, heading, duration);
         }
@@ -132,9 +138,16 @@ public class ZoneManager : MonoBehaviour
             return;
         }
 
+        // AI: A pending entry that never reached its delay has no matching exit.
+        var previous = _confirmed;
+        _confirmed = null;
         _location = next;
         _due = next ? now + next.EntryDelay : double.PositiveInfinity;
         LocationChanged?.Invoke(next);
+        if (previous)
+        {
+            LocationExited?.Invoke(previous);
+        }
     }
 
     private bool Outranks(Zone candidate, Zone best)

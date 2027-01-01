@@ -3986,6 +3986,8 @@ GameObject:
   m_Component:
   - component: {fileID: 66366181}
   - component: {fileID: 66366182}
+  - component: {fileID: 66366183}
+  - component: {fileID: 66366184}
   m_Layer: 0
   m_Name: ZoneRoot
   m_TagString: Untagged
@@ -4029,6 +4031,56 @@ MonoBehaviour:
   m_Name:
   m_EditorClassIdentifier: GameCore::ZoneMapLayer
   _manager: {fileID: 1417590822}
+--- !u!114 &66366183
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 66366180}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f3619d8c76be4bc381af010e0ac6e58d, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: GameCore::ZoneAmbience
+  _manager: {fileID: 1417590822}
+  _output: {fileID: 5524121150924239958, guid: 523b4a67017c7464e936f2dcb3d9c40f, type: 2}
+  _fadeSeconds: 1.25
+--- !u!114 &66366184
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 66366180}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1e98bfb5d09e4708ac2961bc945023c6, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: GameCore::ZoneReaction
+  _manager: {fileID: 1417590822}
+  _location: {fileID: 11400000, guid: b6560a0c8c15f654588c7afea0d9b91d, type: 2}
+  _onEnter:
+    m_PersistentCalls:
+      m_Calls: []
+  _onExit:
+    m_PersistentCalls:
+      m_Calls: []
+  _onFirstDiscovery:
+    m_PersistentCalls:
+      m_Calls:
+      - m_Target: {fileID: 66366184}
+        m_TargetAssemblyTypeName: ZoneReaction, GameCore
+        m_MethodName: Observe
+        m_Mode: 5
+        m_Arguments:
+          m_ObjectArgument: {fileID: 0}
+          m_ObjectArgumentAssemblyTypeName: UnityEngine.Object, UnityEngine
+          m_IntArgument: 0
+          m_FloatArgument: 0
+          m_StringArgument: Everyone has a different story about who that statue is supposed to be.
+          m_BoolArgument: 0
+        m_CallState: 2
 --- !u!1 &67006556
 GameObject:
   m_ObjectHideFlags: 0

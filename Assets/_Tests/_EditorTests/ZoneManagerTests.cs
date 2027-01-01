@@ -1,4 +1,4 @@
-// AI: Verify zone precedence, saved discoveries, map markers, entry delays and return notifications with a controlled clock.
+// AI: Verify zone precedence, saved discoveries, map markers, reactions, entry delays and return notifications with a controlled clock.
 using System.Collections.Generic;
 using NUnit.Framework;
 using UnityEditor;
@@ -242,6 +242,119 @@ public sealed class ZoneManagerTests
         finally
         {
             layer.OnDisable();
+        }
+    }
+
+    [Test]
+    public void ConfirmedReactionsIgnoreCooldownAndDoNotReplayDiscovery()
+    {
+        var town = Volume(10);
+        var park = Volume(20);
+        var reaction = _manager.gameObject.AddComponent<ZoneReaction>();
+        var binding = new SerializedObject(reaction);
+        binding.FindProperty("_manager").objectReferenceValue = _manager;
+        binding.FindProperty("_location").objectReferenceValue = _assets[0];
+        binding.ApplyModifiedPropertiesWithoutUndo();
+        var calls = new List<string>();
+        reaction.OnEnter.AddListener(() => calls.Add("enter"));
+        reaction.OnExit.AddListener(() => calls.Add("exit"));
+        reaction.OnFirstDiscovery.AddListener(() => calls.Add("discover"));
+        reaction.OnEnable();
+        try
+        {
+            _manager.OnTriggerEnter(town);
+            _manager.Evaluate(0);
+            _manager.OnTriggerEnter(park);
+            Visit(.1);
+            Assert.That(calls, Is.Empty);
+            _manager.OnTriggerExit(park);
+            Visit(1);
+            _manager.OnTriggerEnter(park);
+            Visit(2);
+            _manager.OnTriggerExit(park);
+            Visit(3);
+            Assert.That(calls, Is.EqualTo(new[] { "enter", "discover", "exit", "enter" }));
+            Assert.That(_messages.Count, Is.EqualTo(2));
+            calls.Clear();
+            _manager.RestoreDiscoveries(_manager.CaptureDiscoveries());
+            Assert.That(calls, Is.Empty);
+            _manager.OnTriggerEnter(town);
+            Visit(5);
+            Assert.That(calls, Is.EqualTo(new[] { "enter" }));
+        }
+        finally
+        {
+            reaction.OnDisable();
+        }
+    }
+
+    [Test]
+    public void NestedAmbienceReversesFadesAndRestoresTheParentLoop()
+    {
+        var town = Volume(10);
+        var park = Volume(20);
+        var ambient = _manager.gameObject.AddComponent<ZoneAmbience>();
+        var binding = new SerializedObject(ambient);
+        binding.FindProperty("_manager").objectReferenceValue = _manager;
+        binding.ApplyModifiedPropertiesWithoutUndo();
+        var outer = AudioClip.Create("Town", 44100, 1, 44100, false);
+        var inner = AudioClip.Create("Park", 44100, 1, 44100, false);
+        void AssignClip(ZoneData data, AudioClip clip)
+        {
+            var settings = new SerializedObject(data);
+            settings.FindProperty("_ambience").objectReferenceValue = clip;
+            settings.ApplyModifiedPropertiesWithoutUndo();
+        }
+        float VolumeFor(AudioClip clip)
+        {
+            float volume = 0;
+            foreach (var source in ambient.GetComponents<AudioSource>())
+            {
+                if (source.clip == clip)
+                {
+                    volume += source.volume;
+                }
+            }
+            return volume;
+        }
+        try
+        {
+            AssignClip(_assets[0], outer);
+            AssignClip(_assets[1], inner);
+            ambient.OnEnable();
+            _manager.OnTriggerEnter(town);
+            Visit(0);
+            ambient.Advance(2);
+            Assert.That(VolumeFor(outer), Is.EqualTo(.25f).Within(.001f));
+            _manager.OnTriggerEnter(park);
+            Visit(1);
+            ambient.Advance(.5f);
+            Assert.That(VolumeFor(inner), Is.GreaterThan(0f));
+            Assert.That(VolumeFor(outer), Is.GreaterThan(0f));
+            _manager.OnTriggerExit(park);
+            Visit(2);
+            ambient.Advance(2);
+            Assert.That(VolumeFor(inner), Is.Zero);
+            Assert.That(VolumeFor(outer), Is.EqualTo(.25f).Within(.001f));
+            _manager.OnTriggerEnter(park);
+            Visit(3);
+            ambient.Advance(2);
+            Assert.That(VolumeFor(outer), Is.Zero);
+            _manager.OnTriggerExit(park);
+            Visit(4);
+            ambient.Advance(2);
+            Assert.That(VolumeFor(outer), Is.EqualTo(.25f).Within(.001f));
+            _manager.OnTriggerExit(town);
+            Visit(5);
+            ambient.Advance(2);
+            Assert.That(VolumeFor(outer), Is.Zero);
+            Assert.That(ambient.GetComponents<AudioSource>().Length, Is.EqualTo(2));
+        }
+        finally
+        {
+            ambient.OnDisable();
+            Object.DestroyImmediate(outer);
+            Object.DestroyImmediate(inner);
         }
     }
 

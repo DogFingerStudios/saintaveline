@@ -1,4 +1,4 @@
-// AI: Share location identity, map settings and notification policy across zone volumes.
+// AI: Share location identity, ambience, map settings and notification policy across zone volumes.
 #nullable enable
 using UnityEngine;
 
@@ -27,6 +27,13 @@ public class ZoneData : ScriptableObject
     [SerializeField, Min(0), Tooltip("Seconds between announcements of this location. Set to zero for every return.")]
     private float _revisitCooldown = 60f;
     [SerializeField] private AudioClip? _discoverySound;
+
+    [Header("Local ambience")]
+    [SerializeField] private AudioClip? _ambience;
+    [SerializeField, Range(0f, 1f)] private float _ambienceVolume = .25f;
+
+    public AudioClip? Ambience => _ambience;
+    public float AmbienceVolume => _ambienceVolume;
 
     [Header("Discovery marker")]
     [SerializeField] private bool _showOnWorldMap;

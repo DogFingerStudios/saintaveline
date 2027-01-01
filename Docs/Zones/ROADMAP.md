@@ -1,7 +1,7 @@
 <!-- AI: Track zone selection, discovery notifications, persistence and map integration for Saint Aveline. -->
 # Zone discovery roadmap
 
-**Unity 6000.x · Phases 1–3 implemented · Unity verification pending**
+**Unity 6000.x · Phases 1–4 implemented · Unity verification pending**
 
 The highest-priority active zone identifies the player's location. Notification settings control what the player sees. They never change which zone wins.
 
@@ -94,5 +94,29 @@ Select the location's `ZoneData` asset before entering Play Mode. Under **Discov
 
 ## Phase 4 — Optional world reactions
 
-- [ ] Allow ambience, scripted encounters and character observations to subscribe to location changes or first discovery.
-- [ ] Verify that leaving a nested zone restores the enclosing ambience without replaying one-time events.
+- [x] Crossfade local ambience when priority selection changes. Reuse two looping AudioSources routed through the Ambience mixer group.
+- [x] Expose confirmed entry, exit and first discovery as scene UnityEvents. Keep the entry delay independent of HUD settings and revisit cooldown.
+- [x] Reuse saved discovery IDs for one-time encounters and character observations. Suppress exit actions when replacing history.
+- [x] Verify parent restoration, interrupted fades and first-discovery behavior in standalone tests with substitute Unity APIs.
+
+### Authoring reactions
+
+Set **Ambience** and **Ambience Volume** on a ZoneData asset. The winning zone controls the local loop immediately. An empty clip fades local audio out. Weather and other sound sources continue independently. Both Xa piers use the existing waves recording at 18% volume. Adjust the shared 1.25-second fade on ZoneRoot → ZoneAmbience.
+
+Add a ZoneReaction component to an active scene object for each location that needs scripted actions. Assign the player’s ZoneManager and the ZoneData asset. Wire scene methods in the Inspector.
+
+| Event | Timing |
+| --- | --- |
+| On Enter | Each time the location stays selected for its entry delay, including returns and loaded locations |
+| On Exit | When a confirmed location loses priority or the player leaves it |
+| On First Discovery | Once per saved discovery history, after On Enter |
+
+Use On First Discovery for one-time encounters. For a text observation, select ZoneReaction → Observe and enter the line. Steward’s Rest Park uses this hook to queue a comment about its monument through BottomTypewriter. No new save fields are required.
+
+### Unity acceptance checks
+
+- [ ] Enter and leave both Xa piers. Check the fade, pause and Ambience mixer volume.
+- [ ] Temporarily assign distinct loops to Downtown and Steward’s Rest Park. Walk in and out and reverse mid-fade. Confirm Downtown returns.
+- [ ] Discover the park and verify its observation appears once. Revisit during and after the HUD cooldown.
+- [ ] Save inside the park, reload and switch slots. Check that one-time reactions follow each slot’s history.
+- [ ] Bind an encounter to the entry and exit events. Check short crossings, shared volumes and disabled HUD notifications.
