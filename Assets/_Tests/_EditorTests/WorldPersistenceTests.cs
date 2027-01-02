@@ -1346,6 +1346,55 @@ public sealed class WorldPersistenceTests
         return component;
     }
 
+    [Test]
+    public void FamilyHomeDoorsRestoreTheirIndividualStatesAndRotations()
+    {
+        const string path = "Assets/_ThirdParty/Buildings/AI_Built_Models/FamilyHome/FamilyHome.prefab";
+        var prefab = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>(path);
+        Assert.IsNotNull(prefab);
+        var source = prefab.GetComponentsInChildren<WorldSwitch>(true);
+        Assert.AreEqual(24, source.Length);
+        var ids = Array.ConvertAll(source, _ => Guid.NewGuid().ToString("N"));
+
+        WorldSwitch[] PlaceHome()
+        {
+            var home = UnityEngine.Object.Instantiate(prefab, _host.transform);
+            var doors = home.GetComponentsInChildren<WorldSwitch>(true);
+            for (int i = 0; i < doors.Length; i++)
+            {
+                var door = doors[i];
+                Assert.AreEqual("DoorMech", door.GetType().Name);
+                Assert.IsNotNull(door.GetComponent<BoxCollider>(), door.name);
+                var setup = new UnityEditor.SerializedObject(door);
+                setup.FindProperty("_worldId").stringValue = ids[i];
+                setup.ApplyModifiedPropertiesWithoutUndo();
+            }
+            return doors;
+        }
+
+        var original = PlaceHome();
+        var session = new GameSession(_storage, "Game", () => 0).WithPlayer(CreatePlayer());
+        foreach (var door in original)
+        {
+            door.ApplyValue(WorldValue.Toggle(true));
+        }
+        var rotations = Array.ConvertAll(original, door => door.transform.localRotation);
+        session.Save("Family home");
+        RemoveWorld();
+        CreateWorld();
+        var restored = PlaceHome();
+        SessionLoad.PrepareLatest(_storage, "Game", () => 0).Complete("Game", CreatePlayer());
+        for (int i = 0; i < restored.Length; i++)
+        {
+            var door = restored[i];
+            Assert.IsTrue(door.ReadValue().IsOn, door.name);
+            Assert.Less(Quaternion.Angle(rotations[i], door.transform.localRotation), 0.1f, door.name);
+            door.ApplyValue(WorldValue.Toggle(false));
+            Assert.Greater(Quaternion.Angle(rotations[i], door.transform.localRotation), 89f, door.name);
+            Assert.Less(Quaternion.Angle(source[i].transform.localRotation, door.transform.localRotation), 0.1f, door.name);
+        }
+    }
+
     private OfficeLightSwitch Switch(string id)
     {
         var control = Placed<OfficeLightSwitch>(id);
