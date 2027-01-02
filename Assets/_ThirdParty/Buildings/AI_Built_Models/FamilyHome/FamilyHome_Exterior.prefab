@@ -23,6 +23,8 @@ Transform:
   - {fileID: 100101}
   - {fileID: 100201}
   - {fileID: 100301}
+  - {fileID: 118001}
+  - {fileID: 118101}
   m_Father: {fileID: 0}
 --- !u!205 &100002
 LODGroup:
@@ -35,11 +37,15 @@ LODGroup:
   - screenRelativeHeight: 0.105
     fadeTransitionWidth: 0
     renderers:
+    - renderer: {fileID: 118103}
+    - renderer: {fileID: 118003}
     - renderer: {fileID: 100103}
     - renderer: {fileID: 100203}
   - screenRelativeHeight: 0.018
     fadeTransitionWidth: 0
     renderers:
+    - renderer: {fileID: 118103}
+    - renderer: {fileID: 118003}
     - renderer: {fileID: 100303}
   m_Enabled: 1
 --- !u!1 &100100
@@ -174,3 +180,81 @@ MeshRenderer:
   - {fileID: 2100000, guid: 9044c96c38dfd4aaf9907a8a400e295a, type: 2}
   - {fileID: 2100000, guid: dba6a3b00ef8b0c09d65c8ba0bedce8d, type: 2}
   - {fileID: 2100000, guid: 577ce0242c512bed3255b1f535109802, type: 2}
+--- !u!1 &118000
+GameObject:
+  m_ObjectHideFlags: 0
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 118001}
+  - component: {fileID: 118002}
+  - component: {fileID: 118003}
+  m_Layer: 0
+  m_Name: Porch chair 1
+  m_TagString: Untagged
+  m_IsActive: 1
+--- !u!4 &118001
+Transform:
+  m_ObjectHideFlags: 0
+  m_GameObject: {fileID: 118000}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 1.22, y: 0.119, z: 9.46}
+  m_LocalScale: {x: 1, y: 1.035, z: 1}
+  m_Children: []
+  m_Father: {fileID: 100001}
+--- !u!33 &118002
+MeshFilter:
+  m_ObjectHideFlags: 0
+  m_GameObject: {fileID: 118000}
+  m_Mesh: {fileID: 4300000, guid: cfcf075e496092c489e38a82a64dd637, type: 3}
+--- !u!23 &118003
+MeshRenderer:
+  m_ObjectHideFlags: 0
+  m_GameObject: {fileID: 118000}
+  m_Enabled: 1
+  m_CastShadows: 1
+  m_ReceiveShadows: 1
+  m_LightProbeUsage: 1
+  m_ReflectionProbeUsage: 1
+  m_RenderingLayerMask: 1
+  m_Materials:
+  - {fileID: 2100000, guid: d6a229c0f47dadf42b20d706185b565a, type: 2}
+--- !u!1 &118100
+GameObject:
+  m_ObjectHideFlags: 0
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 118101}
+  - component: {fileID: 118102}
+  - component: {fileID: 118103}
+  m_Layer: 0
+  m_Name: Porch chair 2
+  m_TagString: Untagged
+  m_IsActive: 1
+--- !u!4 &118101
+Transform:
+  m_ObjectHideFlags: 0
+  m_GameObject: {fileID: 118100}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: -0.139173101, z: 0, w: 0.990268069}
+  m_LocalPosition: {x: 2.43, y: 0.119, z: 9.48}
+  m_LocalScale: {x: 1, y: 1.035, z: 1}
+  m_Children: []
+  m_Father: {fileID: 100001}
+--- !u!33 &118102
+MeshFilter:
+  m_ObjectHideFlags: 0
+  m_GameObject: {fileID: 118100}
+  m_Mesh: {fileID: 4300000, guid: cfcf075e496092c489e38a82a64dd637, type: 3}
+--- !u!23 &118103
+MeshRenderer:
+  m_ObjectHideFlags: 0
+  m_GameObject: {fileID: 118100}
+  m_Enabled: 1
+  m_CastShadows: 1
+  m_ReceiveShadows: 1
+  m_LightProbeUsage: 1
+  m_ReflectionProbeUsage: 1
+  m_RenderingLayerMask: 1
+  m_Materials:
+  - {fileID: 2100000, guid: d6a229c0f47dadf42b20d706185b565a, type: 2}
